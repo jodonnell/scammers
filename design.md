@@ -19,6 +19,10 @@ Players have access to several fictional web applications:
 - **Search engine:** A Google-style search for snooping on customers by name, email, employer or other details found elsewhere.
 - **Social media:** Several fictional social networks (e.g. a photo-sharing site, a professional networking site, a status-update feed) where customers have profiles, posts and friends.
 
+Players can arrange their tabs however they want, including using multiple windows or monitors. The applications synchronize their state and update in real time.
+
+Players communicate verbally using Discord or another external voice chat service. The game does not need built-in voice chat.
+
 ## Snooping
 
 Customers leave traces across the fictional internet. Searching a name or email surfaces social media profiles, old forum posts, news mentions and business listings. Those pages reveal details (pet names, birthdays, hometowns, relatives, employers, recent life events) that fill in dossier fields and unlock more convincing responses.
@@ -27,9 +31,31 @@ Research is deliberately open-ended: following a link from a search result to a 
 
 Snooping also creates natural room for distrust: a player can claim a search turned up nothing, or report a detail that isn't on the page.
 
-Players can arrange their tabs however they want, including using multiple windows or monitors. The applications synchronize their state and update in real time.
+## Tool access
 
-Players communicate verbally using Discord or another external voice chat service. The game does not need built-in voice chat.
+Each player owns access the other doesn't have, which gives them a reason to rely on each other.
+
+- **Player A: people-search subscription.** The business pays for one seat on a shady data-broker site: home addresses, relatives, phone numbers, employment history, salary estimates, court records.
+- **Player B: fake social media profiles.** Fake personas (e.g. "Brenda, 54, loves cruises") that have spent months befriending targets. Friends-only posts, photos and friend lists are only visible through them.
+
+### Basic vs. advanced information
+
+Both players can do a basic search and see public profiles without any special access. This turns up names, a city, a public profile photo, maybe an employer. Advanced information is only visible from the paid account or the fake profiles. Either player can work a customer alone, but the valuable details are on their partner's side.
+
+### Free peeks
+
+Each player gets **3 free peeks per day** into their partner's tool. A peek reveals one advanced field (e.g. a customer's salary, or whether a friends-only post exists) without asking the partner.
+
+Peeks are mainly for verification: when a partner reports something important, a player can spend a peek to check it. Because they are scarce, players have to choose which claims are worth checking, and a partner who knows the peeks are spent has more room to lie.
+
+### Why not just share passwords?
+
+Players can log into their partner's tool, but it is risky and revealing:
+
+- **Suspicious logins.** Accounts are tied to devices (the fake profiles use 2FA on a burner phone on Player B's desk). Logging in from the other workstation raises a suspicious-login meter. If it maxes out, the account is locked or banned, losing a fake persona that took months to build or the data-broker subscription.
+- **Exposure.** Each account also holds that player's private information: DMs, tip-offs and secret side opportunities. Logging a partner in shows them everything.
+
+Sharing access becomes another trust decision rather than a loophole.
 
 ## Core gameplay loop
 
@@ -134,7 +160,7 @@ Initially, fictional customer correspondence should use authored or procedurally
 ## Unresolved design questions
 
 - What specific recurring tasks and minigames make up the bulk of gameplay?
-- What concrete differences exist between the two players' tools and capabilities?
+- Beyond search and social media access, what other differences exist between the two players' tools and capabilities?
 - How exactly are personal and shared earnings calculated?
 - How does a player profit from misleading their partner?
 - How are players penalized when deception is discovered?
