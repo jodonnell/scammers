@@ -16,6 +16,7 @@ import type { SiteInfo } from '../registry'
 import { useTabChrome } from '../useTabChrome'
 import { Avatar } from './Avatar'
 import { Composer, Dots } from '../../components/composer/Composer'
+import { EvidenceButton } from '../../components/EvidenceButton'
 import { partnerClaim } from '../../components/composer/draft'
 import { useReplySession } from '../../components/composer/useReplySession'
 import { dmJobs, firstName, lastMessage, statusText, threadStatus } from './threads'
@@ -211,7 +212,7 @@ function Thread({ job }: { job: JobView }) {
                 {m.from === 'persona' && m.sentBy
                   ? `sent by ${playerName(players, selfId, m.sentBy)} · `
                   : ''}
-                {formatGameTime(m.at)}
+                {formatGameTime(m.at)} <EvidenceButton evidence={{ kind: 'message', id: m.id }} />
               </span>
             </div>
           </li>

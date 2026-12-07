@@ -1,0 +1,39 @@
+/* "Use as evidence" (chunk 4.4): small and plain, so it fits on any site without restyling it. */
+.evidence-btn {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 1px 7px;
+  border: 1px solid rgba(120, 120, 120, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.evidence-btn:hover,
+.evidence-btn:focus-visible {
+  opacity: 1;
+  border-color: #b4532a;
+  color: #b4532a;
+}
+
+.evidence-btn-on {
+  opacity: 1;
+  border-color: #b4532a;
+  background: #fbe9e1;
+  color: #8a3a17;
+}
+
+/* In a long thread, one per message is noise: they show on hover (or keyboard focus). */
+.ib-msg .evidence-btn:not(.evidence-btn-on):not(:focus-visible),
+.gm-thread-msg .evidence-btn:not(.evidence-btn-on):not(:focus-visible) {
+  opacity: 0;
+}
+
+.ib-msg:hover .evidence-btn:not(.evidence-btn-on),
+.gm-thread-msg:hover .evidence-btn:not(.evidence-btn-on) {
+  opacity: 0.75;
+}

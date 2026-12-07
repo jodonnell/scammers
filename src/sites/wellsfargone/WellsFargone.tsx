@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { EvidenceButton } from '../../components/EvidenceButton'
 import {
   ACCOUNT_DIGITS,
   MAX_MEMO_LENGTH,
@@ -253,6 +254,9 @@ function PartnerPeek() {
         <ul className="wf-peeks" aria-label="Your peeks">
           {mine.map((p) => (
             <li key={p.id ?? p.at}>
+              {p.id && (
+                <EvidenceButton evidence={{ kind: 'peek', id: p.id }} className="wf-evidence" />
+              )}
               <span className="wf-muted">
                 {formatGameTime(p.at)} · {markOf(p.jobId)} → {partnerName}:
               </span>{' '}
@@ -439,6 +443,8 @@ function describe(t: Transaction, label: (a: Account) => string, outgoing: boole
       return `Profit share to ${label(t.to)}`
     case 'sale':
       return t.memo
+    case 'hr':
+      return outgoing ? `HR ruling: paid to ${label(t.to)}` : `HR ruling: from ${label(t.from)}`
   }
 }
 
@@ -461,7 +467,7 @@ function Ledger({
   older: number
 }) {
   const label = useAccountLabel()
-  const { state } = useGameRoom()
+  const { state, selfId } = useGameRoom()
   if (!rows.length) {
     return <p className="wf-muted wf-empty">No transactions yet. The money is out there.</p>
   }
@@ -491,6 +497,9 @@ function Ledger({
                     {memoShown(t) && t.memo && `Memo: ${t.memo}`}
                   </div>
                 ) : null}
+                {t.kind === 'deposit' && t.by && t.by !== selfId && (
+                  <EvidenceButton evidence={{ kind: 'tx', id: t.id }} className="wf-evidence" />
+                )}
                 {movable?.has(t.id) && (
                   <a className="wf-row-link" href={href(wellsFargoneTransferRoute(t.id))}>
                     Move to Operation

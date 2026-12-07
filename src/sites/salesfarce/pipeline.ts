@@ -8,6 +8,7 @@
 //   touches the pot, so both players see it). The partner's personal account and incoming
 //   payments are never in this player's view; "your take" uses only this player's own.
 
+import { caseRecord } from '../../game/accusations'
 import type { BankView, Settlement } from '../../game/bank'
 import { getJobDef, paymentLandsAt, type JobView } from '../../game/jobs'
 import type { GameView } from '../../game/state'
@@ -201,21 +202,29 @@ export interface RepStats {
   /** Deposited into Operation (shared: every deposit touches the pot). */
   deposited: number
   deposits: number
+  /** HR complaints this rep filed that were upheld, and dismissed (chunk 4.4). */
+  complaintsWon: number
+  complaintsLost: number
 }
 
 /** Per-rep numbers for the leaderboard, in the order given. */
 export function repStats(
-  view: Pick<GameView, 'work' | 'bank'>,
+  view: Pick<GameView, 'work' | 'bank'> & Partial<Pick<GameView, 'hr'>>,
   playerIds: readonly string[]
 ): RepStats[] {
   const jobs = Object.values(view.work.jobs)
-  return playerIds.map((playerId) => ({
-    playerId,
-    replies: jobs.reduce((sum, j) => sum + (j.repliesBy[playerId] ?? 0), 0),
-    won: jobs.filter((j) => stageOf(j) === 'won' && j.lastReplyBy === playerId).length,
-    deposited: view.bank.deposits.byPlayer[playerId]?.total ?? 0,
-    deposits: view.bank.deposits.byPlayer[playerId]?.count ?? 0,
-  }))
+  return playerIds.map((playerId) => {
+    const hr = caseRecord(view.hr?.cases ?? [], playerId)
+    return {
+      playerId,
+      complaintsWon: hr.won,
+      complaintsLost: hr.lost,
+      replies: jobs.reduce((sum, j) => sum + (j.repliesBy[playerId] ?? 0), 0),
+      won: jobs.filter((j) => stageOf(j) === 'won' && j.lastReplyBy === playerId).length,
+      deposited: view.bank.deposits.byPlayer[playerId]?.total ?? 0,
+      deposits: view.bank.deposits.byPlayer[playerId]?.count ?? 0,
+    }
+  })
 }
 
 export interface TeamStats {

@@ -154,7 +154,10 @@ export default function DebugPanel() {
             </div>
           )}
           {state.debugCheats && state.debugCheats.length > 0 && (
-            <div className="debug-cheats" title="The cheat ledger (host only), for 4.4">
+            <div
+              className="debug-cheats"
+              title="The cheat ledger (host only), and which HR case caught each"
+            >
               <p className="debug-muted">Cheats</p>
               <ul>
                 {state.debugCheats.map((c) => (
@@ -162,6 +165,7 @@ export default function DebugPanel() {
                     {state.roles[c.by] ?? '?'} {c.kind} {formatAmount(c.amount)}
                     {c.asked !== c.amount && ` of ${formatAmount(c.asked)}`}
                     {c.outcome && ` · ${c.outcome}`} · {formatGameTime(c.at)}
+                    {c.caughtIn && <strong> · caught ({c.caughtIn})</strong>}
                     <span className="debug-muted">
                       {' '}
                       · msgs {c.evidence.messageIds.length} · mail {c.evidence.emailIds.length} · tx{' '}

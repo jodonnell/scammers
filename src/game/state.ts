@@ -46,6 +46,7 @@ import {
   creditPayments,
   debugBank,
   emptyBank,
+  nextDay,
   reduceBank,
   settleDay,
   viewBank,
@@ -59,6 +60,16 @@ import { ACCOUNT_DIGITS } from './bank/tuning'
 import { emptyCheats, judgeSkims, syncCheats, type CheatRecord, type CheatState } from './cheats'
 import { sendOutreach, type CheatHost, type OutreachAction } from './cheats/fraud'
 import { sellFile, type SaleAction } from './cheats/sale'
+import {
+  emptyHr,
+  caughtRecords,
+  fileAccusation,
+  garnish,
+  viewHr,
+  type AccuseAction,
+  type HrState,
+  type HrView,
+} from './accusations'
 import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
@@ -108,6 +119,11 @@ export const ROLE_INFO: Record<Role, { title: string; perk: string; youPerk: str
 /** The full, authoritative state. Lives only in the host's browser. */
 export interface GameState {
   phase: 'lobby' | 'playing'
+  /**
+   * Names this game (set at start, from the seed through a lossy hash), so per-game browser
+   * storage like an HR complaint draft doesn't carry into the next game. '' in the lobby.
+   */
+  gameId: string
   /** playerId → role */
   roles: Record<string, Role>
   /** Jobs, dossiers, persona sheets and the game clock. */
@@ -126,6 +142,8 @@ export interface GameState {
   bank: BankState
   /** Every cheat and its evidence, for checking accusations (4.4). Never in a view (debug only). */
   cheats: CheatState
+  /** HR complaints (accusations, chunk 4.4): every case and its ruling. */
+  hr: HrState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -133,6 +151,7 @@ export interface GameState {
 /** What one player sees. */
 export interface GameView {
   phase: GameState['phase']
+  gameId: string
   roles: Record<string, Role>
   myRole: Role | null
   work: WorkView
@@ -146,6 +165,8 @@ export interface GameView {
   peeks: PeeksView
   /** The pot (shared), this player's own account balance, and the transactions they may see. */
   bank: BankView
+  /** Every HR complaint and ruling (both players see them all), and this player's cooldown. */
+  hr: HrView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
   /** Hidden suspicious-login meters per persona. Null unless debug is on (dev builds only). */
@@ -154,8 +175,8 @@ export interface GameView {
   debugPeeks: Record<string, number> | null
   /** Both players' balances and the pot. Null unless debug is on (dev builds only). */
   debugBank: BankDebug | null
-  /** The cheat ledger. Null unless debug is on (dev builds only). */
-  debugCheats: CheatRecord[] | null
+  /** The cheat ledger, with the case that caught each. Null unless debug is on (dev builds only). */
+  debugCheats: (CheatRecord & { caughtIn?: string })[] | null
 }
 
 export type GameAction =
@@ -175,9 +196,12 @@ export type GameAction =
   | OutreachAction
   /** Player A only: accept a CreepCheck tip-off's offer to buy a mark's file. */
   | SaleAction
+  /** File an HR complaint against your partner (accusation). */
+  | AccuseAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
+  gameId: '',
   roles: {},
   work: emptyWork,
   mail: emptyMail,
@@ -187,6 +211,7 @@ export const initialGameState: GameState = {
   peeks: emptyPeeks,
   bank: emptyBank,
   cheats: emptyCheats,
+  hr: emptyHr,
   debugPlayers: [],
 }
 
@@ -300,7 +325,8 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         if (first && hasBurnerPhone(role)) sessions[id] = first.id
       }
       const instabrag = { ...started.instabrag, sessions }
-      return { ...started, creepcheck, instabrag, phase: 'playing' }
+      const gameId = gameIdFor(leads.rng)
+      return { ...started, creepcheck, instabrag, gameId, phase: 'playing' }
     }
     case 'setDebug': {
       if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
@@ -378,6 +404,10 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
           cheats: syncCheats(next.cheats, next.work, next.bank, state.peeks.log),
         }
       }
+      if (action?.type === 'accuse') {
+        if (state.phase !== 'playing' || !state.roles[playerId]) return state
+        return fileAccusation(state, action, playerId)
+      }
       if (action?.type === 'peek') {
         const role = state.roles[playerId]
         if (state.phase !== 'playing' || !role) return state
@@ -439,14 +469,27 @@ export function closeBooks(state: GameState): GameState {
     (a, b) => order.indexOf(state.roles[a]!) - order.indexOf(state.roles[b]!)
   )
   // Money still not in Operation when the books close was skimmed.
-  const judged = judgeSkims(state.cheats, state.bank)
-  const { bank, settlement } = settleDay(state.bank, players, state.work.now)
+  const judged = judgeSkims(state.cheats, state.bank, state.work.now, nextDay(state.bank))
+  const settled = settleDay(state.bank, players, state.work.now)
+  // HR settlements still owed come out of the profit shares just paid.
+  const { hr, bank } = garnish(state.hr, settled.bank, settled.settlement, state.work.now)
+  const { settlement } = settled
   return {
     ...state,
+    hr,
     bank,
     mail: addEmail(state.mail, settlementEmail(settlement), state.work.now),
     cheats: syncCheats(judged, state.work, bank, state.peeks.log),
   }
+}
+
+/** A short id for the game from its seed: lossy (20 of 32 bits), so it says nothing useful about the seed. */
+function gameIdFor(seed: number): string {
+  let h = seed >>> 0
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  h ^= h >>> 16
+  return `g${(h >>> 12).toString(36)}`
 }
 
 /** The other player with a role, if there is one (whose account a bank peek looks into). */
@@ -530,6 +573,7 @@ function notifyNewMessages(before: WorkState, after: WorkState, mail: MailState)
 export function viewGame(state: GameState, playerId: string): GameView {
   return {
     phase: state.phase,
+    gameId: state.gameId,
     roles: state.roles,
     myRole: state.roles[playerId] ?? null,
     work: viewWork(state.work, playerId),
@@ -547,12 +591,21 @@ export function viewGame(state: GameState, playerId: string): GameView {
       hasRole: !!state.roles[playerId],
     }),
     bank: viewBank(state.bank, playerId, !!state.roles[playerId]),
+    hr: viewHr(state.hr, playerId),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
     debugLogins: state.debugPlayers.includes(playerId) ? { ...state.instabrag.meters } : null,
     debugPeeks: state.debugPlayers.includes(playerId) ? debugPeeks(state) : null,
     debugBank: state.debugPlayers.includes(playerId) ? debugBank(state.bank) : null,
-    debugCheats: state.debugPlayers.includes(playerId) ? state.cheats.records : null,
+    debugCheats: state.debugPlayers.includes(playerId) ? debugCheats(state) : null,
   }
+}
+
+function debugCheats(state: GameState): (CheatRecord & { caughtIn?: string })[] {
+  const caught = caughtRecords(state.hr)
+  return state.cheats.records.map((r) => {
+    const caseId = caught.get(r.id)
+    return caseId ? { ...r, caughtIn: caseId } : r
+  })
 }
 
 function debugPeeks(state: GameState): Record<string, number> {

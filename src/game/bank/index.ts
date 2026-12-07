@@ -41,9 +41,10 @@ export interface Transaction {
   at: number
   /**
    * payment: mark → collector. deposit: player → pot. quota: pot → Broker. split: pot → player.
-   * sale: an outside buyer → player (selling a mark's file).
+   * sale: an outside buyer → player (selling a mark's file). hr: player → player, an HR ruling
+   * on an accusation (chunk 4.4): money recovered from a cheater, or a wrong accuser's penalty.
    */
-  kind: 'payment' | 'deposit' | 'quota' | 'split' | 'sale'
+  kind: 'payment' | 'deposit' | 'quota' | 'split' | 'sale' | 'hr'
   from: Account
   to: Account
   /** Whole dollars, always positive. */
@@ -218,12 +219,43 @@ export function creditOutside(
   )
 }
 
+/**
+ * Money one player's account pays another's on an HR ruling (chunk 4.4). Both players see it, so
+ * its id is the ruling's own (`hr-<caseId>`), never from either player's private counter. The
+ * caller makes sure `amount` is positive and no more than `from` holds.
+ */
+export function hrTransfer(
+  bank: BankState,
+  from: string,
+  to: string,
+  amount: number,
+  memo: string,
+  id: string,
+  now: number
+): BankState {
+  return addTx(
+    bank,
+    {
+      kind: 'hr',
+      at: now,
+      from: { kind: 'wallet', playerId: from },
+      to: { kind: 'wallet', playerId: to },
+      amount,
+      memo,
+    },
+    { [from]: -amount, [to]: amount },
+    0,
+    id
+  )
+}
+
 /** Appends a transaction and applies balance changes (`wallets` deltas, `pot` delta). */
 function addTx(
   bank: BankState,
   tx: Omit<Transaction, 'id'>,
   walletDeltas: Record<string, number> = {},
-  potDelta = 0
+  potDelta = 0,
+  fixedId?: string
 ): BankState {
   const wallets = { ...bank.wallets }
   for (const [id, d] of Object.entries(walletDeltas)) wallets[id] = (wallets[id] ?? 0) + d
@@ -232,7 +264,8 @@ function addTx(
     tx.to.kind === 'wallet' ? tx.to.playerId : tx.from.kind === 'wallet' ? tx.from.playerId : ''
   let { potSeq, walletSeq } = bank
   let id: string
-  if (shared) id = `op${++potSeq}`
+  if (fixedId) id = fixedId
+  else if (shared) id = `op${++potSeq}`
   else {
     const n = (walletSeq[owner] ?? 0) + 1
     walletSeq = { ...walletSeq, [owner]: n }

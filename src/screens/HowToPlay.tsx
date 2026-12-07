@@ -51,6 +51,11 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           side request into an ask, or work the mark on the side. Every cheat leaves traces: what
           the mark says, alerts in GeeMale, a free peek at your partner's Wells Fargone.
         </li>
+        <li>
+          <strong>Accuse your partner</strong> in SalesFarce → HR, pointing at evidence (⚖ Use as
+          evidence on any email, message, deposit, peek or dossier entry). Right, and what they made
+          off it is yours. Wrong, and you pay them a penalty and they’re immune for a while.
+        </li>
       </ol>
       <p className="muted">
         Talk over voice chat the whole time. {keepOpenLine(isHost, isMainTab)}

@@ -12,6 +12,7 @@ import {
   jobThreadRoute,
   linkProps,
   salesFarceHomeRoute,
+  salesFarceHrRoute,
   salesFarceLeaderboardRoute,
   salesFarcePipelineRoute,
   wellsFargoneHomeRoute,
@@ -19,6 +20,7 @@ import {
 import type { SiteInfo } from '../registry'
 import '../sites.css'
 import { useTabChrome } from '../useTabChrome'
+import { HrPage } from './Hr'
 import { Logo, Mascot } from './Logo'
 import {
   STAGES,
@@ -37,27 +39,39 @@ import {
 } from './pipeline'
 import './salesfarce.css'
 
-// Routes: #/salesfarce (home), #/salesfarce/pipeline, #/salesfarce/leaderboard.
+// Routes: #/salesfarce (home), #/salesfarce/pipeline, #/salesfarce/leaderboard, #/salesfarce/hr.
 //
 // Everything comes from the player's own view through ./pipeline: shared job threads, the pot,
 // settlements and deposits into Operation (both players see those), plus this player's own
 // payments and balance. The partner's personal account never reaches this page.
 
-type Tab = 'home' | 'pipeline' | 'leaderboard'
+type Tab = 'home' | 'pipeline' | 'leaderboard' | 'hr'
+
+const TAB_TITLES: Record<Tab, string> = {
+  home: 'Home',
+  pipeline: 'Pipeline',
+  leaderboard: 'Leaderboard',
+  hr: 'HR',
+}
 
 export function SalesFarce({ site }: { site: SiteInfo }) {
   const route = useRoute()
   const tab: Tab =
-    route[1] === 'pipeline' ? 'pipeline' : route[1] === 'leaderboard' ? 'leaderboard' : 'home'
-  useTabChrome(
-    site,
-    tab === 'pipeline' ? 'Pipeline' : tab === 'leaderboard' ? 'Leaderboard' : 'Home'
-  )
+    route[1] === 'pipeline' || route[1] === 'leaderboard' || route[1] === 'hr' ? route[1] : 'home'
+  useTabChrome(site, TAB_TITLES[tab])
   return (
     <div className="site-page sf">
       <TopBar tab={tab} />
       <main className="sf-main">
-        {tab === 'pipeline' ? <PipelinePage /> : tab === 'leaderboard' ? <Leaderboard /> : <Home />}
+        {tab === 'pipeline' ? (
+          <PipelinePage />
+        ) : tab === 'leaderboard' ? (
+          <Leaderboard />
+        ) : tab === 'hr' ? (
+          <HrPage />
+        ) : (
+          <Home />
+        )}
       </main>
       <footer className="sf-footer">
         SalesFarce is a registered trademark of nobody, for legal reasons. Customer success is not
@@ -90,6 +104,7 @@ function TopBar({ tab }: { tab: Tab }) {
         {nav('home', 'Home', salesFarceHomeRoute())}
         {nav('pipeline', 'Pipeline', salesFarcePipelineRoute())}
         {nav('leaderboard', 'Leaderboard', salesFarceLeaderboardRoute())}
+        {nav('hr', 'HR', salesFarceHrRoute())}
       </nav>
     </header>
   )
@@ -520,6 +535,8 @@ function Leaderboard() {
                 <th>Closed Won</th>
                 <th>Deposits</th>
                 <th>Moved to Operation</th>
+                <th>HR complaints won</th>
+                <th>HR complaints lost</th>
               </tr>
             </thead>
             <tbody>
@@ -530,6 +547,8 @@ function Leaderboard() {
                   <td>{s.won}</td>
                   <td>{s.deposits}</td>
                   <td>{formatAmount(s.deposited)}</td>
+                  <td>{s.complaintsWon}</td>
+                  <td>{s.complaintsLost}</td>
                 </tr>
               ))}
             </tbody>
@@ -538,7 +557,8 @@ function Leaderboard() {
         <p className="sf-muted">
           Closed Won goes to whoever sent the winning ask. Moved to Operation counts deposits, which
           both of you can see. Bank balances stay private. If the threads and that column tell
-          different stories, that’s a conversation.
+          different stories, that’s a conversation. Or an{' '}
+          <a href={href(salesFarceHrRoute())}>HR complaint</a>.
         </p>
       </section>
       <section className="sf-card" aria-label="Team">

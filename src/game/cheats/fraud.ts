@@ -276,6 +276,7 @@ function record(entry: OutreachEntry, by: string, jobId: string) {
     amount: entry.paid,
     asked: entry.amount,
     outcome: entry.outcome,
+    settlesAt: entry.replyAt,
     evidence: { ...noEvidence(), outreachIds: [entry.id] },
   }
 }

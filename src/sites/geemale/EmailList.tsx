@@ -1,7 +1,14 @@
+import { EvidenceButton } from '../../components/EvidenceButton'
 import { firstName, statusText, threadStatus } from '../../components/composer/threadStatus'
 import { Photo } from '../../components/Photo'
 import { formatGameTime } from '../../game/clock'
-import { emailSnippet, threadRoute, type DeletedEmailView, type Email } from '../../game/mail'
+import {
+  emailSnippet,
+  personalize,
+  threadRoute,
+  type DeletedEmailView,
+  type Email,
+} from '../../game/mail'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { routeHref } from '../../router'
@@ -47,11 +54,12 @@ export function EmailList({
                 🗑 Deleted by {playerName(players, selfId, d.deletedBy)} at{' '}
                 {formatGameTime(d.deletedAt)}
               </span>
+              <EvidenceButton evidence={{ kind: 'email', id: d.id }} />
               <span className="gm-row-time">{formatGameTime(d.at)}</span>
             </li>
           )
         }
-        const { email } = row
+        const email = personalize(row.email, (id) => playerName(players, selfId, id))
         const job =
           email.kind === 'thread' && email.jobId ? state.work.jobs[email.jobId] : undefined
         const status = job ? threadStatus(job, selfId) : null

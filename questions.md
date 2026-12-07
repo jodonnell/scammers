@@ -78,6 +78,14 @@ Format: **question**, the default chosen, and where it matters.
 
     Too easy, too hard, too noisy? _(chunk 4.3)_
 
+26. **Accusation stakes.** Defaults:
+    - **Wrong accusation:** the accuser pays the accused a flat $500 (you need $500 in your account to file). The accused then gets 5 game minutes of immunity, and any cheats they commit in that window can never be charged.
+    - **"General cheating" charge:** for when you're sure but not sure how; it recovers half.
+    - **Failed cheat attempt:** spotting one, like a refused side request, is upheld for $0 instead of fining the accuser.
+    - **What both players see:** every case, its evidence and the ruling.
+
+    Bigger penalty? Shorter immunity? _(chunk 4.4)_
+
 ## Resolved
 
 - **If you take over a thread your partner was working, who gets credit?** Answered: payments land in the account of whoever made the ask, and they deposit to the shared pot, possibly skimming. Marks pushed too hard ghost or become time-wasters, so keeping juicy marks to yourself pays off. See `design.md` "Pushing too hard" and "Skimming".

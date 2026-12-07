@@ -511,3 +511,210 @@
   cursor: pointer;
   font: inherit;
 }
+
+/* ---- HR (chunk 4.4) ---- */
+
+.sf-btn {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 0.3rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--sf-blue);
+  background: var(--sf-blue);
+  color: #fff;
+  cursor: pointer;
+}
+
+.sf-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sf-btn-danger {
+  background: #ba0517;
+  border-color: #ba0517;
+}
+
+.sf-link-btn {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--sf-blue);
+  cursor: pointer;
+}
+
+.sf-link-btn:disabled {
+  color: #aaa;
+  cursor: not-allowed;
+}
+
+.sf-hr-rules ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sf-hr-standing {
+  background: #fff8e6;
+  border-color: #f2cf73;
+}
+
+.sf-hr-standing p {
+  margin: 0.15rem 0;
+}
+
+.sf-hr-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.sf-hr-row label {
+  font-weight: 600;
+  min-width: 4rem;
+}
+
+.sf-hr-row select {
+  font: inherit;
+  padding: 0.3rem;
+  max-width: 100%;
+}
+
+.sf-hr-charges {
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.8rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.sf-hr-charges legend {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.sf-hr-charges label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--sf-line);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.sf-hr-charges label.sf-hr-on {
+  border-color: var(--sf-blue);
+  background: #eef4ff;
+}
+
+.sf-hr-evidence h3 {
+  font-size: 0.95rem;
+  margin: 0.4rem 0;
+}
+
+.sf-hr-items {
+  list-style: none;
+  margin: 0.3rem 0 0.6rem;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.sf-hr-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.6rem;
+  background: #fafafa;
+  border: 1px solid var(--sf-line);
+  border-radius: 0.3rem;
+}
+
+.sf-hr-kind {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--sf-navy);
+  background: #e3ecf8;
+  border-radius: 0.2rem;
+  padding: 0 0.35rem;
+  margin-right: 0.3rem;
+}
+
+.sf-hr-locker {
+  border-top: 1px dashed var(--sf-line);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.sf-hr-locker summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin: 0.3rem 0;
+}
+
+.sf-hr-submit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.sf-hr-problem {
+  color: #ba0517;
+}
+
+.sf-hr-fine {
+  font-size: 0.78rem;
+  margin: 0.6rem 0 0;
+}
+
+.sf-hr-cases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.sf-hr-case {
+  border: 1px solid var(--sf-line);
+  border-left: 4px solid #c9c9c9;
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.sf-hr-case.sf-hr-upheld {
+  border-left-color: #2e844a;
+}
+
+.sf-hr-case.sf-hr-dismissed {
+  border-left-color: #ba0517;
+}
+
+.sf-hr-case p {
+  margin: 0.4rem 0;
+}
+
+.sf-hr-case-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sf-hr-cited li {
+  background: #fff;
+}
+
+.sf-hr-otherjob {
+  color: #a15c00;
+  font-size: 0.8rem;
+}

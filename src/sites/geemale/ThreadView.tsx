@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Composer, Dots } from '../../components/composer/Composer'
+import { EvidenceButton } from '../../components/EvidenceButton'
 import { firstName, statusText, threadStatus } from '../../components/composer/threadStatus'
 import { useReplySession } from '../../components/composer/useReplySession'
 import { FactText } from '../../components/FactText'
@@ -123,6 +124,7 @@ export function ThreadView({ jobId }: { jobId: string }) {
                 }
               />
               <p className="gm-message-body">{m.text}</p>
+              <EvidenceButton evidence={{ kind: 'message', id: m.id }} className="gm-evidence" />
             </li>
           )
         })}

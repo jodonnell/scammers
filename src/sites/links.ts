@@ -29,6 +29,7 @@
 //   #/salesfarce                               SalesFarce home: quota, your take, highlights
 //   #/salesfarce/pipeline                      every job by pipeline stage
 //   #/salesfarce/leaderboard                   per-rep and team stats
+//   #/salesfarce/hr                            HR: file a complaint, the case history
 
 import { getJobDef, type JobView } from '../game/jobs'
 import { dmRoute, threadRoute } from '../game/mail'
@@ -157,6 +158,10 @@ export function salesFarcePipelineRoute(): Route {
 
 export function salesFarceLeaderboardRoute(): Route {
   return ['salesfarce', 'leaderboard']
+}
+
+export function salesFarceHrRoute(): Route {
+  return ['salesfarce', 'hr']
 }
 
 /** Page 1 has no page segment, so every listing has one canonical first page. */

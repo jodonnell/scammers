@@ -1,14 +1,18 @@
 import { useEffect } from 'react'
+import { EvidenceButton } from '../../components/EvidenceButton'
 import { FactText } from '../../components/FactText'
 import { Photo } from '../../components/Photo'
 import { formatGameTime } from '../../game/clock'
+import { personalize } from '../../game/mail'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { routeHref } from '../../router'
 
 export function EmailView({ emailId }: { emailId: string }) {
   const { state, dispatch, players, selfId } = useGameRoom()
-  const email = state.mail.emails.find((e) => e.id === emailId)
+  const found = state.mail.emails.find((e) => e.id === emailId)
+  // HR rulings name the players as this reader knows them.
+  const email = found && personalize(found, (id) => playerName(players, selfId, id))
   const unopened = !!email && !email.openedBy
 
   // Opening an email reads it for both players.
@@ -59,6 +63,9 @@ export function EmailView({ emailId }: { emailId: string }) {
         >
           Delete
         </button>
+        {email.kind !== 'hr' && (
+          <EvidenceButton evidence={{ kind: 'email', id: email.id }} className="gm-evidence" />
+        )}
       </div>
       <h1 className="gm-message-subject">{email.subject}</h1>
       <div className="gm-message-head">

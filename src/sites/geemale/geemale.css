@@ -560,3 +560,17 @@
 .gm-gap-text {
   flex: 1;
 }
+
+/* "Use as evidence" (chunk 4.4): at the end of the toolbar, and under a thread message. */
+.gm-message-toolbar .gm-evidence {
+  margin-left: auto;
+}
+
+.gm-thread-msg .gm-evidence {
+  margin-top: 0.3rem;
+}
+
+.gm-gap .evidence-btn {
+  font-style: normal;
+  margin-right: 0.8rem;
+}

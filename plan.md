@@ -125,7 +125,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - **Under-report and double-dip:** Player A can send Derek a fake fraud-alert email for personal profit.
   - **Selling Derek's file:** accepting the tip-off.
   - Derek reacts to each cheat with lines that act as traces. Personal earnings go to the cheater's wallet.
-- [ ] **4.4 Accusations.**
+- [x] **4.4 Accusations.**
   - Accuse your partner, pointing at evidence (a peek, a dossier entry, an email).
   - A correct accusation moves the cheater's side earnings to the accuser. A wrong one costs a penalty and gives the accused temporary immunity.
 
@@ -226,6 +226,10 @@ Defaults chosen while building, so they're easy to revisit:
 - (4.3) Player A's fake fraud alert is sent from CreepCheck Outreach (private to A): it works once, needs Derek's real bank and a plausible amount, and failure raises suspicion and can get Mila blocked. Derek's later line about it, matched to what actually happened, is the trace.
 - (4.3) Selling Derek's file pays A $800 privately; Derek later mentions a scam call, and in about 1 game in 3 he mentions an unrelated one anyway for deniability.
 - (4.3) Every cheat is recorded in host-only `GameState.cheats` with evidence ids (messages, emails, transactions, payments, peeks). A payment only counts as skimmed if money from it is still undeposited when the books close.
+- (4.4) Complaints are filed in SalesFarce → HR (`#/salesfarce/hr`) with 1–3 pieces of evidence gathered via "Use as evidence" buttons across the sites (draft kept per game in the browser; the host re-checks everything). HR rules instantly.
+- (4.4) Upheld if the ledger has an uncaught cheat by the accused on that job, of the charged kind (or "General cheating", which recovers half), not committed while immune, linked to at least one attached item. Skim charges are judged against everything the accused kept at that close. Dismissals never reveal whether some other cheat exists.
+- (4.4) Refused at no cost: skimming before the books close, a side request the mark hasn't answered yet, immune accused, cooldown, evidence already won with, too few funds for the $500 bond. A wrong accusation costs a flat $500 paid to the accused and gives them 5 game minutes of immunity (cheats committed in it, skims judged at close, can never be charged).
+- (4.4) Upheld recovery moves what the cheater's wallet holds now and garnishes the rest from their next settlement share; rulings never reveal balances. Both players see every case, its evidence and the ruling; HR emails the shared inbox. A complaint about a fraud alert still pending is ruled normally (refusing would reveal it exists) but doesn't forgive it. Tuning in `src/game/accusations/tuning.ts`.
 
 ## Before Phase 2
 

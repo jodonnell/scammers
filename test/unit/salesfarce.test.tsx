@@ -114,8 +114,24 @@ describe('SalesFarce pipeline logic', () => {
     for (const viewer of [A, B]) {
       const view = viewGame(s, viewer)
       expect(repStats(view, [A, B])).toEqual([
-        { playerId: A, replies: 1, won: 1, deposited: 120, deposits: 1 },
-        { playerId: B, replies: 1, won: 0, deposited: 0, deposits: 0 },
+        {
+          playerId: A,
+          replies: 1,
+          won: 1,
+          deposited: 120,
+          deposits: 1,
+          complaintsWon: 0,
+          complaintsLost: 0,
+        },
+        {
+          playerId: B,
+          replies: 1,
+          won: 0,
+          deposited: 0,
+          deposits: 0,
+          complaintsWon: 0,
+          complaintsLost: 0,
+        },
       ])
       const team = teamStats(view)
       expect(team.won).toBe(1)

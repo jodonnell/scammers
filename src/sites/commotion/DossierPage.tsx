@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { EvidenceButton } from '../../components/EvidenceButton'
 import { formatGameTime } from '../../game/clock'
 import {
   MAX_ENTRIES_PER_MARK,
@@ -286,6 +287,7 @@ function EntryRow({ entry }: { entry: DossierEntry }) {
               </span>
             )}
             <span className="cm-entry-actions">
+              <EvidenceButton evidence={{ kind: 'entry', id: entry.id }} />
               <button type="button" className="cm-link-btn" onClick={startEdit} disabled={busy}>
                 Edit
               </button>
@@ -325,7 +327,8 @@ function Tombstone({ entry }: { entry: DossierEntry }) {
       <span className="cm-byline">
         deleted by {who(entry.deletedBy!)} at {formatGameTime(entry.deletedAt ?? 0)} ·{' '}
         {entry.editedBy ? 'edited' : entry.source} by {who(entry.editedBy ?? entry.filedBy)}
-      </span>
+      </span>{' '}
+      <EvidenceButton evidence={{ kind: 'entry', id: entry.id }} />
     </li>
   )
 }

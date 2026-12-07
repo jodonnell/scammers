@@ -14,10 +14,11 @@ import { getJobDef, type JobDef, type JobView, type Message } from './jobs'
  * What an email is about: a DM job's Broker lead, an InstaBrag notification, an email job's
  * conversation thread, an InstaBrag follow-back (`social`) or login warning (`security`, 3.2),
  * the Broker's close-of-business note (`statement`, 4.1), or a bank or PocketPigeon notice of
- * money arriving in someone's personal account (`payment`, 4.3).
+ * money arriving in someone's personal account (`payment`, 4.3), or HR's ruling on an
+ * accusation (`hr`, 4.4).
  */
 export type EmailKind =
-  'lead' | 'notification' | 'thread' | 'social' | 'security' | 'statement' | 'payment'
+  'lead' | 'notification' | 'thread' | 'social' | 'security' | 'statement' | 'payment' | 'hr'
 
 export interface EmailAddress {
   name: string
@@ -61,6 +62,11 @@ export interface Email {
   archived: boolean
   archivedBy?: string
   archivedAt?: number
+  /**
+   * HR rulings: the players it's about, by id. Its subject and body say {accuser}, {Accused},
+   * {accused’s} and so on, filled in per reader by personalize ("you", "your", a name).
+   */
+  people?: { accuser: string; accused: string }
   /** Deleted emails leave the inbox but stay on record in the host's state (never in views). */
   deletedBy?: string
   deletedAt?: number
@@ -334,12 +340,12 @@ export interface DeletedEmailView {
 
 /**
  * Gaps sent in the view for ordinary emails, newest deletions first (the host keeps every
- * record). Gaps left by money emails (payment notices, bank alerts and statements) are always
- * sent: a deleted one is the trace of a cheat.
+ * record). Gaps left by money emails (payment notices, bank alerts and statements) and HR
+ * rulings are always sent: a deleted one is the trace of a cheat.
  */
 export const VIEW_DELETED = 40
 
-const keepsGap = (e: Email) => e.kind === 'payment' || e.kind === 'statement'
+const keepsGap = (e: Email) => e.kind === 'payment' || e.kind === 'statement' || e.kind === 'hr'
 
 /** Both players see the same inbox. Deleted emails leave only a gap (the record stays on the host). */
 export interface MailView {
@@ -388,4 +394,24 @@ export function emailSnippet(email: Email, job?: JobView): string {
   const latest = email.kind === 'thread' ? job?.messages[job.messages.length - 1] : undefined
   const text = latest ? latest.text : textToString(emailBody(email))
   return clip(text.replace(/\s+/g, ' ').trim(), 100)
+}
+
+/**
+ * An email as one player reads it: an HR ruling's {accuser} and {accused} placeholders become
+ * names, as `name` gives them ("you" for the reader). Other emails come back as they are.
+ */
+export function personalize(email: Email, name: (playerId: string) => string): Email {
+  if (!email.people) return email
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  const fill = (text: string) =>
+    text.replace(/\{(accuser|accused|Accuser|Accused)(’s)?\}/g, (_, who: string, poss?: string) => {
+      const n = name(email.people![who.toLowerCase() as 'accuser' | 'accused'])
+      const out = poss ? (n === 'you' ? 'your' : `${n}’s`) : n
+      return who[0] === 'A' ? cap(out) : out
+    })
+  return {
+    ...email,
+    subject: fill(email.subject),
+    body: email.body.map((part) => (typeof part === 'string' ? fill(part) : part)),
+  }
 }

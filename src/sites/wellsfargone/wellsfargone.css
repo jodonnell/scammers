@@ -440,3 +440,15 @@
   margin-right: 12px;
   font-weight: 600;
 }
+
+/* "Use as evidence" (chunk 4.4) on a partner's deposit or your own peek. */
+.wf-evidence {
+  float: right;
+  margin-left: 8px;
+}
+
+.wf-ledger .wf-evidence {
+  float: none;
+  margin: 4px 0 0;
+  display: inline-block;
+}
