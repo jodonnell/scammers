@@ -1,7 +1,7 @@
 // The work slice of game state: every running job, the dossiers (per mark), the persona sheets
 // (per persona) and the game clock. Many jobs run at once; every action names the job it acts on.
 
-import { FIELDS, getFact, type Access, type FieldKey, type PersonId } from '../../world'
+import { FIELDS, canSeeFact, getFact, type Access, type FieldKey, type PersonId } from '../../world'
 import {
   NOT_YET_FLAG,
   availableTemplates,
@@ -210,7 +210,7 @@ function fileClicked(
   const fact = getFact(factId)
   if (!fact || !isMark(work, fact.subject)) return work
   // Only facts this player can actually see on a page.
-  if (!fact.access.some((a) => access.includes(a))) return work
+  if (!canSeeFact(fact, access)) return work
   const list = work.dossiers[fact.subject] ?? []
   if (list.some((e) => e.factId === fact.id && !e.deletedBy)) return work
   return addEntry(work, {

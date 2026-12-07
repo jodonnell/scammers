@@ -59,6 +59,8 @@ export interface Person {
   handles: {
     instabrag?: string
     threddit?: string
+    /** WorkedUP vanity URL: #/workedup/in/<handle>. Needs a workedupProfile page in PAGES. */
+    workedup?: string
   }
   /** InstaBrag friends (person ids). Not necessarily symmetric in the data; treat as mutual. */
   friends?: PersonId[]

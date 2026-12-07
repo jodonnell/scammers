@@ -1,0 +1,373 @@
+/* WorkedUP: a beige-grey professional void with white cards and a lot of blue. */
+
+.wu {
+  --wu-blue: #0a66c2;
+  --wu-blue-dark: #004182;
+  --wu-bg: #f4f2ee;
+  --wu-line: #e0dfdc;
+  --wu-muted: #666666;
+  background: var(--wu-bg);
+  color: rgb(0 0 0 / 90%);
+  font-family: -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+
+/* ---- Logo ---- */
+
+.wu-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 800;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+
+.wu-logo-word {
+  color: var(--wu-blue);
+}
+
+.wu-logo-badge {
+  position: relative;
+  background: var(--wu-blue);
+  color: #fff;
+  border-radius: 4px;
+  padding: 0 0.22em;
+  line-height: 1.25;
+}
+
+.wu-logo-sweat {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  width: 9px;
+  height: 13px;
+  transform: rotate(18deg);
+}
+
+/* ---- Top bar ---- */
+
+.wu-topbar {
+  background: #fff;
+  border-bottom: 1px solid var(--wu-line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.wu-topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 1128px;
+  margin: 0 auto;
+  height: 52px;
+  padding: 0 1rem;
+}
+
+.wu-brand {
+  text-decoration: none;
+}
+
+.wu-search {
+  background: #edf3f8;
+  border-radius: 4px;
+  padding: 0.45rem 0.75rem;
+  color: var(--wu-muted);
+  font-size: 0.85rem;
+  width: 280px;
+}
+
+.wu-nav {
+  margin-left: auto;
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.75rem;
+  color: var(--wu-muted);
+}
+
+.wu-badge {
+  background: #cb112d;
+  color: #fff;
+  border-radius: 9px;
+  padding: 0 0.35rem;
+  margin-left: 0.25rem;
+  font-size: 0.65rem;
+}
+
+/* ---- Layout ---- */
+
+.wu-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.5rem;
+  max-width: 1128px;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  align-items: start;
+}
+
+.wu-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.wu-card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgb(140 140 140 / 20%);
+  padding: 1.25rem 1.5rem;
+}
+
+.wu-card h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.wu-sub {
+  color: var(--wu-muted);
+  font-size: 0.85rem;
+  margin: -0.5rem 0 1rem;
+}
+
+/* ---- Intro card ---- */
+
+.wu-intro {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.wu-banner {
+  height: 200px;
+}
+
+.wu-headshot {
+  position: absolute;
+  top: 120px;
+  left: 1.5rem;
+  border: 4px solid #fff;
+  box-sizing: border-box;
+  object-fit: cover;
+}
+
+.wu-intro-text {
+  padding: 4.5rem 1.5rem 1.5rem;
+}
+
+.wu-name {
+  font-size: 1.6rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.wu-headline {
+  font-size: 1rem;
+  margin: 0.25rem 0 0.5rem;
+  line-height: 1.4;
+}
+
+.wu-location {
+  font-size: 0.875rem;
+  color: var(--wu-muted);
+  margin: 0;
+}
+
+.wu-faux-link {
+  color: var(--wu-blue);
+  font-weight: 600;
+}
+
+.wu-connections {
+  font-size: 0.875rem;
+  color: var(--wu-blue);
+  font-weight: 600;
+  margin: 0.5rem 0 1rem;
+}
+
+.wu-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.wu-btn {
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--wu-blue);
+  background: #fff;
+  color: var(--wu-blue);
+  cursor: not-allowed;
+}
+
+.wu-btn-primary {
+  background: var(--wu-blue);
+  color: #fff;
+}
+
+/* ---- Sections ---- */
+
+.wu-about {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.wu-exp-list,
+.wu-plain-list,
+.wu-skills,
+.wu-people,
+.wu-pymk {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wu-exp {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--wu-line);
+}
+
+.wu-exp:last-child {
+  border-bottom: 0;
+}
+
+.wu-exp-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.wu-exp p {
+  margin: 0;
+}
+
+.wu-exp-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.wu-exp-company {
+  font-size: 0.875rem;
+}
+
+.wu-exp-dates {
+  font-size: 0.85rem;
+  color: var(--wu-muted);
+}
+
+.wu-exp-desc {
+  font-size: 0.875rem;
+  margin-top: 0.4rem !important;
+  line-height: 1.45;
+}
+
+.wu-plain-list li {
+  font-size: 0.9rem;
+}
+
+.wu-skills li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--wu-line);
+  font-size: 0.9rem;
+}
+
+.wu-skills li:last-child {
+  border-bottom: 0;
+}
+
+.wu-skills span {
+  color: var(--wu-muted);
+  font-size: 0.8rem;
+  margin-top: 0.15rem;
+}
+
+/* ---- People lists ---- */
+
+.wu-person {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  align-items: flex-start;
+}
+
+.wu-person-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: rgb(0 0 0 / 90%);
+  text-decoration: none;
+}
+
+a.wu-person-name:hover {
+  color: var(--wu-blue);
+  text-decoration: underline;
+}
+
+.wu-person-headline {
+  margin: 0.1rem 0 0;
+  font-size: 0.78rem;
+  color: var(--wu-muted);
+  line-height: 1.35;
+}
+
+.wu-person-big .wu-person-name {
+  font-size: 1rem;
+}
+
+.wu-person-big .wu-person-headline {
+  font-size: 0.85rem;
+}
+
+.wu-side-title {
+  font-size: 1rem !important;
+}
+
+.wu-ad {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.wu-ad-label {
+  color: var(--wu-muted);
+  font-size: 0.75rem;
+  margin: 0 0 0.25rem;
+}
+
+.wu-post p {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.wu-post-author {
+  color: var(--wu-muted);
+}
+
+.wu-post-stats {
+  color: var(--wu-muted);
+  font-size: 0.8rem !important;
+}
+
+.wu-missing h1 {
+  font-size: 1.3rem;
+}
+
+.wu-missing a {
+  color: var(--wu-blue);
+  font-weight: 600;
+}
+
+.wu-person > .photo {
+  flex: none;
+}

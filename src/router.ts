@@ -17,11 +17,16 @@ export function useRoute(): string[] {
 }
 
 export function parseRoute(hash: string): string[] {
-  return hash
-    .replace(/^#\/?/, '')
-    .split('/')
-    .filter(Boolean)
-    .map((s) => decodeURIComponent(s))
+  return hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeSegment)
+}
+
+/** A malformed escape (e.g. a typed "100%") stays as typed instead of crashing the app. */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
 }
 
 export function routeHref(...segments: string[]): string {

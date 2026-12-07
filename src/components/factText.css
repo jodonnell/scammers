@@ -1,0 +1,60 @@
+/* Click-to-file facts. Inherit each site's font and color so they blend into the page until
+   hovered: research should take a little looking. */
+
+.fact-clickable {
+  all: unset;
+  display: inline;
+  cursor: pointer;
+  border-radius: 3px;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.18em;
+  transition: background-color 120ms;
+  position: relative;
+}
+
+.fact-fileable:hover,
+.fact-fileable:focus-visible {
+  background: #fff2a8;
+  color: #202124;
+  text-decoration: underline solid #e3b400;
+  box-shadow: 0 0 0 2px #fff2a8;
+}
+
+.fact-fileable:hover::after,
+.fact-filed:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  white-space: nowrap;
+  background: #202124;
+  color: #fff;
+  font:
+    600 0.72rem/1 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.fact-filed {
+  background: #e6f4ea;
+  color: #137333;
+  text-decoration: none;
+  box-shadow: 0 0 0 2px #e6f4ea;
+}
+
+.fact-check {
+  font-size: 0.75em;
+  margin-left: 0.2em;
+  font-weight: 700;
+}
+
+.fact-clickable:focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: 2px;
+}

@@ -8,6 +8,12 @@ describe('routing', () => {
     expect(parseRoute('#/instabrag/u/derek')).toEqual(['instabrag', 'u', 'derek'])
   })
 
+  it('keeps malformed escapes as typed instead of throwing', () => {
+    expect(parseRoute('#/snoogle/search/100%')).toEqual(['snoogle', 'search', '100%'])
+    expect(parseRoute('#/threddit/u/%E0')).toEqual(['threddit', 'u', '%E0'])
+    expect(parseRoute('#/snoogle/search/a%20b/%zz')).toEqual(['snoogle', 'search', 'a b', '%zz'])
+  })
+
   it('round-trips hrefs', () => {
     const href = routeHref('snoogle', 'derek pollard')
     expect(parseRoute(href)).toEqual(['snoogle', 'derek pollard'])

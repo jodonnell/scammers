@@ -15,7 +15,7 @@ export const DEREK_PEOPLE: Person[] = [
     age: 38,
     city: 'Portland',
     photo: 'derek-profile',
-    handles: { instabrag: 'dpollard_pdx', threddit: 'thock_and_awe' },
+    handles: { instabrag: 'dpollard_pdx', threddit: 'thock_and_awe', workedup: 'derek-pollard' },
     friends: ['theo', 'karen'],
     note: 'Lonely senior backend engineer with a house, vested stock and nobody to spend it on.',
   },
@@ -27,7 +27,7 @@ export const DEREK_PEOPLE: Person[] = [
     // Deliberately unstated in-game: players decide where Mila lives, and must stay consistent.
     city: '',
     photo: 'mila-profile',
-    handles: { instabrag: 'mila.makes.things' },
+    handles: { instabrag: 'mila.makes.things', workedup: 'mila-reyes-ux' },
     friends: ['theo'],
     note: 'Player B’s persona. Freelance UX designer, hiker, dog mom. Friends with Theo for months.',
   },
@@ -66,7 +66,7 @@ export const DEREK_PEOPLE: Person[] = [
     kind: 'noise',
     age: 47,
     city: 'Portland',
-    handles: {},
+    handles: { workedup: 'derrick-sells-pdx' },
     note: 'Wrong Derek, spelled differently: a Portland realtor with very white teeth.',
   },
   {

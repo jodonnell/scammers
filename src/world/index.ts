@@ -9,9 +9,11 @@ import { DEREK_SNOOGLE } from './derek/snoogle'
 import { DEREK_THREDDIT_BOARDS, DEREK_THREDDIT_THREADS } from './derek/threddit'
 import { DEREK_WORKEDUP } from './derek/workedup'
 import { factIdsIn, plainText } from './text'
+import { PUBLIC_ACCESS, visiblePages } from './visibility'
 import {
   ACCESS_LEVELS,
   type Access,
+  type Comment,
   type CreepCheckRecordPage,
   type Fact,
   type FactDef,
@@ -23,6 +25,7 @@ import {
   type PageId,
   type Person,
   type PersonId,
+  type SnoogleDocPage,
   type Text,
   type ThredditBoard,
   type ThredditThreadPage,
@@ -123,11 +126,6 @@ export function factsAbout(personId: PersonId): Fact[] {
   return FACTS.filter((x) => x.subject === personId)
 }
 
-/** True if someone with these access levels can see the fact somewhere. */
-export function canSeeFact(fact: Fact, access: readonly Access[]): boolean {
-  return fact.access.some((a) => access.includes(a))
-}
-
 /** Page text as a plain string, with facts shown as they read on the page. */
 export function textToString(text: Text): string {
   return plainText(text, (id) => getFact(id)?.display ?? '')
@@ -170,6 +168,71 @@ export function thredditBoardThreads(boardId: string): ThredditThreadPage[] {
   )
 }
 
+/** The person with this username on a site, if any. */
+export function personByHandle(site: keyof Person['handles'], handle: string): Person | undefined {
+  const wanted = handle.toLowerCase()
+  return PEOPLE.find((p) => p.handles[site]?.toLowerCase() === wanted)
+}
+
+/** How a Threddit author shows: a world person's username, or a noise poster's handle. */
+export function thredditHandle(author: ThredditThreadPage['author']): string {
+  if (typeof author !== 'string') return author.handle
+  const person = getPerson(author)
+  return person?.handles.threddit ?? person?.name ?? author
+}
+
+/** Threads posted under a Threddit username (a world person's or a noise poster's), newest first. */
+export function thredditThreadsByHandle(handle: string): ThredditThreadPage[] {
+  const person = personByHandle('threddit', handle)
+  if (person) return thredditThreadsBy(person.id)
+  return newestFirst(
+    PAGES.filter(
+      (p): p is ThredditThreadPage =>
+        p.kind === 'threddit' && typeof p.author !== 'string' && p.author.handle === handle
+    )
+  )
+}
+
+/**
+ * True if anyone on Threddit goes by this username: a world person with that handle, or anyone
+ * who posted or commented under it (on public threads only, so private content can't leak a name).
+ */
+export function thredditUserExists(handle: string): boolean {
+  if (personByHandle('threddit', handle)) return true
+  return visiblePages(
+    PAGES.filter((p): p is ThredditThreadPage => p.kind === 'threddit'),
+    PUBLIC_ACCESS
+  ).some(
+    (t) =>
+      thredditHandle(t.author) === handle || t.comments.some((c) => commentHandle(c) === handle)
+  )
+}
+
+/** How a comment's author shows on Threddit. */
+export function commentHandle(comment: Comment): string {
+  return typeof comment.author === 'string' ? thredditHandle(comment.author) : comment.author.handle
+}
+
+/** Every Threddit thread, newest first (the front page). */
+export function thredditAllThreads(): ThredditThreadPage[] {
+  return newestFirst(PAGES.filter((p): p is ThredditThreadPage => p.kind === 'threddit'))
+}
+
+export function thredditBoard(boardId: string): ThredditBoard | undefined {
+  const wanted = boardId.toLowerCase()
+  return THREDDIT_BOARDS.find((b) => b.id === wanted)
+}
+
+/** Every WorkedUP profile, in world order. */
+export function workedUpProfiles(): WorkedUpProfilePage[] {
+  return PAGES.filter((p): p is WorkedUpProfilePage => p.kind === 'workedupProfile')
+}
+
+/** Every Snoogle document, in world order. */
+export function snoogleDocs(): SnoogleDocPage[] {
+  return PAGES.filter((p): p is SnoogleDocPage => p.kind === 'snoogle')
+}
+
 export function creepCheckRecords(personId: PersonId): CreepCheckRecordPage[] {
   return PAGES.filter(
     (p): p is CreepCheckRecordPage => p.kind === 'creepcheck' && p.personId === personId
@@ -188,6 +251,7 @@ function newestFirst<T extends { date: string; id: string }>(items: T[]): T[] {
 }
 
 export * from './types'
+export * from './visibility'
 export { FIELDS, fieldLabel, type FieldKey } from './fields'
 export { PHOTOS, PHOTO_NAMES, photoUrl, type PhotoName } from './photos'
 export { f, factIdsIn, txt } from './text'

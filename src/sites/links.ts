@@ -1,0 +1,116 @@
+// Routes into each site, in one place so links between sites agree on their shape. Sites
+// that aren't built yet (InstaBrag, CreepCheck) get their routes fixed here, so the chunks
+// that build them follow the same shape.
+//
+//   #/workedup/in/<handle>                    WorkedUP profile
+//   #/threddit                                 Threddit front page (#/threddit/page/<n>)
+//   #/threddit/t/<board>                       board (#/threddit/t/<board>/page/<n>)
+//   #/threddit/t/<board>/comments/<threadId>   thread
+//   #/threddit/u/<handle>                      post history (#/threddit/u/<handle>/page/<n>)
+//   #/instabrag/u/<handle>                     InstaBrag profile
+//   #/instabrag/p/<pageId>                     InstaBrag post
+//   #/creepcheck/people/<personId>             CreepCheck record (free, plus paid for A)
+//   #/snoogle/search/<query>                   Snoogle results
+//   #/snoogle/away/<docId>                     an off-world result ("site can't be reached")
+
+import { routeHref } from '../router'
+import { getPage, getPerson, type Page, type PersonId, type SnoogleTarget } from '../world'
+
+export type Route = string[]
+
+export function workedUpRoute(handle: string): Route {
+  return ['workedup', 'in', handle]
+}
+
+export function thredditUserRoute(handle: string, page = 1): Route {
+  return withPage(['threddit', 'u', handle], page)
+}
+
+export function thredditBoardRoute(boardId: string, page = 1): Route {
+  return withPage(['threddit', 't', boardId], page)
+}
+
+export function thredditThreadRoute(boardId: string, threadId: string): Route {
+  return ['threddit', 't', boardId, 'comments', threadId]
+}
+
+export function thredditFrontRoute(page = 1): Route {
+  return withPage(['threddit'], page)
+}
+
+export function instaBragProfileRoute(handle: string): Route {
+  return ['instabrag', 'u', handle]
+}
+
+export function snoogleSearchRoute(query: string): Route {
+  return ['snoogle', 'search', query]
+}
+
+/** Page 1 has no page segment, so every listing has one canonical first page. */
+function withPage(route: Route, page: number): Route {
+  return page > 1 ? [...route, 'page', String(page)] : route
+}
+
+/** Reads the page number from a route tail like ["page", "3"]. Anything else is page 1. */
+export function pageFromRoute(tail: readonly (string | undefined)[]): number {
+  if (tail[0] !== 'page') return 1
+  const n = Number(tail[1])
+  return Number.isInteger(n) && n > 0 ? n : 1
+}
+
+/** Where a world page lives. */
+export function pageRoute(page: Page): Route | null {
+  switch (page.kind) {
+    case 'workedupProfile':
+      return profileRoute('workedup', page.personId)
+    case 'instabragProfile':
+      return instaBragProfileRoute(page.handle)
+    case 'instabragPost':
+      return ['instabrag', 'p', page.id]
+    case 'threddit':
+      return thredditThreadRoute(page.board, page.id)
+    case 'creepcheck':
+      return ['creepcheck', 'people', page.personId]
+    case 'snoogle':
+      return snoogleTargetRoute(page.target, page.id)
+  }
+}
+
+/** A person's profile on a site, or null if they have no account there. */
+export function profileRoute(
+  site: 'threddit' | 'instabrag' | 'workedup',
+  personId: PersonId
+): Route | null {
+  const handle = getPerson(personId)?.handles[site]
+  if (!handle) return null
+  if (site === 'workedup') return workedUpRoute(handle)
+  if (site === 'threddit') return thredditUserRoute(handle)
+  return instaBragProfileRoute(handle)
+}
+
+/** Where a Snoogle result goes. Off-world results go to a "can't be reached" page. */
+export function snoogleTargetRoute(target: SnoogleTarget, docId: string): Route | null {
+  switch (target.kind) {
+    case 'page': {
+      const page = getPage(target.pageId)
+      return page ? pageRoute(page) : null
+    }
+    case 'profile':
+      return profileRoute(target.site, target.personId)
+    case 'none':
+      return ['snoogle', 'away', docId]
+  }
+}
+
+export function href(route: Route): string {
+  return routeHref(...route)
+}
+
+/**
+ * Link props for a route. Links to another site open in a new tab (players arrange tabs
+ * themselves); links within the same site stay in this tab.
+ */
+export function linkProps(route: Route, fromSite: string) {
+  const external = route[0] !== fromSite
+  return external ? { href: href(route), target: '_blank', rel: 'noopener' } : { href: href(route) }
+}

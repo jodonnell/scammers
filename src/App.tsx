@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { Toaster } from './components/Toaster'
 import { useHostClock } from './game/clock'
 import { GameRoomContext, useGameRoom, type GameRoom } from './game/room'
 import { initialGameState, reduceGame, viewGame } from './game/state'
@@ -11,7 +12,10 @@ import './screens/shell.css'
 import { ComingSoon } from './sites/ComingSoon'
 import { GeeMale } from './sites/geemale/GeeMale'
 import { findSite, type SiteInfo } from './sites/registry'
+import { Snoogle } from './sites/snoogle/Snoogle'
+import { Threddit } from './sites/threddit/Threddit'
 import { useTabChrome } from './sites/useTabChrome'
+import { WorkedUp } from './sites/workedup/WorkedUp'
 
 function App() {
   const room: GameRoom = useRoom({
@@ -31,7 +35,14 @@ function App() {
 
   return (
     <GameRoomContext.Provider value={room}>
-      {showSite ? <SitePage site={showSite} /> : <Shell blockedSite={site} />}
+      {showSite ? (
+        <>
+          <SitePage site={showSite} />
+          <Toaster />
+        </>
+      ) : (
+        <Shell blockedSite={site} />
+      )}
     </GameRoomContext.Provider>
   )
 }
@@ -44,6 +55,12 @@ function SitePage({ site }: { site: SiteInfo }) {
   switch (site.id) {
     case 'geemale':
       return <GeeMale site={site} />
+    case 'snoogle':
+      return <Snoogle site={site} />
+    case 'workedup':
+      return <WorkedUp site={site} />
+    case 'threddit':
+      return <Threddit site={site} />
     default:
       return <ComingSoon site={site} />
   }

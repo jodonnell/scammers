@@ -1,0 +1,44 @@
+/* Toasts: a small dark pill at the bottom left, the same on every site. */
+
+.toaster {
+  position: fixed;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #202124;
+  color: #fff;
+  font:
+    500 0.9rem/1.3 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  padding: 0.75rem 1.1rem;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+  animation: toast-in 160ms ease-out;
+}
+
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: #34a853;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

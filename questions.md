@@ -16,6 +16,8 @@ Format: **question**, the default chosen, and where it matters.
 8. **Should Derek always say the amount when he pays?** His thank-you message in the shared thread names the amount ("Sent $11,000 ❤️"). The design treats that as a trace that can catch a skimming partner, but if he _always_ says it, skimming is always easy to catch by reading the thread. Default: he always says it for now; chunk 4.3 (cheats) can make it occasional. _(chunks 2.1, 4.3)_
 9. **Should a chatty mark's messages bump one notification email, or send one email each?** Default: while a notification is unopened, new messages update it ("sent 3 messages"); once someone opens it, the next message makes a new one. One email per message would be noisier but leave more of a trail. _(chunk 2.2)_
 10. **How fast should the game clock run?** Default: real time, starting at 9:00 AM, so a full workday would be 8 real hours. A compressed day (e.g. 15–20 minutes) probably makes more sense and fits chunk 5.1 (workday loop). _(chunks 2.2, 5.1)_
+11. **How visible should clickable facts be before you hover?** Default: a faint dotted underline, so you can spot them if you look. The alternative is invisible until hover, which makes research harder and more like real snooping. _(chunk 2.3)_
+12. **Searching "Derek Pollard" on Snoogle also shows a Karen Pollard in Portland** (her PTA page and InstaBrag). Nothing public says she's his sister or that she's protective, but a sharp player could guess "Karen" and use it in the sister reply. Default: keep it as a gamble for clever players; the protective detail stays private. The alternative is giving her a different surname in public results. _(chunk 2.3)_
 
 ## Resolved
 

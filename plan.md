@@ -76,7 +76,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - The shared inbox: opening an email marks it read for both players.
   - The Broker's lead email, and notification emails whenever Derek messages Mila ("Derek Pollard sent Mila Reyes a message"), with a link to the InstaBrag thread.
   - Email view, read/unread state, archive/delete.
-- [ ] **2.3 Snoogle, WorkedUP and Threddit.**
+- [x] **2.3 Snoogle, WorkedUP and Threddit.**
   - **Snoogle:** search over world documents with results linking to other sites.
   - **WorkedUP:** Derek's professional profile.
   - **Threddit:** keyboard forum threads with pagination, the crypto post on page 3.
@@ -165,6 +165,13 @@ Defaults chosen while building, so they're easy to revisit:
 - (2.2) Game time 0 is 9:00 AM and runs at real speed. The host's main tab ticks once a second from real elapsed time (`useHostClock`, `SharedRoom.isMainTab()`).
 - (2.2) Site pages call `useTabChrome` themselves.
 - (2.2) All emails are shared; a future private email type (e.g. tip-offs) needs a recipient and per-player filtering in `viewMail`.
+- (2.3) Public sites (Snoogle, WorkedUP, Threddit) always render with `PUBLIC_ACCESS` through `src/world/visibility.ts`, whatever the player's role. Role access only decides which facts are clickable.
+- (2.3) Route shapes live in `src/sites/links.ts`: `#/instabrag/u/<handle>`, `#/instabrag/p/<pageId>`, `#/creepcheck/people/<personId>`, `#/workedup/in/<handle>`, `#/threddit/t/<board>[/page/n]`, `#/threddit/t/<board>/comments/<id>`, `#/threddit/u/<handle>[/page/n]`, `#/snoogle/search/<q>`, `#/snoogle/away/<docId>`. Page 1 has no page segment.
+- (2.3) Links to another site open in a new tab; links within a site stay in the tab.
+- (2.3) Snoogle: a result must match at least half the query terms; 3+ letter terms match word prefixes; title beats keywords beats snippet/URL. Docs with no target lead to a fake "site can't be reached" page.
+- (2.3) Clickable facts get a faint dotted underline; filing shows a toast immediately; already-filed facts show who filed them.
+- (2.3) Threddit has a front page but no board directory, so the crypto post stays buried. WorkedUP URLs use `Person.handles.workedup`.
+- (2.3) A Portland "Karen Pollard" appears in public Snoogle results without anything saying she's Derek's sister or protective (see questions.md #12); this partly supersedes the (1.1) Karen decision.
 
 ## Before Phase 2
 

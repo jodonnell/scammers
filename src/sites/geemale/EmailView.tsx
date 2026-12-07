@@ -1,30 +1,10 @@
 import { useEffect } from 'react'
+import { FactText } from '../../components/FactText'
 import { Photo } from '../../components/Photo'
 import { formatGameTime } from '../../game/clock'
+import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { routeHref } from '../../router'
-import { getFact, type Text } from '../../world'
-import { playerName } from './people'
-
-/**
- * World text as plain text for now. Fact references keep their id in a data attribute so
- * click-to-file (2.3) can pick them up.
- */
-function EmailBody({ body }: { body: Text }) {
-  return (
-    <div className="gm-message-body">
-      {body.map((part, i) =>
-        typeof part === 'string' ? (
-          part
-        ) : (
-          <span key={i} className="gm-fact" data-fact={part.fact}>
-            {part.text ?? getFact(part.fact)?.display ?? ''}
-          </span>
-        )
-      )}
-    </div>
-  )
-}
 
 export function EmailView({ emailId }: { emailId: string }) {
   const { state, dispatch, players, selfId } = useGameRoom()
@@ -97,7 +77,7 @@ export function EmailView({ emailId }: { emailId: string }) {
           )}
         </div>
       </div>
-      <EmailBody body={email.body} />
+      <FactText as="div" className="gm-message-body" text={email.body} />
       {email.links.length > 0 && (
         <div className="gm-message-links">
           {email.links.map((link) => (

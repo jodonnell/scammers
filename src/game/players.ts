@@ -1,4 +1,4 @@
-import type { Player } from '../../net/protocol'
+import type { Player } from '../net/protocol'
 
 /** A player's name as GeeMale shows it: "you" for yourself. */
 export function playerName(players: readonly Player[], selfId: string | null, id: string): string {
