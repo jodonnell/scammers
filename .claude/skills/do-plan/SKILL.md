@@ -41,6 +41,7 @@ If the reviewer reports must-fix findings, send them to the implementer with Sen
 ### 5. Commit
 
 - In `plan.md`: tick the chunk's checkbox (`- [x]`), and add any defaults the implementer reported to "Decisions made".
+- In `questions.md`: add any question the user should weigh in on (from the implementer, the reviewer or you), with the default chosen and the chunk where it matters.
 - Run `pnpm format:write` if needed, then commit everything with the message `Plan X.Y: <short summary>`, plus a body listing what was built. End the message with the attribution lines from the system reminder.
 - Commit on the current branch. Never push or deploy.
 
@@ -51,7 +52,10 @@ Tell the user in one or two lines what the chunk added and any notable decision.
 ## Stop when
 
 - Every chunk is checked. Give a short summary of the whole run.
-- A chunk needs a decision only the user can make (not just a sensible default), or keeps failing after 2 fix rounds. Commit nothing broken: explain where it's stuck and what you need.
+- A chunk keeps failing after 2 fix rounds. Commit nothing broken: explain where it's stuck and what you need.
+
+Questions for the user don't stop the run. Pick a sensible default, log the question in `questions.md`, and keep going. Only stop for a decision that's truly blocking, where any default would mean throwing away the chunk's work.
+
 - The user interrupts.
 
 ## Implementer brief
@@ -76,11 +80,13 @@ Rules:
 - For UI work, check it in a real browser if you can: start `pnpm dev` on a spare port, and
   drive system Chrome (/Applications/Google Chrome.app) with puppeteer-core installed in the
   session scratchpad (never in the project). Stop the dev server when done.
-- If the spec leaves a design decision open, choose a sensible default and keep going.
+- If the spec leaves a design decision open, choose a sensible default and keep going. Check
+  questions.md first: answered questions there override earlier defaults.
 - Don't commit. Leave changes in the working tree.
 
 When done, reply with: what you built (files and behavior), any defaults you chose (one line
-each, for plan.md's "Decisions made"), anything you couldn't finish, and the check results.
+each, for plan.md's "Decisions made"), questions the user should weigh in on (with the default
+you used), anything you couldn't finish, and the check results.
 ```
 
 ## Reviewer brief

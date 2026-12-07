@@ -27,7 +27,7 @@ Every site is a view of the same underlying data. Each fictional customer is one
 
 ## Architecture notes for implementers
 
-Read `CLAUDE.md`, `design.md` and `scams/01-catfish-derek.md` before starting a chunk.
+Read `CLAUDE.md`, `design.md`, `scams/01-catfish-derek.md` and `questions.md` (answered questions override earlier defaults) before starting a chunk.
 
 - **Networking is done; don't rewrite it.** `src/net/` holds `RoomClient` (host-authoritative rooms over PeerJS), `SharedRoom` (multi-tab sync over BroadcastChannel) and `useRoom`.
 - **Game state:** `src/game/state.ts`. The host holds the full `GameState`. `reduceGame(state, action, playerId)` runs only on the host and must validate actions, since guest actions arrive over the network. `viewGame(state, playerId)` builds what each player receives.
@@ -37,7 +37,9 @@ Read `CLAUDE.md`, `design.md` and `scams/01-catfish-derek.md` before starting a 
   - Sites are listed in `src/sites/registry.ts` and rendered by `SitePage` in `src/App.tsx`. Put each site in its own folder, `src/sites/<id>/`, with its own CSS. Routes are `#/<id>/...`: use `useRoute()` and `routeHref()` from `src/router.ts`.
   - `useTabChrome(site, subtitle)` sets the tab title and icon.
 - **World data:** static, hand-written content lives in `src/world/` (from chunk 1.1). Game state refers to world data by id; don't copy world content into state.
-- **Photos:** real images will arrive later in `public/photos/` (names listed in chunk 1.1). Always render through the `Photo` component, which falls back to a drawn placeholder when the file is missing.
+  - World data, including paid and friends-only pages, is bundled into every browser. `viewGame` decides what each player is _allowed_ to see (their access levels, peeks), and **every site must render world content through one shared visibility helper** (e.g. `canSeeFact` / a `visiblePages(access)` helper in `src/world/`) rather than filtering pages itself.
+  - Friends-only visibility: `Person.friends` is not used yet. Decide in 3.2 whether visibility follows the friend graph.
+- **Photos:** real images are in `public/photos/<name>.jpg` (names listed in chunk 1.1). Always render through the `Photo` component, which falls back to a drawn placeholder when the file is missing.
 - **Writing:** all in-game text (emails, posts, Derek's lines) is written by Claude and pre-baked into data files. Dark comedy tone, entirely fictional, no real people or brands.
 - **Tests:** unit tests in `test/unit/`. Prefer testing pure logic (reducers, scoring, views). Every chunk must pass `pnpm lint && pnpm test && pnpm build && pnpm format`.
 
@@ -51,10 +53,10 @@ Work through these in order. Each chunk is small enough for one focused session 
 
 ### Phase 1: World model
 
-- [ ] **1.1 World data for the Derek job.** Types in `src/world/` for people (marks, personas, side characters), facts, posts and pages, and the hand-written Derek job data: Derek, Mila, Karen, the friend Mila knows through, a few unrelated people so search has noise.
+- [x] **1.1 World data for the Derek job.** Types in `src/world/` for people (marks, personas, side characters), facts, posts and pages, and the hand-written Derek job data: Derek, Mila, Karen, the friend Mila knows through, a few unrelated people so search has noise.
   - Every fact from the scam doc's clue table, each with a stable id, a dossier field key (e.g. `petName`), its value, which page(s) show it, and its access level: `public`, `paid` (CreepCheck paid) or `friends` (InstaBrag friends-only).
   - Content for every page the job needs: WorkedUP profile, InstaBrag profiles and posts, Threddit posts (keyboard posts plus the crypto post buried on page 3), CreepCheck free and paid records, Snoogle-searchable documents.
-  - A `Photo` component that shows `public/photos/<name>.png` and falls back to a simple drawn placeholder (initials or icon on a color) if the image fails to load. Photo names: `derek-profile`, `derek-headshot`, `derek-cat`, `derek-keyboard`, `derek-house`, `derek-boardgame`, `mila-profile`, `mila-hiking`, `mila-dog`, `mila-cozy`.
+  - A `Photo` component that shows `public/photos/<name>.jpg` and falls back to a simple drawn placeholder (initials or icon on a color) if the image fails to load. Photo names: `derek-profile`, `derek-headshot`, `derek-cat`, `derek-keyboard`, `derek-house`, `derek-boardgame`, `mila-profile`, `mila-hiking`, `mila-dog`, `mila-cozy`.
   - **Done when:** tests check that every fact in the scam doc's table exists with the right access level, every fact appears on at least one page, and ids are unique.
 
 ### Phase 2: Smallest playable version
@@ -131,6 +133,12 @@ Work through these in order. Each chunk is small enough for one focused session 
 Defaults chosen while building, so they're easy to revisit:
 
 - Players pick their role (A or B) in the waiting room; picking a taken role takes it over.
+- (1.1) A fact's pages and access level are worked out from the fact references in page text, not written by hand. `access` is a list (e.g. sister is `[paid, friends]`).
+- (1.1) Combined clue-table rows are split into separate facts (employer/title, city/age, salary/house/debt, sports dislike/board games). Extra facts: `derek.sisterProtective` (friends-only), and `derek.address`, `email`, `bank`, `mother` (paid) for the fraud-alert cheat.
+- (1.1) Salary: true value 190000, shown as "$150k–$230k". Age: true 38, shown as "35–40".
+- (1.1) "Page 3" means page 3 of Derek's Threddit post history at 5 per page. The crypto post is also on page 2 of its board, t/GotRugged.
+- (1.1) Only Derek has a paid CreepCheck record. Mila has a WorkedUP profile to back up her cover story, but no CreepCheck record.
+- (1.1) Karen has no public posts and nothing public ties her to Derek, so the sister trap stays private.
 
 ## Before Phase 2
 

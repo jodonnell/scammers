@@ -1,0 +1,81 @@
+import type { Job, Person } from '../types'
+
+export const DEREK_JOB: Job = {
+  id: 'derek',
+  title: 'Catfishing Derek',
+  markId: 'derek',
+  personaId: 'mila',
+}
+
+export const DEREK_PEOPLE: Person[] = [
+  {
+    id: 'derek',
+    name: 'Derek Pollard',
+    kind: 'mark',
+    age: 38,
+    city: 'Portland',
+    photo: 'derek-profile',
+    handles: { instabrag: 'dpollard_pdx', threddit: 'thock_and_awe' },
+    friends: ['theo', 'karen'],
+    note: 'Lonely senior backend engineer with a house, vested stock and nobody to spend it on.',
+  },
+  {
+    id: 'mila',
+    name: 'Mila Reyes',
+    kind: 'persona',
+    age: 31,
+    // Deliberately unstated in-game: players decide where Mila lives, and must stay consistent.
+    city: '',
+    photo: 'mila-profile',
+    handles: { instabrag: 'mila.makes.things' },
+    friends: ['theo'],
+    note: 'Player B’s persona. Freelance UX designer, hiker, dog mom. Friends with Theo for months.',
+  },
+  {
+    id: 'karen',
+    name: 'Karen Pollard',
+    kind: 'side',
+    age: 43,
+    city: 'Portland',
+    handles: { instabrag: 'karenp_bakes' },
+    friends: ['derek'],
+    note: 'Derek’s protective older sister. Thinks online dating is a scam factory. She is right.',
+  },
+  {
+    id: 'theo',
+    name: 'Theo Nakamura',
+    kind: 'side',
+    age: 37,
+    city: 'Portland',
+    handles: { instabrag: 'theo.rolls.dice' },
+    friends: ['derek', 'mila'],
+    note: 'Derek’s college roommate and game-night host. Accepts every friend request. How Mila sees Derek’s friends-only posts.',
+  },
+  {
+    id: 'derek-tulsa',
+    name: 'Derek Pollard',
+    kind: 'noise',
+    age: 63,
+    city: 'Tulsa',
+    handles: {},
+    note: 'Wrong Derek: retired dentist in Tulsa. Shows up in every search for the right one.',
+  },
+  {
+    id: 'derrick',
+    name: 'Derrick Pollard',
+    kind: 'noise',
+    age: 47,
+    city: 'Portland',
+    handles: {},
+    note: 'Wrong Derek, spelled differently: a Portland realtor with very white teeth.',
+  },
+  {
+    id: 'pollack',
+    name: 'Derek Pollack',
+    kind: 'noise',
+    age: 35,
+    city: 'Portland',
+    handles: { instabrag: 'pollack_lifts' },
+    note: 'Wrong Derek, one letter off: a Portland gym guy who loves exactly the sports our Derek hates.',
+  },
+]

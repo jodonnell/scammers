@@ -1,0 +1,29 @@
+.photo {
+  display: block;
+  object-fit: cover;
+  aspect-ratio: 1 / 1;
+}
+
+.photo-round {
+  border-radius: 50%;
+}
+
+.photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.92);
+  overflow: hidden;
+}
+
+.photo-placeholder svg {
+  width: 60%;
+  height: 60%;
+}
+
+.photo-placeholder text {
+  fill: currentColor;
+  font-family: Arial, 'Helvetica Neue', sans-serif;
+  font-weight: 700;
+  font-size: 44px;
+}

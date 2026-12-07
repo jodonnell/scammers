@@ -1,0 +1,193 @@
+// The whole static world, plus lookups. Sites render pages from here and game state refers to
+// people, facts and pages by id.
+
+import { DEREK_CREEPCHECK } from './derek/creepcheck'
+import { DEREK_FACTS } from './derek/facts'
+import { DEREK_INSTABRAG_POSTS, DEREK_INSTABRAG_PROFILES } from './derek/instabrag'
+import { DEREK_JOB, DEREK_PEOPLE } from './derek/people'
+import { DEREK_SNOOGLE } from './derek/snoogle'
+import { DEREK_THREDDIT_BOARDS, DEREK_THREDDIT_THREADS } from './derek/threddit'
+import { DEREK_WORKEDUP } from './derek/workedup'
+import { factIdsIn, plainText } from './text'
+import {
+  ACCESS_LEVELS,
+  type Access,
+  type CreepCheckRecordPage,
+  type Fact,
+  type FactDef,
+  type FactId,
+  type InstaBragPostPage,
+  type InstaBragProfilePage,
+  type Job,
+  type Page,
+  type PageId,
+  type Person,
+  type PersonId,
+  type Text,
+  type ThredditBoard,
+  type ThredditThreadPage,
+  type WorkedUpProfilePage,
+} from './types'
+
+export const JOBS: Job[] = [DEREK_JOB]
+export const PEOPLE: Person[] = [...DEREK_PEOPLE]
+export const FACT_DEFS: FactDef[] = [...DEREK_FACTS]
+export const THREDDIT_BOARDS: ThredditBoard[] = [...DEREK_THREDDIT_BOARDS]
+export const PAGES: Page[] = [
+  ...DEREK_WORKEDUP,
+  ...DEREK_INSTABRAG_PROFILES,
+  ...DEREK_INSTABRAG_POSTS,
+  ...DEREK_THREDDIT_THREADS,
+  ...DEREK_CREEPCHECK,
+  ...DEREK_SNOOGLE,
+]
+
+/** Threads per page on Threddit listings (boards and user histories). */
+export const THREDDIT_PAGE_SIZE = 5
+
+/** Every piece of text on a page, including comments. Anything that can show a fact. */
+export function pageTexts(page: Page): Text[] {
+  switch (page.kind) {
+    case 'workedupProfile':
+      return [
+        page.headline,
+        page.location,
+        page.about,
+        ...page.experience.flatMap((e) => [
+          e.title,
+          e.company,
+          ...(e.description ? [e.description] : []),
+        ]),
+      ]
+    case 'instabragProfile':
+      return [page.bio]
+    case 'instabragPost':
+      return [page.caption, ...page.comments.map((c) => c.text)]
+    case 'threddit':
+      return [page.body, ...page.comments.map((c) => c.text)]
+    case 'creepcheck':
+      return page.rows.map((r) => r.value)
+    case 'snoogle':
+      return [page.snippet]
+  }
+}
+
+/** Fact ids a page shows, without repeats. */
+export function factIdsOnPage(page: Page): FactId[] {
+  return [...new Set(pageTexts(page).flatMap(factIdsIn))]
+}
+
+/** Facts with `pages` and `access` filled in from page text. */
+function deriveFacts(defs: FactDef[], pages: Page[]): Fact[] {
+  const pagesByFact = new Map<FactId, Page[]>()
+  for (const page of pages) {
+    for (const id of factIdsOnPage(page)) {
+      pagesByFact.set(id, [...(pagesByFact.get(id) ?? []), page])
+    }
+  }
+  return defs.map((def) => {
+    const shownOn = pagesByFact.get(def.id) ?? []
+    const levels = new Set<Access>(shownOn.map((p) => p.access))
+    return {
+      ...def,
+      pages: shownOn.map((p) => p.id),
+      access: ACCESS_LEVELS.filter((a) => levels.has(a)),
+    }
+  })
+}
+
+export const FACTS: Fact[] = deriveFacts(FACT_DEFS, PAGES)
+
+const factsById = new Map(FACTS.map((x) => [x.id, x]))
+const peopleById = new Map(PEOPLE.map((x) => [x.id, x]))
+const pagesById = new Map(PAGES.map((x) => [x.id, x]))
+
+export function getFact(id: FactId): Fact | undefined {
+  return factsById.get(id)
+}
+
+export function getPerson(id: PersonId): Person | undefined {
+  return peopleById.get(id)
+}
+
+export function getPage(id: PageId): Page | undefined {
+  return pagesById.get(id)
+}
+
+export function getJob(id: string): Job | undefined {
+  return JOBS.find((j) => j.id === id)
+}
+
+/** Every fact about a person (a mark's dossier facts, or a persona's starting sheet). */
+export function factsAbout(personId: PersonId): Fact[] {
+  return FACTS.filter((x) => x.subject === personId)
+}
+
+/** True if someone with these access levels can see the fact somewhere. */
+export function canSeeFact(fact: Fact, access: readonly Access[]): boolean {
+  return fact.access.some((a) => access.includes(a))
+}
+
+/** Page text as a plain string, with facts shown as they read on the page. */
+export function textToString(text: Text): string {
+  return plainText(text, (id) => getFact(id)?.display ?? '')
+}
+
+// ---- Per-site lookups ----
+
+export function workedUpProfile(personId: PersonId): WorkedUpProfilePage | undefined {
+  return PAGES.find(
+    (p): p is WorkedUpProfilePage => p.kind === 'workedupProfile' && p.personId === personId
+  )
+}
+
+export function instaBragProfile(personId: PersonId): InstaBragProfilePage | undefined {
+  return PAGES.find(
+    (p): p is InstaBragProfilePage => p.kind === 'instabragProfile' && p.personId === personId
+  )
+}
+
+/** A person's InstaBrag posts, newest first. Includes friends-only posts: filter by access. */
+export function instaBragPosts(personId: PersonId): InstaBragPostPage[] {
+  return newestFirst(
+    PAGES.filter(
+      (p): p is InstaBragPostPage => p.kind === 'instabragPost' && p.authorId === personId
+    )
+  )
+}
+
+/** A person's Threddit threads, newest first. */
+export function thredditThreadsBy(personId: PersonId): ThredditThreadPage[] {
+  return newestFirst(
+    PAGES.filter((p): p is ThredditThreadPage => p.kind === 'threddit' && p.author === personId)
+  )
+}
+
+/** A board's threads, newest first. */
+export function thredditBoardThreads(boardId: string): ThredditThreadPage[] {
+  return newestFirst(
+    PAGES.filter((p): p is ThredditThreadPage => p.kind === 'threddit' && p.board === boardId)
+  )
+}
+
+export function creepCheckRecords(personId: PersonId): CreepCheckRecordPage[] {
+  return PAGES.filter(
+    (p): p is CreepCheckRecordPage => p.kind === 'creepcheck' && p.personId === personId
+  )
+}
+
+/** One page (1-based) of a list, plus how many pages there are. */
+export function paginate<T>(items: readonly T[], page: number, size: number) {
+  const pageCount = Math.max(1, Math.ceil(items.length / size))
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount)
+  return { items: items.slice((current - 1) * size, current * size), page: current, pageCount }
+}
+
+function newestFirst<T extends { date: string; id: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+}
+
+export * from './types'
+export { FIELDS, fieldLabel, type FieldKey } from './fields'
+export { PHOTOS, PHOTO_NAMES, photoUrl, type PhotoName } from './photos'
+export { f, factIdsIn, txt } from './text'
