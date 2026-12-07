@@ -1,9 +1,11 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import App from '../../src/App'
 
-describe('App shell', () => {
-  it('shows the placeholder copy', () => {
-    const { getByText } = render(<App />)
-    expect(getByText(/replace this section with your own/i)).toBeInTheDocument()
+describe('App', () => {
+  it('shows the lobby with host and join options', () => {
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Host Game' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Room code')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Join' })).toBeDisabled()
   })
 })
