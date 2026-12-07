@@ -26,7 +26,10 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
         <li>
           <strong>Research the mark</strong> on Snoogle, CreepCheck, WorkedUP, Threddit and
           InstaBrag. The good stuff is never on page one. Player A's paid CreepCheck account shows
-          full reports (address, relatives, salary); Player B only gets the free teasers.
+          full reports (address, relatives, salary); Player B only gets the free teasers. Each of
+          you gets three <strong>free peeks</strong> a day into the other's tool: one locked
+          CreepCheck row for B, one friends-only InstaBrag post for A. They're logged, and your
+          partner can see the log.
         </li>
         <li>
           <strong>File facts</strong> into his Commotion dossier: click an underlined detail, or

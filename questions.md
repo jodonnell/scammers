@@ -52,6 +52,15 @@ Format: **question**, the default chosen, and where it matters.
 
     Too harsh or too lenient? _(chunk 3.2)_
 
+23. **Free peeks.** Defaults:
+    - A peek that finds nothing still costs one, so nobody can probe for free.
+    - Both players see the full peek log, so peeking openly is a trust signal. It could be a secret instead.
+    - A's peek on Derek's private posts finds nothing until he has followed Mila back.
+    - A profile peek shows the newest unseen friends-only post rather than letting A pick, since stubs would reveal how many exist.
+    - One of B's peeks can expose a dead end (Gil's court records, for example).
+
+    Any of these you'd change? _(chunk 3.3)_
+
 ## Resolved
 
 - **If you take over a thread your partner was working, who gets credit?** Answered: payments land in the account of whoever made the ask, and they deposit to the shared pot, possibly skimming. Marks pushed too hard ghost or become time-wasters, so keeping juicy marks to yourself pays off. See `design.md` "Pushing too hard" and "Skimming".

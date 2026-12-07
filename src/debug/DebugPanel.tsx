@@ -125,6 +125,14 @@ export default function DebugPanel() {
               ))}
             </div>
           )}
+          {state.debugPeeks && (
+            <p className="debug-muted" title="Free peeks left today, per player (host only)">
+              Peeks left:{' '}
+              {Object.entries(state.debugPeeks)
+                .map(([id, left]) => `${state.roles[id] ?? '?'} ${left}`)
+                .join(' · ')}
+            </p>
+          )}
           {role === 'host' && (
             <div className="debug-skip" title="Sent as host system ticks from the main tab">
               <span>Fast-forward</span>

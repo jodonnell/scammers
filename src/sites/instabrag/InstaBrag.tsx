@@ -4,7 +4,10 @@ import { Photo } from '../../components/Photo'
 import { formatGameTime } from '../../game/clock'
 import { switchablePersonas } from '../../game/instabrag'
 import { visiblyBurned } from '../../game/jobs'
+import type { PeekEntry } from '../../game/peeks'
+import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
+import { usePeek } from '../../game/usePeek'
 import type { GameView } from '../../game/state'
 import { routeHref, useRoute } from '../../router'
 import {
@@ -122,6 +125,7 @@ function ExplorePage({ site }: { site: SiteInfo }) {
         </a>
       </section>
       <PostGrid posts={posts} showAuthor />
+      <PeekLog />
     </main>
   )
 }
@@ -185,6 +189,7 @@ function ProfilePage({ site, handle }: { site: SiteInfo; handle: string }) {
           {asFirst
             ? `Some of ${first}’s posts may be for friends only, and ${asFirst} isn’t on the list.`
             : `Some of ${first}’s posts may be for friends only. Switch user to a persona who’s friends with ${first} to see them.`}
+          <ProfilePeek personId={person.id} first={first} />
         </p>
       )}
       {posts.length ? (
@@ -197,7 +202,7 @@ function ProfilePage({ site, handle }: { site: SiteInfo; handle: string }) {
 }
 
 function PostPage({ site, pageId }: { site: SiteInfo; pageId: string }) {
-  const { state } = useGameRoom()
+  const { state, selfId } = useGameRoom()
   const page = getPage(pageId)
   // Friends-only posts only ever come from the player's view, never from the world data.
   const post =
@@ -211,6 +216,9 @@ function PostPage({ site, pageId }: { site: SiteInfo; pageId: string }) {
       <NotFound what="This post isn’t available. It may have been deleted, or it’s for friends only." />
     )
   }
+  const viaPeek = state.peeks.log.some(
+    (p) => p.tool === 'instabrag' && p.by === selfId && p.postId === post.id
+  )
   const authorHandle = author?.handles.instabrag ?? post.authorId
   const authorRoute = profileRoute('instabrag', post.authorId)
 
@@ -236,6 +244,11 @@ function PostPage({ site, pageId }: { site: SiteInfo; pageId: string }) {
             )}
             {post.access === 'friends' && <FriendsTag />}
           </header>
+          {viaPeek && (
+            <p className="ib-peek-note">
+              <span aria-hidden="true">👁</span> You’re seeing this through a free peek. It’s logged.
+            </p>
+          )}
           <div className="ib-post-thread">
             <p className="ib-caption">
               <strong className="ib-handle">{authorHandle}</strong> <FactText text={post.caption} />
@@ -379,6 +392,112 @@ function FriendChip({ personId }: { personId: PersonId }) {
       <Avatar personId={personId} size={28} />
       {route ? <a href={href(route)}>{handle}</a> : <span>{handle}</span>}
     </li>
+  )
+}
+
+// ---- Free peeks ----
+
+type IbPeek = Extract<PeekEntry, { tool: 'instabrag' }>
+
+function PeeksLeft({ left }: { left: number }) {
+  return (
+    <strong className="ib-peeks-left">
+      {left === 0
+        ? 'No free peeks left today'
+        : `${left} free ${left === 1 ? 'peek' : 'peeks'} left today`}
+    </strong>
+  )
+}
+
+/**
+ * Player A's free peek on a profile's friends-only lock note: shows the newest friends-only post
+ * the team's personas can see that A can't yet. Every profile gets the same button, and a peek is
+ * spent even when there's nothing, so it never says for free whether friends-only posts exist.
+ */
+function ProfilePeek({ personId, first }: { personId: PersonId; first: string }) {
+  const { state, selfId } = useGameRoom()
+  const { peek, busy } = usePeek()
+  const { left, into, log } = state.peeks
+  if (into !== 'instabrag' || state.phase !== 'playing') return null
+  const last = log.find(
+    (p): p is IbPeek => p.tool === 'instabrag' && p.by === selfId && p.personId === personId
+  )
+  return (
+    <span className="ib-peek">
+      <button
+        type="button"
+        className="ib-btn ib-btn-peek"
+        disabled={left <= 0 || busy}
+        onClick={() => peek({ tool: 'instabrag', personId })}
+      >
+        Peek (free)
+      </button>{' '}
+      <PeeksLeft left={left} />
+      <small>
+        A free peek shows {first}’s newest friends-only post that one of your partner’s personas can
+        see and you can’t. If there isn’t one, the peek is still used. Your partner sees the log.
+      </small>
+      {last && !last.postId && (
+        <small className="ib-peek-result" role="status">
+          Last peek ({formatGameTime(last.at)}): nothing new. None of the personas can see a
+          friends-only post of {first}’s that you haven’t.
+        </small>
+      )}
+    </span>
+  )
+}
+
+function peekText(entry: IbPeek): string {
+  const handle = getPerson(entry.personId)?.handles.instabrag ?? entry.personId
+  if (!entry.postId) return `@${handle}’s friends-only posts, and saw nothing new`
+  const post = getPage(entry.postId)
+  const date = post?.kind === 'instabragPost' ? formatDate(post.date) : 'some day'
+  return `a friends-only post by @${handle} (${date})`
+}
+
+/** Every InstaBrag free peek: A's own, or (for Player B) who looked into the personas. */
+function PeekLog() {
+  const { state, players, selfId } = useGameRoom()
+  const { left, into } = state.peeks
+  const log = state.peeks.log.filter((p): p is IbPeek => p.tool === 'instabrag')
+  if (into !== 'instabrag' && !log.length) return null
+  return (
+    <section className="ib-peeklog" aria-labelledby="ib-peeklog">
+      <h2 id="ib-peeklog">Free peeks</h2>
+      {into === 'instabrag' ? (
+        <p>
+          <PeeksLeft left={left} />. Use one from the 🔒 note on any profile. Your partner sees this
+          log too.
+        </p>
+      ) : (
+        <p>
+          Your partner can spend free peeks to see single friends-only posts through your personas,
+          without asking you. Every one shows up here.
+        </p>
+      )}
+      {log.length ? (
+        <ul>
+          {log.map((e, i) => {
+            const who = playerName(players, selfId, e.by)
+            return (
+              <li key={i}>
+                <span>
+                  <strong>{who === 'you' ? 'You' : who}</strong> peeked at{' '}
+                  {e.postId ? (
+                    <a href={href(instaBragPostRoute(e.postId))}>{peekText(e)}</a>
+                  ) : (
+                    peekText(e)
+                  )}
+                </span>
+                <time>{formatGameTime(e.at)}</time>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="ib-empty">No peeks used yet.</p>
+      )}
+    </section>
   )
 }
 

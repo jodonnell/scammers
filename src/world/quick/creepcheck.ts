@@ -137,7 +137,7 @@ export const QUICK_CREEPCHECK: CreepCheckRecordPage[] = [
   paid('brad', [
     ['Full name', txt`Bradley Kent Thompson`],
     ['Known aliases', txt`“ScamBait Brad” (VidTube, 412k subscribers)`],
-    ['Employer', txt`Self-employed. Streams weekdays. Income from viewers watching scammers lose.`],
+    ['Employer', txt`Self-employed · content creator. Income: irregular, “audience-supported”.`],
   ]),
   free('gil', 'Gilbert N. Marsh', '45–50', 'Dunmore', 1),
   paid('gil', [

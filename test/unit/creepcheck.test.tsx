@@ -211,7 +211,8 @@ describe('CreepCheck site', () => {
     expect(screen.queryByRole('link', { name: /^Messages/ })).toBeNull()
     const locked = screen.getByRole('list', { name: 'Locked records' })
     expect(within(locked).getByText('Salary estimate')).toBeInTheDocument()
-    expect(within(locked).getAllByText('Locked').length).toBeGreaterThan(3)
+    // Each locked row offers B a free peek instead (chunk 3.3).
+    expect(within(locked).getAllByRole('button', { name: /^Peek at .* \(free\)$/ })).toHaveLength(7)
     expect(screen.queryByRole('definition', { name: 'Full report' })).toBeNull()
     // Free facts are on the page.
     expect(screen.getByText('35–40')).toBeInTheDocument()

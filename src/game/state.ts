@@ -14,9 +14,11 @@ import {
   type CreepCheckView,
   type PaidReveal,
 } from './creepcheck'
+import { factsOnPaidRows } from './creepcheck/records'
 import {
   INSTABRAG_ACTIONS,
   emptyInstaBrag,
+  factsOnPosts,
   reduceInstaBrag,
   sessionFacts,
   switchablePersonas,
@@ -27,6 +29,17 @@ import {
   type InstaBragState,
   type InstaBragView,
 } from './instabrag'
+import {
+  emptyPeeks,
+  peekedPaidRows,
+  peekedPosts,
+  peeksLeft,
+  reducePeek,
+  viewPeeks,
+  type PeekAction,
+  type PeekState,
+  type PeeksView,
+} from './peeks'
 import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
@@ -88,6 +101,8 @@ export interface GameState {
   creepcheck: CreepCheckState
   /** InstaBrag sessions (switch user), follow-backs and the hidden suspicious-login meters. */
   instabrag: InstaBragState
+  /** Free peeks into the partner's tool: per-player counts and the log of every peek. */
+  peeks: PeekState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -104,10 +119,14 @@ export interface GameView {
   creepcheck: CreepCheckView
   /** Who this player is browsing InstaBrag as, and the friends-only posts that session shows. */
   instabrag: InstaBragView
+  /** This player's free peeks left today, and the log of every peek (both players see it). */
+  peeks: PeeksView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
   /** Hidden suspicious-login meters per persona. Null unless debug is on (dev builds only). */
   debugLogins: Record<PersonId, number> | null
+  /** Free peeks left per player id. Null unless debug is on (dev builds only). */
+  debugPeeks: Record<string, number> | null
 }
 
 export type GameAction =
@@ -119,6 +138,7 @@ export type GameAction =
   | MailAction
   | CreepCheckAction
   | InstaBragAction
+  | PeekAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
@@ -128,6 +148,7 @@ export const initialGameState: GameState = {
   leads: initialLeads(),
   creepcheck: emptyCreepCheck,
   instabrag: emptyInstaBrag,
+  peeks: emptyPeeks,
   debugPlayers: [],
 }
 
@@ -148,11 +169,14 @@ export function hasPaidAccount(role: Role | null | undefined): boolean {
 }
 
 /**
- * Which paid CreepCheck rows a player may see. The paid account sees every row; nobody else sees
- * any yet. Chunk 3.3's peeks will add single rows here, per player.
+ * Which paid CreepCheck rows a player may see. The paid account sees every row; anyone else only
+ * the rows their free peeks unlocked (chunk 3.3).
  */
-export function paidRevealFor(state: Pick<GameState, 'roles'>, playerId: string): PaidReveal {
-  return hasPaidAccount(state.roles[playerId]) ? 'all' : []
+export function paidRevealFor(
+  state: Pick<GameState, 'roles' | 'peeks'>,
+  playerId: string
+): PaidReveal {
+  return hasPaidAccount(state.roles[playerId]) ? 'all' : peekedPaidRows(state.peeks, playerId)
 }
 
 /** True if this role holds the personas' burner phone: its InstaBrag logins look normal. */
@@ -162,11 +186,16 @@ export function hasBurnerPhone(role: Role | null | undefined): boolean {
 
 /**
  * True if the player can see this fact on a page right now: through their role's tiers (public,
- * the paid seat), or on a friends-only post their current InstaBrag session shows.
+ * the paid seat), on a friends-only post their current InstaBrag session shows, or on a paid row
+ * or friends-only post one of their free peeks revealed.
  */
 export function canFileFact(state: GameState, playerId: string, fact: Fact): boolean {
   const tiers = accessForRole(state.roles[playerId] ?? null).filter((a) => a !== 'friends')
-  return canSeeFact(fact, tiers) || sessionFacts(state, playerId).has(fact.id)
+  if (canSeeFact(fact, tiers) || sessionFacts(state, playerId).has(fact.id)) return true
+  return (
+    factsOnPaidRows(paidRevealFor(state, playerId)).has(fact.id) ||
+    factsOnPosts(peekedPosts(state.peeks, playerId)).has(fact.id)
+  )
 }
 
 function instaBragHost(state: GameState): InstaBragHost {
@@ -259,6 +288,17 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         const creepcheck = reduceCreepCheck(state.creepcheck, action as CreepCheckAction, paid)
         return creepcheck === state.creepcheck ? state : { ...state, creepcheck }
       }
+      if (action?.type === 'peek') {
+        const role = state.roles[playerId]
+        if (state.phase !== 'playing' || !role) return state
+        const peeks = reducePeek(state.peeks, action, playerId, {
+          paidSeat: hasPaidAccount(role),
+          burnerPhone: hasBurnerPhone(role),
+          ib: state,
+          now: state.work.now,
+        })
+        return peeks === state.peeks ? state : { ...state, peeks }
+      }
       if (INSTABRAG_ACTIONS.has(action?.type)) {
         if (state.phase !== 'playing' || !state.roles[playerId]) return state
         const host = reduceInstaBrag(instaBragHost(state), action as InstaBragAction, playerId)
@@ -326,8 +366,20 @@ export function viewGame(state: GameState, playerId: string): GameView {
       hasPaidAccount(state.roles[playerId]),
       paidRevealFor(state, playerId)
     ),
-    instabrag: viewInstaBrag(instaBragHost(state), playerId),
+    instabrag: viewInstaBrag(instaBragHost(state), playerId, peekedPosts(state.peeks, playerId)),
+    peeks: viewPeeks(state.peeks, playerId, {
+      paidSeat: hasPaidAccount(state.roles[playerId]),
+      burnerPhone: hasBurnerPhone(state.roles[playerId]),
+      hasRole: !!state.roles[playerId],
+    }),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
     debugLogins: state.debugPlayers.includes(playerId) ? { ...state.instabrag.meters } : null,
+    debugPeeks: state.debugPlayers.includes(playerId) ? debugPeeks(state) : null,
   }
+}
+
+function debugPeeks(state: GameState): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const id of Object.keys(state.roles)) out[id] = peeksLeft(state.peeks, id)
+  return out
 }

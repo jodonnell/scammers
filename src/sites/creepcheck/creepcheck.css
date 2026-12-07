@@ -496,3 +496,71 @@
   color: var(--cc-muted);
   font-size: 0.8rem;
 }
+
+/* ---- Free peeks (chunk 3.3) ---- */
+
+.cc .cc-btn-peek {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.8rem;
+  border-style: dashed;
+}
+
+.cc .cc-btn-peek:hover:not(:disabled) {
+  background: var(--cc-mint);
+}
+
+.cc .cc-btn-peek:disabled {
+  border-color: var(--cc-line);
+  color: var(--cc-muted);
+  cursor: not-allowed;
+}
+
+.cc-row-peeked {
+  background: #fffbea;
+}
+
+.cc-peeked-value {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cc-peeked-line small {
+  color: var(--cc-muted);
+  font-weight: 700;
+}
+
+.cc-peek-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #7a5b00;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cc-peeks-left {
+  margin: 0.75rem 0 0;
+  font-size: 0.92rem;
+}
+
+.cc-peeklog {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.cc-peeklog li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem;
+  border-top: 1px solid var(--cc-line);
+}
+
+.cc-peeklog li:first-child {
+  border-top: 0;
+}
+
+.cc-peeklog-who {
+  font-weight: 700;
+}

@@ -109,7 +109,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - Browsing as a persona shows friends-only posts. Only Player B's view includes them by default.
   - The switch user button lists personas.
   - If Player A logs in or switches into a persona, a suspicious-login meter rises. At max the persona is locked.
-- [ ] **3.3 Free peeks.**
+- [x] **3.3 Free peeks.**
   - Each player gets 3 peeks per day into their partner's tool: a peek button on locked fields reveals that one field to that player only.
   - Peeks are logged, and the remaining count is shown.
 
@@ -209,6 +209,10 @@ Defaults chosen while building, so they're easy to revisit:
 - (3.2) Player A switching in raises a hidden per-persona meter (`src/game/instabrag/tuning.ts`). Every switch-in emails the shared inbox; "unusual activity" at 70; lock at 100. A sees only vague warnings, plus a "logged in as" indicator on every site; disconnecting logs A out.
 - (3.2) Host clock ticks carry the connected player ids, so a disconnected player is logged out of InstaBrag (B's burner phone excepted). Commotion links friends-only posts only when the player's view shows them.
 - (3.2) A lock is permanent: everyone is logged out, the persona is burned, her active jobs fail with outcome `locked` (lines the mark was typing are delivered first), and both players get an email. It's a sabotage route for A.
+- (3.3) Peeks are host state per player (`peeks.used`, `peeks.log`, `PEEKS_PER_DAY = 3`); the whole game counts as one day until 5.1 resets `used`. Reveals derive from the log and last the whole game. Peek actions carry the player's used count, so double clicks and mirror tabs can't spend twice.
+- (3.3) B peeks a CreepCheck locked teaser row; `LOCKED_ROW_LABELS` maps it to one or more paid rows. A peek is spent even if nothing is on file, so nobody can probe for free.
+- (3.3) A peeks from a mark's InstaBrag profile: it reveals the newest friends-only post some unlocked persona can currently see that A can't (so nothing before the follow-back), or is spent on "nothing new". No per-post peeks, so post existence never leaks. Peeking never logs A in or raises the meter.
+- (3.3) Both players see the full peek log (labels and post dates only, never values); only your own remaining count is in your view. Peeked facts are fileable.
 
 ## Before Phase 2
 

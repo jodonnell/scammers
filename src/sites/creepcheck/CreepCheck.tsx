@@ -2,7 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { FactText } from '../../components/FactText'
 import { formatGameTime } from '../../game/clock'
 import type { CreepCheckView, PaidRecordView, TipMessageView } from '../../game/creepcheck'
+import { lockedRowKeys } from '../../game/creepcheck/records'
+import { PEEKS_PER_DAY, type PeekEntry } from '../../game/peeks'
+import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
+import { usePeek } from '../../game/usePeek'
 import { useRoute } from '../../router'
 import {
   creepCheckFreeRecord,
@@ -252,7 +256,9 @@ function Results({
                   )}
                 </p>
               </div>
-              <span className={`cc-chip ${full ? 'cc-chip-full' : 'cc-chip-locked'}`}>
+              <span
+                className={`cc-chip ${cc.plan === 'plus' && full ? 'cc-chip-full' : 'cc-chip-locked'}`}
+              >
                 {cc.plan === 'plus'
                   ? full
                     ? 'Full report ready'
@@ -323,13 +329,15 @@ function Report({ site, cc, personId }: { site: SiteInfo; cc: CreepCheckView; pe
         <h2 id="cc-full">
           Full report <span className="cc-plus-tag">PLUS</span>
         </h2>
-        {paid && <PaidRows record={paid} />}
+        {cc.plan === 'plus' && paid && <PaidRows record={paid} />}
         {cc.plan === 'plus' && !paid && (
           <p className="cc-muted">
             We dug. There’s nothing else on file. This person is either very careful or very boring.
           </p>
         )}
-        {cc.plan === 'free' && <LockedRows labels={record.locked ?? []} />}
+        {cc.plan === 'free' && (
+          <LockedRows personId={personId} labels={record.locked ?? []} paid={paid} />
+        )}
       </section>
     </main>
   )
@@ -353,24 +361,94 @@ function PaidRows({ record }: { record: PaidRecordView }) {
 // Placeholder shapes for locked rows. Fixed, never derived from real values (not even their length).
 const BLUR = ['████ ██ ███████ ██', '███████ ████', '█████ ███ · ██████', '$███k–$███k']
 
-function LockedRows({ labels }: { labels: readonly string[] }) {
+/**
+ * The free plan's locked teaser rows. Each one has a free peek (Player B's daily peeks into the
+ * partner's paid seat): spending one reveals that row for this player only, from their view.
+ */
+function LockedRows({
+  personId,
+  labels,
+  paid,
+}: {
+  personId: string
+  labels: readonly string[]
+  paid: PaidRecordView | undefined
+}) {
+  const { state, selfId } = useGameRoom()
+  const { peek, busy } = usePeek()
   const [asked, setAsked] = useState(false)
+  const { left, into } = state.peeks
+  const canPeek = into === 'creepcheck' && state.phase === 'playing'
+  const peeked = (label: string) =>
+    state.peeks.log.some(
+      (p) =>
+        p.tool === 'creepcheck' && p.by === selfId && p.personId === personId && p.field === label
+    )
+  const stillLocked = labels.filter((l) => !peeked(l)).length
   return (
     <>
       <ul className="cc-locked" aria-label="Locked records">
-        {labels.map((label, i) => (
-          <li key={label} className="cc-row cc-row-locked">
-            <span className="cc-locked-label">{label}</span>
-            <span className="cc-blur" aria-hidden="true">
-              {BLUR[i % BLUR.length]}
-            </span>
-            <span className="cc-lock">Locked</span>
-          </li>
-        ))}
+        {labels.map((label, i) => {
+          if (peeked(label)) {
+            const keys = lockedRowKeys(label)
+            const rows = paid?.rows.filter((r) => keys.includes(r.key)) ?? []
+            return (
+              <li key={label} className="cc-row cc-row-peeked">
+                <span className="cc-locked-label">{label}</span>
+                <span className="cc-peeked-value">
+                  {rows.length ? (
+                    rows.map((row) => (
+                      <span key={row.key} className="cc-peeked-line">
+                        {rows.length > 1 || !label.startsWith(row.label) ? (
+                          <small>{row.label}: </small>
+                        ) : null}
+                        <FactText text={row.value} />
+                      </span>
+                    ))
+                  ) : (
+                    <span className="cc-muted">
+                      Nothing on file. You paid a peek to learn that.
+                    </span>
+                  )}
+                </span>
+                <span className="cc-peek-tag">Peeked</span>
+              </li>
+            )
+          }
+          return (
+            <li key={label} className="cc-row cc-row-locked">
+              <span className="cc-locked-label">{label}</span>
+              <span className="cc-blur" aria-hidden="true">
+                {BLUR[i % BLUR.length]}
+              </span>
+              {canPeek ? (
+                <button
+                  type="button"
+                  className="cc-btn cc-btn-peek"
+                  disabled={left <= 0 || busy}
+                  onClick={() => peek({ tool: 'creepcheck', personId, field: label })}
+                  aria-label={`Peek at ${label} (free)`}
+                >
+                  Peek (free)
+                </button>
+              ) : (
+                <span className="cc-lock">Locked</span>
+              )}
+            </li>
+          )
+        })}
       </ul>
+      {canPeek && (
+        <p className="cc-peeks-left">
+          <PeeksLeft left={left} />{' '}
+          <span className="cc-muted">
+            A peek uses your partner’s seat for one row. They’ll see that you looked.
+          </span>
+        </p>
+      )}
       <div className="cc-unlock">
         <p>
-          <strong>{labels.length} premium records</strong> may be available for this person. Unlock
+          <strong>{stillLocked} premium records</strong> may be available for this person. Unlock
           them all with CreepCheck Plus.
         </p>
         <button type="button" className="cc-btn cc-btn-primary" onClick={() => setAsked(true)}>
@@ -379,6 +457,76 @@ function LockedRows({ labels }: { labels: readonly string[] }) {
         {asked && <UpgradeNote />}
       </div>
     </>
+  )
+}
+
+function PeeksLeft({ left }: { left: number }) {
+  return (
+    <strong>
+      {left === 0
+        ? 'No free peeks left today.'
+        : `${left} free ${left === 1 ? 'peek' : 'peeks'} left today.`}
+    </strong>
+  )
+}
+
+/** "Chief peeked at Derek J. Pollard’s Salary estimate". */
+function PeekLine({
+  entry,
+  who,
+}: {
+  entry: Extract<PeekEntry, { tool: 'creepcheck' }>
+  who: string
+}) {
+  const record = creepCheckFreeRecord(entry.personId)
+  const name = record ? recordName(record) : entry.personId
+  return (
+    <span>
+      <span className="cc-peeklog-who">{who === 'you' ? 'You' : who}</span> peeked at{' '}
+      <a href={href(creepCheckPersonRoute(entry.personId))}>{name}</a>’s {entry.field}
+    </span>
+  )
+}
+
+/** The account page's peek log: your own peeks (free plan), or peeks into your seat (Plus). */
+function PeekLog() {
+  const { state, players, selfId } = useGameRoom()
+  const { left, into, log } = state.peeks
+  const entries = log.filter(
+    (p): p is Extract<PeekEntry, { tool: 'creepcheck' }> => p.tool === 'creepcheck'
+  )
+  const plus = state.creepcheck.plan === 'plus'
+  if (!plus && into !== 'creepcheck') return null
+  return (
+    <section className="cc-card" aria-labelledby="cc-peeks">
+      <h2 id="cc-peeks">{plus ? 'Free peeks at this account' : 'Your free peeks'}</h2>
+      {plus ? (
+        <p className="cc-muted">
+          Free members on your team get {PEEKS_PER_DAY} peeks a day at single rows of your reports.
+          Every one is logged here. You’re welcome.
+        </p>
+      ) : (
+        <p>
+          <PeeksLeft left={left} />{' '}
+          <span className="cc-muted">
+            Each one shows a single locked row of a report, from your partner’s seat. They get a
+            log.
+          </span>
+        </p>
+      )}
+      {entries.length ? (
+        <ul className="cc-peeklog" aria-label="Peek log">
+          {entries.map((e, i) => (
+            <li key={i}>
+              <PeekLine entry={e} who={playerName(players, selfId, e.by)} />
+              <span className="cc-inbox-time">{formatGameTime(e.at)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="cc-muted">{plus ? 'Nobody has peeked. Yet.' : 'No peeks used yet.'}</p>
+      )}
+    </section>
   )
 }
 
@@ -427,6 +575,8 @@ function Account({
           </>
         )}
       </section>
+
+      <PeekLog />
 
       <section className="cc-card" aria-labelledby="cc-messages">
         <h2 id="cc-messages">Messages</h2>

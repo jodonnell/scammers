@@ -70,8 +70,8 @@ export interface InstaBragView {
   /** Personas locked for suspicious logins. */
   locked: PersonId[]
   /**
-   * Friends-only posts the current session shows, newest first, with fact references carrying
-   * their display text. Empty when logged out: never filled from the bundled world data.
+   * Friends-only posts the current session shows, plus any this player peeked, newest first,
+   * with fact references carrying their display text. Never filled from the bundled world data.
    */
   posts: InstaBragPostPage[]
   /** Friend lists (friends-only profile bits) of profiles the current session is friends with. */
@@ -317,12 +317,23 @@ function postView(post: InstaBragPostPage): InstaBragPostPage {
   }
 }
 
-/** One player's InstaBrag. Friends-only content comes only from their own session. */
-export function viewInstaBrag(host: InstaBragHost, playerId: string): InstaBragView {
+/**
+ * One player's InstaBrag. Friends-only content comes only from their own session, plus the
+ * single posts their free peeks revealed (`peeked`, chunk 3.3).
+ */
+export function viewInstaBrag(
+  host: InstaBragHost,
+  playerId: string,
+  peeked: readonly InstaBragPostPage[] = []
+): InstaBragView {
   const ib = host.instabrag
   const as = sessionOf(host, playerId)
   const unrecognized = !host.recognized(playerId)
-  const posts = as ? friendsPostsFor(ib, as).map(postView) : []
+  const session = as ? friendsPostsFor(ib, as) : []
+  const extra = peeked.filter((p) => !session.some((s) => s.id === p.id))
+  const posts = [...session, ...extra]
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+    .map(postView)
   const friendLists: Record<PersonId, PersonId[]> = {}
   if (as) {
     for (const id of [as, ...friendsOf(ib, as)]) friendLists[id] = friendsOf(ib, id)

@@ -13,6 +13,7 @@ import {
   type PersonaEntry,
   type WorkView,
 } from '../../game/jobs'
+import type { CreepCheckView } from '../../game/creepcheck'
 import { accessForRole, type GameView } from '../../game/state'
 import {
   FIELDS,
@@ -293,17 +294,28 @@ export function siteName(site: Page['site']): string {
  */
 export function sourceLinks(
   factId: string | undefined,
-  view: Pick<GameView, 'myRole' | 'instabrag'>
+  view: Pick<GameView, 'myRole' | 'instabrag'> & { creepcheck?: Pick<CreepCheckView, 'records'> }
 ): SourceLink[] {
   const fact = factId ? getFact(factId) : undefined
   if (!fact) return []
   const tiers = accessForRole(view.myRole).filter((a) => a !== 'friends')
   const friendsPosts = new Set(view.instabrag.posts.map((p) => p.id))
+  // Paid rows a free player peeked: their report links too, if the fact is on a revealed row.
+  const paidRows = view.creepcheck?.records ?? {}
+  const peekedPaid = (p: Page) =>
+    p.kind === 'creepcheck' &&
+    p.access === 'paid' &&
+    !!paidRows[p.personId]?.rows.some((r) =>
+      r.value.some((part) => typeof part !== 'string' && part.fact === fact.id)
+    )
   const pages = fact.pages
     .map((id) => getPage(id))
     .filter(
       (p): p is Page =>
-        !!p && (canSeePage(p, tiers) || (p.access === 'friends' && friendsPosts.has(p.id)))
+        !!p &&
+        (canSeePage(p, tiers) ||
+          (p.access === 'friends' && friendsPosts.has(p.id)) ||
+          peekedPaid(p))
     )
     .sort((a, b) => Number(a.site === 'snoogle') - Number(b.site === 'snoogle'))
   const out: SourceLink[] = []
