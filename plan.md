@@ -101,7 +101,7 @@ Work through these in order. Each chunk is small enough for one focused session 
 
 ### Phase 3: Split access
 
-- [ ] **3.1 CreepCheck.**
+- [x] **3.1 CreepCheck.**
   - The free tier for both players.
   - The paid tier only in Player A's view, enforced in `viewGame`. Salary shows as a range.
   - Player A's private tip-off messages in their CreepCheck account (the "sell Derek's file" offer, without the payout logic yet).
@@ -197,6 +197,12 @@ Defaults chosen while building, so they're easy to revisit:
 - (2.7) Live and deleted emails are capped separately (300 each), so deletion records survive. Only a real mark reply brings an archived or deleted thread back.
 - (2.7) Views carry full messages only for active and recently closed jobs, so the per-tick broadcast stays bounded. Host state keeps everything for later cheat evidence.
 - (2.7) In-game copy uses American English to match the US setting.
+- (3.1) CreepCheck paid rows reach the page only through `GameView.creepcheck.records`, built on the host for the paid account (role A). Fact references carry their display text. B's state, network traffic and page never contain paid values; the static bundle still does (questions.md #5).
+- (3.1) Paid visibility is a per-player reveal set: 'all' for the paid account, otherwise a list of row ids (empty until 3.3's peeks). Filing still checks access by role; 3.3 must also accept facts a player peeked. 3.3 needs a mapping from locked-row labels to paid row keys.
+- (3.1) Every free record shows the same locked teasers with fixed-shape blur placeholders, so B can't tell who has a paid record or how long a value is.
+- (3.1) Every quick-scam mark has a free record; some have paid records. Some dead ends' paid records give them away and some are subtle, and one real mark has a scary-but-harmless record.
+- (3.1) The paid account's private messages are game state (`creepcheck.inbox`/`read`), arriving on host ticks: welcome at start, the "sell Derek's file" offer at Derek's video stage or 6 minutes in while his job is active, a follow-up 3 minutes later, a billing joke at 12 minutes. No accept button until 4.3.
+- (3.1) Search matches name words (record name or person name) by exact word, prefix or sound-alike, ignoring initials; city is optional.
 
 ## Before Phase 2
 

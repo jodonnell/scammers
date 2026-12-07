@@ -8,6 +8,7 @@ import { DEREK_JOB, DEREK_PEOPLE } from './derek/people'
 import { DEREK_SNOOGLE } from './derek/snoogle'
 import { DEREK_THREDDIT_BOARDS, DEREK_THREDDIT_THREADS } from './derek/threddit'
 import { DEREK_WORKEDUP } from './derek/workedup'
+import { QUICK_CREEPCHECK } from './quick/creepcheck'
 import { QUICK_FACTS } from './quick/facts'
 import { QUICK_JOBS, QUICK_PEOPLE } from './quick/people'
 import { QUICK_SNOOGLE, QUICK_THREDDIT } from './quick/snoogle'
@@ -48,6 +49,7 @@ export const PAGES: Page[] = [
   ...DEREK_SNOOGLE,
   ...QUICK_THREDDIT,
   ...QUICK_SNOOGLE,
+  ...QUICK_CREEPCHECK,
 ]
 
 /** Threads per page on Threddit listings (boards and user histories). */
@@ -243,10 +245,24 @@ export function snoogleDocs(): SnoogleDocPage[] {
   return PAGES.filter((p): p is SnoogleDocPage => p.kind === 'snoogle')
 }
 
-export function creepCheckRecords(personId: PersonId): CreepCheckRecordPage[] {
-  return PAGES.filter(
-    (p): p is CreepCheckRecordPage => p.kind === 'creepcheck' && p.personId === personId
-  )
+/**
+ * Every CreepCheck record, free and paid, in world order. Includes paid records: only host-side
+ * code (src/game/creepcheck) and world tests read it. Sites use creepCheckFreeRecords.
+ */
+export function allCreepCheckRecords(): CreepCheckRecordPage[] {
+  return PAGES.filter((p): p is CreepCheckRecordPage => p.kind === 'creepcheck')
+}
+
+/**
+ * Free CreepCheck records: what anyone can search. Paid records never come from here: the
+ * CreepCheck site renders those from the player's view (src/game/creepcheck), built on the host.
+ */
+export function creepCheckFreeRecords(): CreepCheckRecordPage[] {
+  return visiblePages(allCreepCheckRecords(), PUBLIC_ACCESS).filter((p) => p.tier === 'free')
+}
+
+export function creepCheckFreeRecord(personId: PersonId): CreepCheckRecordPage | undefined {
+  return creepCheckFreeRecords().find((p) => p.personId === personId)
 }
 
 /** One page (1-based) of a list, plus how many pages there are. */

@@ -6,6 +6,10 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react()],
   base: './',
+  build: {
+    // World data is shared by every site, so splitting sites gains little until a second job lands.
+    chunkSizeWarningLimit: 700,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('.', import.meta.url)),

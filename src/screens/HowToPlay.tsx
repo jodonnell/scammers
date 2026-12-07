@@ -24,8 +24,9 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           your time and never pay. Some won't wait.
         </li>
         <li>
-          <strong>Research the mark</strong> on Snoogle, WorkedUP, Threddit and InstaBrag. The good
-          stuff is never on page one.
+          <strong>Research the mark</strong> on Snoogle, CreepCheck, WorkedUP, Threddit and
+          InstaBrag. The good stuff is never on page one. Player A's paid CreepCheck account shows
+          full reports (address, relatives, salary); Player B only gets the free teasers.
         </li>
         <li>
           <strong>File facts</strong> into his Commotion dossier: click an underlined detail, or

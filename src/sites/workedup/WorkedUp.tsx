@@ -241,8 +241,8 @@ function Sidebar({ current }: { current?: string }) {
       <section className="wu-card wu-ad">
         <p className="wu-ad-label">Promoted</p>
         <p>
-          <strong>CreepCheck Premium.</strong> See who someone <em>really</em> is: salary,
-          relatives, regrets.
+          <strong>CreepCheck Plus.</strong> See who someone <em>really</em> is: salary, relatives,
+          regrets.
         </p>
       </section>
     </aside>

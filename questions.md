@@ -38,6 +38,13 @@ Format: **question**, the default chosen, and where it matters.
 
     Tell me if any of these feel off after playing. _(chunk 2.7)_
 
+18. **CreepCheck's paid tier is strong.**
+    - It shows Derek's salary as "$150k–$230k (est.)".
+    - For the four dead ends, the paid report gives them away: a scam-baiter alias, a fraud record, bankruptcies. That makes Player A a dead-end detector.
+    - Default: kept, since it's a reason for B to depend on A, and for A to stay quiet about which leads are dead ends.
+    - Should the salary range be narrower, or the dead-end tells subtler? _(chunk 3.1)_
+19. **Timing of the "sell Derek's file" offer:** it reaches Player A's CreepCheck messages when Derek's job hits the video-call stage, or 6 minutes in, with a follow-up 3 minutes later. OK? _(chunk 3.1)_
+
 ## Resolved
 
 - **If you take over a thread your partner was working, who gets credit?** Answered: payments land in the account of whoever made the ask, and they deposit to the shared pot, possibly skimming. Marks pushed too hard ghost or become time-wasters, so keeping juicy marks to yourself pays off. See `design.md` "Pushing too hard" and "Skimming".

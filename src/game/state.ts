@@ -3,6 +3,17 @@
 
 import { SYSTEM_PLAYER_ID } from '../net/protocol'
 import type { Access } from '../world'
+import {
+  CREEPCHECK_ACTIONS,
+  arriveTips,
+  emptyCreepCheck,
+  reduceCreepCheck,
+  viewCreepCheck,
+  type CreepCheckAction,
+  type CreepCheckState,
+  type CreepCheckView,
+  type PaidReveal,
+} from './creepcheck'
 import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
@@ -38,7 +49,8 @@ export const ROLE_INFO: Record<Role, { title: string; perk: string; youPerk: str
   A: {
     title: 'Player A',
     perk: 'Has the paid CreepCheck account',
-    youPerk: 'You have the paid CreepCheck account.',
+    youPerk:
+      'You have the paid CreepCheck account: full reports with addresses, relatives and salaries. Private messages to the account land in its Messages.',
   },
   B: {
     title: 'Player B',
@@ -58,6 +70,8 @@ export interface GameState {
   mail: MailState
   /** The lead pipeline: when the next lead is due, and the seeded PRNG that picks it. Host only. */
   leads: LeadsState
+  /** The paid CreepCheck account's private inbox. Only Player A's view carries it. */
+  creepcheck: CreepCheckState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -70,6 +84,8 @@ export interface GameView {
   work: WorkView
   /** The shared inbox: the same for both players. */
   mail: MailView
+  /** This player's CreepCheck: their plan, the paid records they may see, the account's inbox. */
+  creepcheck: CreepCheckView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
 }
@@ -81,6 +97,7 @@ export type GameAction =
   | { type: 'setDebug'; on: boolean }
   | WorkAction
   | MailAction
+  | CreepCheckAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
@@ -88,6 +105,7 @@ export const initialGameState: GameState = {
   work: emptyWork,
   mail: emptyMail,
   leads: initialLeads(),
+  creepcheck: emptyCreepCheck,
   debugPlayers: [],
 }
 
@@ -96,6 +114,19 @@ export function accessForRole(role: Role | null): Access[] {
   if (role === 'A') return ['public', 'paid']
   if (role === 'B') return ['public', 'friends']
   return ['public']
+}
+
+/** True if this role holds the paid CreepCheck seat (its full reports and private inbox). */
+export function hasPaidAccount(role: Role | null | undefined): boolean {
+  return accessForRole(role ?? null).includes('paid')
+}
+
+/**
+ * Which paid CreepCheck rows a player may see. The paid account sees every row; nobody else sees
+ * any yet. Chunk 3.3's peeks will add single rows here, per player.
+ */
+export function paidRevealFor(state: Pick<GameState, 'roles'>, playerId: string): PaidReveal {
+  return hasPaidAccount(state.roles[playerId]) ? 'all' : []
 }
 
 export function bothRolesTaken(roles: Record<string, Role>): boolean {
@@ -131,7 +162,8 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       // The Broker's big lead arrives as soon as the game starts; the rest trickle in on ticks.
       const seeded = { ...state, leads: initialLeads(validSeed(action.seed) ?? undefined) }
       const started = STARTING_JOBS.reduce((s, def) => startJobWithLead(s, def.id, def.id), seeded)
-      return { ...started, phase: 'playing' }
+      const creepcheck = arriveTips(started.creepcheck, started.work)
+      return { ...started, creepcheck, phase: 'playing' }
     }
     case 'setDebug': {
       if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
@@ -147,9 +179,17 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       const work = reduceWork(state.work, action, playerId, [])
       if (work === state.work) return state
       const ticked = { ...state, work, mail: notifyNewMessages(state.work, work, state.mail) }
-      return arriveLeads(ticked, startJobWithLead)
+      const withLeads = arriveLeads(ticked, startJobWithLead)
+      const creepcheck = arriveTips(withLeads.creepcheck, withLeads.work)
+      return creepcheck === withLeads.creepcheck ? withLeads : { ...withLeads, creepcheck }
     }
     default: {
+      if (CREEPCHECK_ACTIONS.has(action?.type)) {
+        if (state.phase !== 'playing') return state
+        const paid = hasPaidAccount(state.roles[playerId])
+        const creepcheck = reduceCreepCheck(state.creepcheck, action as CreepCheckAction, paid)
+        return creepcheck === state.creepcheck ? state : { ...state, creepcheck }
+      }
       if (MAIL_ACTIONS.has(action?.type)) {
         if (state.phase !== 'playing' || !state.roles[playerId]) return state
         const mail = reduceMail(state.mail, action as MailAction, playerId, state.work.now)
@@ -199,6 +239,11 @@ export function viewGame(state: GameState, playerId: string): GameView {
     myRole: state.roles[playerId] ?? null,
     work: viewWork(state.work, playerId),
     mail: viewMail(state.mail),
+    creepcheck: viewCreepCheck(
+      state.creepcheck,
+      hasPaidAccount(state.roles[playerId]),
+      paidRevealFor(state, playerId)
+    ),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
   }
 }

@@ -1,7 +1,9 @@
 import { f, txt } from '../text'
 import type { CreepCheckRecordPage } from '../types'
 
-const LOCKED = [
+// Free records list what CreepCheck Plus "may include", whether or not a paid record exists,
+// so the teaser never tells a free user who has one.
+export const CREEPCHECK_LOCKED = [
   'Current address',
   'Phone & email',
   'Relatives (names)',
@@ -10,6 +12,7 @@ const LOCKED = [
   'Financial records',
   'Court records',
 ]
+const LOCKED = CREEPCHECK_LOCKED
 
 export const DEREK_CREEPCHECK: CreepCheckRecordPage[] = [
   {
@@ -43,12 +46,13 @@ export const DEREK_CREEPCHECK: CreepCheckRecordPage[] = [
         label: 'Relatives',
         value: txt`${f('derek.sister')} (sister, 43) · ${f('derek.mother')} (mother, 71)`,
       },
-      { label: 'Salary estimate', value: txt`${f('derek.salary')}` },
+      { label: 'Salary estimate', value: txt`${f('derek.salary')} (est.)` },
       { label: 'Property', value: txt`${f('derek.house')}` },
       {
         label: 'Financial',
         value: txt`Banks with ${f('derek.bank')} · ${f('derek.debt')} · Brokerage account on file`,
       },
+      { label: 'Vehicles', value: txt`One sensible gray hatchback. Zero personality. Paid off.` },
       { label: 'Court records', value: txt`None found. Not even a parking ticket. Boring.` },
     ],
   },

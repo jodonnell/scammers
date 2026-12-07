@@ -12,8 +12,9 @@ describe('How to play (home screen)', () => {
     }
     expect(section).toHaveTextContent('voice chat')
     expect(section).toHaveTextContent("Keep this tab open: you're the host")
+    expect(section).toHaveTextContent('CreepCheck')
     // Nothing about tools that aren't built yet.
-    expect(section).not.toHaveTextContent(/CreepCheck|friends-only/)
+    expect(section).not.toHaveTextContent(/friends-only|peek/i)
   })
 
   it('tells the guest it’s their line to the host, with no clock duty', () => {

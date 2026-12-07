@@ -9,7 +9,7 @@ import {
   THREDDIT_BOARDS,
   THREDDIT_PAGE_SIZE,
   canSeeFact,
-  creepCheckRecords,
+  allCreepCheckRecords,
   factIdsIn,
   factIdsOnPage,
   factsAbout,
@@ -277,7 +277,7 @@ describe('world data: the Derek job', () => {
   })
 
   it('has CreepCheck free and paid records for Derek', () => {
-    const records = creepCheckRecords('derek')
+    const records = allCreepCheckRecords().filter((r) => r.personId === 'derek')
     expect(records.map((r) => r.tier).sort()).toEqual(['free', 'paid'])
     expect(records.find((r) => r.tier === 'free')!.locked!.length).toBeGreaterThan(0)
   })
@@ -294,7 +294,9 @@ describe('world data: the Derek job', () => {
     const profile = instaBragProfile('mila')!
     expect(textToString(profile.bio)).toContain('Freelance UX designer')
     expect(textToString(profile.bio)).toContain('Biscuit')
-    const free = creepCheckRecords('derek').find((r) => r.tier === 'free')!
+    const free = allCreepCheckRecords()
+      .filter((r) => r.personId === 'derek')
+      .find((r) => r.tier === 'free')!
     expect(free.rows.map((r) => textToString(r.value))).toContain('35–40')
   })
 })

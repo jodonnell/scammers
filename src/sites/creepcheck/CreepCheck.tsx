@@ -1,0 +1,485 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { FactText } from '../../components/FactText'
+import { formatGameTime } from '../../game/clock'
+import type { CreepCheckView, PaidRecordView, TipMessageView } from '../../game/creepcheck'
+import { useGameRoom } from '../../game/room'
+import { useRoute } from '../../router'
+import {
+  creepCheckFreeRecord,
+  getPerson,
+  textToString,
+  type CreepCheckRecordPage,
+} from '../../world'
+import {
+  creepCheckAccountRoute,
+  creepCheckHomeRoute,
+  creepCheckMessageRoute,
+  creepCheckPersonRoute,
+  creepCheckSearchRoute,
+  href,
+} from '../links'
+import type { SiteInfo } from '../registry'
+import '../sites.css'
+import { useTabChrome } from '../useTabChrome'
+import './creepcheck.css'
+import { searchPeople } from './search'
+
+// Routes: #/creepcheck (search), #/creepcheck/search/<name>[/<city>],
+// #/creepcheck/people/<personId>, #/creepcheck/account[/messages/<id>].
+//
+// Free records are public world data. Paid rows and the account's messages come only from the
+// player's view (state.creepcheck), which the host fills in for the paid account alone.
+
+/** CreepCheck: a people-search site. Free teasers for everyone, full reports on the paid plan. */
+export function CreepCheck({ site }: { site: SiteInfo }) {
+  const route = useRoute()
+  const cc = useGameRoom().state.creepcheck
+  let page
+  if (route[1] === 'search' && route[2]?.trim())
+    page = <Results site={site} cc={cc} name={route[2]} city={route[3] ?? ''} />
+  else if (route[1] === 'people' && route[2])
+    page = <Report site={site} cc={cc} personId={route[2]} />
+  else if (route[1] === 'account')
+    page = (
+      <Account site={site} cc={cc} messageId={route[2] === 'messages' ? route[3] : undefined} />
+    )
+  else page = <Home site={site} />
+  return (
+    <div className="site-page cc">
+      <TopBar cc={cc} />
+      {cc.plan === 'free' && <UpsellBar />}
+      {page}
+      <footer className="cc-footer">
+        <span>CreepCheck is not a consumer reporting agency, a person, or ashamed.</span>
+        <span>Opt out (form currently unavailable)</span>
+        <span>Terms</span>
+      </footer>
+    </div>
+  )
+}
+
+function TopBar({ cc }: { cc: CreepCheckView }) {
+  const unread = cc.messages.filter((m) => !m.read).length
+  return (
+    <header className="cc-topbar">
+      <a className="cc-brand" href={href(creepCheckHomeRoute())}>
+        <span className="cc-logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
+            <circle cx="10" cy="10" r="2.4" fill="currentColor" />
+            <path
+              d="M15 15l5.5 5.5"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+        CreepCheck
+      </a>
+      <nav className="cc-nav" aria-label="CreepCheck">
+        <a href={href(creepCheckHomeRoute())}>People search</a>
+        {cc.plan === 'plus' ? (
+          <a href={href(creepCheckAccountRoute())}>
+            Messages
+            {unread > 0 && (
+              <span className="cc-badge" aria-label={`${unread} unread`}>
+                {unread}
+              </span>
+            )}
+          </a>
+        ) : (
+          <a href={href(creepCheckAccountRoute())}>Upgrade</a>
+        )}
+        <a
+          className={`cc-plan cc-plan-${cc.plan}`}
+          href={href(creepCheckAccountRoute())}
+          aria-label={cc.plan === 'plus' ? 'Account: CreepCheck Plus' : 'Account: Free plan'}
+        >
+          {cc.plan === 'plus' ? '★ CreepCheck Plus' : 'Free plan'}
+        </a>
+      </nav>
+    </header>
+  )
+}
+
+function UpsellBar() {
+  return (
+    <div className="cc-upsell" role="note">
+      <strong>Limited-time offer:</strong> unlock addresses, relatives, salaries and court records
+      with <strong>CreepCheck Plus</strong>.{' '}
+      <a href={href(creepCheckAccountRoute())}>Upgrade now</a>
+    </div>
+  )
+}
+
+function SearchForm({ name: initialName = '', city: initialCity = '' }) {
+  const [name, setName] = useState(initialName)
+  const [city, setCity] = useState(initialCity)
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const n = name.trim()
+    if (n) window.location.hash = href(creepCheckSearchRoute(n, city.trim()))
+  }
+  return (
+    <form className="cc-search" role="search" onSubmit={submit}>
+      <label>
+        <span>Name</span>
+        <input
+          type="search"
+          placeholder="First and last name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+        />
+      </label>
+      <label>
+        <span>City</span>
+        <input
+          type="search"
+          placeholder="City (optional)"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+          maxLength={60}
+        />
+      </label>
+      <button type="submit" className="cc-btn cc-btn-primary">
+        Search records
+      </button>
+    </form>
+  )
+}
+
+function Home({ site }: { site: SiteInfo }) {
+  useTabChrome(site, 'Instant Public Records')
+  return (
+    <main className="cc-main cc-home">
+      <p className="cc-kicker">Instant Public Records!</p>
+      <h1>Find anyone. Feel weird about it.</h1>
+      <p className="cc-sub">
+        Addresses, relatives, salaries, court records and more, from 2,891,004,117 records and zero
+        consent forms.
+      </p>
+      <SearchForm />
+      <ul className="cc-trust" aria-label="Why CreepCheck">
+        <li>
+          <strong>100% legal-ish.</strong> We checked with a guy.
+        </li>
+        <li>
+          <strong>Totally anonymous.</strong> They’ll never know you looked. We will, though.
+        </li>
+        <li>
+          <strong>Updated daily.</strong> Mostly from people’s own posts. You’d be amazed.
+        </li>
+      </ul>
+      <p className="cc-trending">
+        Trending searches: <span>your ex</span> · <span>your landlord</span> ·{' '}
+        <span>that one coworker</span> · <span>yourself (don’t)</span>
+      </p>
+    </main>
+  )
+}
+
+/** A free record's row value, by label ("Age", "Lives in", ...). */
+function freeRow(record: CreepCheckRecordPage, label: string) {
+  return record.rows.find((r) => r.label === label)?.value
+}
+
+function recordName(record: CreepCheckRecordPage): string {
+  const row = freeRow(record, 'Name')
+  return row ? textToString(row) : (getPerson(record.personId)?.name ?? 'Unknown')
+}
+
+function Results({
+  site,
+  cc,
+  name,
+  city,
+}: {
+  site: SiteInfo
+  cc: CreepCheckView
+  name: string
+  city: string
+}) {
+  useTabChrome(site, name)
+  const hits = searchPeople(name, city)
+  return (
+    <main className="cc-main">
+      <SearchForm key={`${name}/${city}`} name={name} city={city} />
+      <h1 className="cc-results-title">
+        {hits.length
+          ? `We found ${hits.length} ${hits.length === 1 ? 'person' : 'people'} matching “${name}”${city ? ` in ${city}` : ''}`
+          : `No records for “${name}”${city ? ` in ${city}` : ''}`}
+      </h1>
+      {!hits.length && (
+        <p className="cc-empty">
+          That’s never happened before. Check the spelling, or try without a city. If they really
+          aren’t here, they might be a ghost. (Ghost reports coming soon.)
+        </p>
+      )}
+      <ul className="cc-results" aria-label="Search results">
+        {hits.map(({ record }) => {
+          const full = Boolean(cc.records[record.personId])
+          const age = freeRow(record, 'Age')
+          const where = freeRow(record, 'Lives in')
+          const relatives = freeRow(record, 'Relatives')
+          return (
+            <li key={record.id} className="cc-result">
+              <div className="cc-result-avatar" aria-hidden="true">
+                {initials(recordName(record))}
+              </div>
+              <div className="cc-result-body">
+                <a className="cc-result-name" href={href(creepCheckPersonRoute(record.personId))}>
+                  {recordName(record)}
+                </a>
+                <p className="cc-result-meta">
+                  {age && (
+                    <>
+                      Age <FactText text={age} />
+                    </>
+                  )}
+                  {where && (
+                    <>
+                      {' · '}
+                      <FactText text={where} />
+                    </>
+                  )}
+                  {relatives && (
+                    <>
+                      {' · '}
+                      <FactText text={relatives} />
+                    </>
+                  )}
+                </p>
+              </div>
+              <span className={`cc-chip ${full ? 'cc-chip-full' : 'cc-chip-locked'}`}>
+                {cc.plan === 'plus'
+                  ? full
+                    ? 'Full report ready'
+                    : 'Basic record only'
+                  : 'Full report locked'}
+              </span>
+              <a className="cc-btn" href={href(creepCheckPersonRoute(record.personId))}>
+                View report
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </main>
+  )
+}
+
+function initials(name: string): string {
+  const parts = name.split(/\s+/).filter((p) => /^[A-Za-z]/.test(p) && !p.endsWith('.'))
+  return ((parts[0]?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase() || '?'
+}
+
+function Report({ site, cc, personId }: { site: SiteInfo; cc: CreepCheckView; personId: string }) {
+  const record = creepCheckFreeRecord(personId)
+  const name = record ? recordName(record) : 'Record not found'
+  useTabChrome(site, name)
+  if (!record) {
+    return (
+      <main className="cc-main">
+        <section className="cc-card cc-missing">
+          <h1>No record found</h1>
+          <p>Either this person doesn’t exist, or they paid us. Both are rare.</p>
+          <a href={href(creepCheckHomeRoute())}>New search</a>
+        </section>
+      </main>
+    )
+  }
+  const paid = cc.records[personId]
+  return (
+    <main className="cc-main cc-report">
+      <section className="cc-card cc-report-head">
+        <div className="cc-result-avatar cc-avatar-lg" aria-hidden="true">
+          {initials(name)}
+        </div>
+        <div>
+          <h1>{name}</h1>
+          <p className="cc-muted">
+            Report generated just now. They have not been notified. Probably.
+          </p>
+        </div>
+      </section>
+
+      <section className="cc-card" aria-labelledby="cc-basic">
+        <h2 id="cc-basic">Basic record</h2>
+        <dl className="cc-rows">
+          {record.rows.map((row) => (
+            <div key={row.label} className="cc-row">
+              <dt>{row.label}</dt>
+              <dd>
+                <FactText text={row.value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="cc-card cc-premium" aria-labelledby="cc-full">
+        <h2 id="cc-full">
+          Full report <span className="cc-plus-tag">PLUS</span>
+        </h2>
+        {paid && <PaidRows record={paid} />}
+        {cc.plan === 'plus' && !paid && (
+          <p className="cc-muted">
+            We dug. There’s nothing else on file. This person is either very careful or very boring.
+          </p>
+        )}
+        {cc.plan === 'free' && <LockedRows labels={record.locked ?? []} />}
+      </section>
+    </main>
+  )
+}
+
+function PaidRows({ record }: { record: PaidRecordView }) {
+  return (
+    <dl className="cc-rows" aria-label="Full report">
+      {record.rows.map((row) => (
+        <div key={row.key} className="cc-row">
+          <dt>{row.label}</dt>
+          <dd>
+            <FactText text={row.value} />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+// Placeholder shapes for locked rows. Fixed, never derived from real values (not even their length).
+const BLUR = ['████ ██ ███████ ██', '███████ ████', '█████ ███ · ██████', '$███k–$███k']
+
+function LockedRows({ labels }: { labels: readonly string[] }) {
+  const [asked, setAsked] = useState(false)
+  return (
+    <>
+      <ul className="cc-locked" aria-label="Locked records">
+        {labels.map((label, i) => (
+          <li key={label} className="cc-row cc-row-locked">
+            <span className="cc-locked-label">{label}</span>
+            <span className="cc-blur" aria-hidden="true">
+              {BLUR[i % BLUR.length]}
+            </span>
+            <span className="cc-lock">Locked</span>
+          </li>
+        ))}
+      </ul>
+      <div className="cc-unlock">
+        <p>
+          <strong>{labels.length} premium records</strong> may be available for this person. Unlock
+          them all with CreepCheck Plus.
+        </p>
+        <button type="button" className="cc-btn cc-btn-primary" onClick={() => setAsked(true)}>
+          Upgrade to CreepCheck Plus
+        </button>
+        {asked && <UpgradeNote />}
+      </div>
+    </>
+  )
+}
+
+function UpgradeNote() {
+  return (
+    <p className="cc-upgrade-note" role="status">
+      CreepCheck Plus is $39.99 a month, billed to a company card. Your company already bought one
+      seat, and it isn’t yours. Ask your partner what’s in the report. Nicely.
+    </p>
+  )
+}
+
+function Account({
+  site,
+  cc,
+  messageId,
+}: {
+  site: SiteInfo
+  cc: CreepCheckView
+  messageId?: string
+}) {
+  const open = messageId ? cc.messages.find((m) => m.id === messageId) : undefined
+  useTabChrome(site, open ? open.subject : 'Account')
+  const [asked, setAsked] = useState(false)
+  return (
+    <main className="cc-main cc-account">
+      <section className="cc-card cc-plan-card">
+        <h1>Your account</h1>
+        {cc.plan === 'plus' ? (
+          <>
+            <p className="cc-plan-name">★ CreepCheck Plus</p>
+            <p className="cc-muted">
+              One seat, billed to the company card. Unlimited full reports. Unlimited regret.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="cc-plan-name">Free plan</p>
+            <p className="cc-muted">
+              Basic records only: name, age range, city and how many relatives they have.
+            </p>
+            <button type="button" className="cc-btn cc-btn-primary" onClick={() => setAsked(true)}>
+              Upgrade to CreepCheck Plus
+            </button>
+            {asked && <UpgradeNote />}
+          </>
+        )}
+      </section>
+
+      <section className="cc-card" aria-labelledby="cc-messages">
+        <h2 id="cc-messages">Messages</h2>
+        {cc.plan === 'free' ? (
+          <p className="cc-muted">
+            Free members don’t get messages. Free members are what the messages are about.
+          </p>
+        ) : open ? (
+          <MessageView message={open} />
+        ) : (
+          <MessageList messages={cc.messages} />
+        )}
+      </section>
+    </main>
+  )
+}
+
+function MessageList({ messages }: { messages: TipMessageView[] }) {
+  if (!messages.length) return <p className="cc-muted">No messages yet.</p>
+  return (
+    <ul className="cc-inbox" aria-label="Messages">
+      {messages.map((m) => (
+        <li key={m.id} className={m.read ? 'read' : 'unread'}>
+          <a href={href(creepCheckMessageRoute(m.id))}>
+            <span className="cc-inbox-from">{m.from}</span>
+            <span className="cc-inbox-subject">{m.subject}</span>
+            <span className="cc-inbox-time">{formatGameTime(m.at)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function MessageView({ message }: { message: TipMessageView }) {
+  const { dispatch } = useGameRoom()
+  const { id, read } = message
+  useEffect(() => {
+    if (!read) dispatch({ type: 'creepcheckRead', id })
+  }, [dispatch, id, read])
+  return (
+    <article className="cc-message">
+      <a className="cc-back" href={href(creepCheckAccountRoute())}>
+        ← All messages
+      </a>
+      <h3>{message.subject}</h3>
+      <p className="cc-message-meta">
+        From <strong>{message.from}</strong> · {formatGameTime(message.at)} · Private to your
+        account
+      </p>
+      {message.body.map((para, i) => (
+        <p key={i}>{para}</p>
+      ))}
+    </article>
+  )
+}

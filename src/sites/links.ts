@@ -1,6 +1,6 @@
 // Routes into each site, in one place so links between sites agree on their shape. Sites
-// that aren't built yet (CreepCheck) get their routes fixed here, so the chunks that build
-// them follow the same shape.
+// that aren't built yet get their routes fixed here, so the chunks that build them follow the
+// same shape.
 //
 //   #/workedup/in/<handle>                    WorkedUP profile
 //   #/threddit                                 Threddit front page (#/threddit/page/<n>)
@@ -12,7 +12,11 @@
 //   #/instabrag/dm                             the personas' DM inbox
 //   #/instabrag/dm/<jobId>                     one DM thread (dmRoute in src/game/mail.ts)
 //   #/geemale/t/<jobId>                        an email job's thread (threadRoute in mail.ts)
+//   #/creepcheck                               CreepCheck home (search)
+//   #/creepcheck/search/<name>[/<city>]        CreepCheck search results
 //   #/creepcheck/people/<personId>             CreepCheck record (free, plus paid for A)
+//   #/creepcheck/account                       account: plan and Messages
+//   #/creepcheck/account/messages/<id>         one account message (paid account only)
 //   #/snoogle/search/<query>                   Snoogle results
 //   #/snoogle/away/<docId>                     an off-world result ("site can't be reached")
 //   #/commotion                                Commotion workspace home (page tree)
@@ -78,6 +82,27 @@ export function jobThreadLabel(job: Pick<JobView, 'defId'>): string {
   return getJobDef(job.defId)?.channel === 'email' ? 'Thread in GeeMale' : 'DMs on InstaBrag'
 }
 
+export function creepCheckHomeRoute(): Route {
+  return ['creepcheck']
+}
+
+/** Search by name, optionally narrowed to a city. */
+export function creepCheckSearchRoute(name: string, city = ''): Route {
+  return city ? ['creepcheck', 'search', name, city] : ['creepcheck', 'search', name]
+}
+
+export function creepCheckPersonRoute(personId: PersonId): Route {
+  return ['creepcheck', 'people', personId]
+}
+
+export function creepCheckAccountRoute(): Route {
+  return ['creepcheck', 'account']
+}
+
+export function creepCheckMessageRoute(id: string): Route {
+  return ['creepcheck', 'account', 'messages', id]
+}
+
 export function snoogleSearchRoute(query: string): Route {
   return ['snoogle', 'search', query]
 }
@@ -120,7 +145,7 @@ export function pageRoute(page: Page): Route | null {
     case 'threddit':
       return thredditThreadRoute(page.board, page.id)
     case 'creepcheck':
-      return ['creepcheck', 'people', page.personId]
+      return creepCheckPersonRoute(page.personId)
     case 'snoogle':
       return snoogleTargetRoute(page.target, page.id)
   }
