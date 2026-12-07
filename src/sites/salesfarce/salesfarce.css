@@ -1,0 +1,513 @@
+/* SalesFarce: an enterprise CRM. Cloud blue, navy, rounded white cards on gray, pills,
+   relentless optimism. */
+
+.sf {
+  --sf-blue: #0176d3;
+  --sf-sky: #00a1e0;
+  --sf-navy: #032d60;
+  --sf-ink: #181818;
+  --sf-muted: #5c5c5c;
+  --sf-line: #e5e5e5;
+  --sf-bg: #f3f3f3;
+  background: var(--sf-bg);
+  color: var(--sf-ink);
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    Arial,
+    sans-serif;
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.sf a {
+  color: var(--sf-blue);
+  text-decoration: none;
+}
+
+.sf a:hover {
+  text-decoration: underline;
+}
+
+.sf-top {
+  background: #fff;
+  border-bottom: 1px solid var(--sf-line);
+  box-shadow: 0 2px 2px rgb(0 0 0 / 6%);
+}
+
+.sf-global {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.45rem 1.2rem;
+}
+
+.sf .sf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sf-navy);
+  text-decoration: none;
+}
+
+.sf-logo {
+  width: 2.6rem;
+  height: auto;
+  display: block;
+}
+
+.sf-name {
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+
+.sf-search {
+  flex: 1;
+  max-width: 34rem;
+  margin: 0 auto;
+  border: 1px solid #c9c9c9;
+  border-radius: 0.3rem;
+  padding: 0.35rem 0.8rem;
+  color: #939393;
+  background: #fff;
+}
+
+.sf-trial {
+  font-size: 0.75rem;
+  color: var(--sf-muted);
+}
+
+.sf-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0.2rem;
+  padding: 0 1.2rem;
+  border-top: 3px solid var(--sf-sky);
+}
+
+.sf-app {
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.55rem 1rem 0.55rem 0;
+  margin-right: 0.6rem;
+  border-right: 1px solid var(--sf-line);
+}
+
+.sf .sf-nav a {
+  color: var(--sf-ink);
+  padding: 0.6rem 0.9rem;
+  border-bottom: 3px solid transparent;
+}
+
+.sf .sf-nav a.sf-nav-on {
+  border-bottom-color: var(--sf-blue);
+  font-weight: 600;
+}
+
+.sf-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 1rem 1.2rem 2rem;
+  box-sizing: border-box;
+}
+
+.sf-footer {
+  text-align: center;
+  color: var(--sf-muted);
+  font-size: 0.75rem;
+  padding: 1rem;
+}
+
+.sf-muted {
+  color: var(--sf-muted);
+}
+
+.sf-card {
+  background: #fff;
+  border: 1px solid var(--sf-line);
+  border-radius: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.sf-card h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.sf-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.sf-card p {
+  margin: 0.4rem 0;
+}
+
+.sf-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1rem;
+}
+
+@media (max-width: 860px) {
+  .sf-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sf-page-head h1 {
+  font-size: 1.5rem;
+  margin: 0.2rem 0 0.2rem;
+  color: var(--sf-navy);
+}
+
+.sf-page-head p {
+  margin: 0 0 0.8rem;
+}
+
+/* Banner */
+
+.sf-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(100deg, var(--sf-navy), var(--sf-blue) 60%, var(--sf-sky));
+  color: #fff;
+  border-radius: 0.5rem;
+  padding: 0.8rem 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.sf-mascot {
+  width: 4.2rem;
+  height: 4.2rem;
+  flex: none;
+  background: #fff;
+  border-radius: 50%;
+  padding: 0.2rem;
+}
+
+.sf-banner-who {
+  margin: 0;
+  font-size: 0.78rem;
+  opacity: 0.85;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sf-banner-line {
+  margin: 0.2rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Quota */
+
+.sf-quota-nums {
+  font-size: 1.1rem;
+}
+
+.sf-quota-nums strong {
+  font-size: 2rem;
+  color: var(--sf-navy);
+}
+
+.sf-bar {
+  height: 0.9rem;
+  border-radius: 1rem;
+  background: #e0e5ee;
+  overflow: hidden;
+}
+
+.sf-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--sf-blue), var(--sf-sky));
+  border-radius: 1rem;
+}
+
+.sf-bar-done span {
+  background: linear-gradient(90deg, #2e844a, #45c65a);
+}
+
+.sf-settled {
+  border-top: 1px solid var(--sf-line);
+  padding-top: 0.5rem;
+}
+
+/* Your take */
+
+.sf-private {
+  font-size: 0.72rem;
+  background: #fef1ee;
+  color: #ba0517;
+  border-radius: 1rem;
+  padding: 0.1rem 0.6rem;
+}
+
+.sf-take {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.sf-take div {
+  background: #f8f9fb;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.7rem;
+}
+
+.sf-take dt {
+  font-size: 0.75rem;
+  color: var(--sf-muted);
+}
+
+.sf-take dd {
+  margin: 0.1rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+/* Funnel and tiles */
+
+.sf-funnel,
+.sf-tiles,
+.sf-awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.sf-funnel a,
+.sf-tiles li,
+.sf-awards li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  background: #f8f9fb;
+  border-left: 4px solid var(--sf-blue);
+  color: var(--sf-ink);
+}
+
+.sf .sf-funnel a:hover {
+  text-decoration: none;
+  background: #eef4ff;
+}
+
+.sf-funnel strong,
+.sf-tiles strong {
+  font-size: 1.4rem;
+  color: var(--sf-navy);
+}
+
+.sf-funnel span,
+.sf-tiles span {
+  font-size: 0.78rem;
+  color: var(--sf-muted);
+}
+
+.sf-funnel-yourMove a,
+.sf-funnel-newLead a {
+  border-left-color: #dd7a01;
+}
+
+.sf-funnel-won a {
+  border-left-color: #2e844a;
+}
+
+.sf-funnel-lost a {
+  border-left-color: #ba0517;
+}
+
+.sf-funnel-cold a {
+  border-left-color: #939393;
+}
+
+.sf-awards li {
+  border-left-color: #fcc003;
+}
+
+.sf-award-title {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8c6d00;
+}
+
+.sf-awards strong {
+  font-size: 1.2rem;
+}
+
+/* Pipeline */
+
+.sf-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sf-bg);
+  padding: 0.4rem 0;
+}
+
+.sf .sf-jump button {
+  font: inherit;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #c9c9c9;
+  border-radius: 1rem;
+  padding: 0.2rem 0.75rem;
+  color: var(--sf-ink);
+}
+
+.sf-count {
+  display: inline-block;
+  min-width: 1.3rem;
+  text-align: center;
+  background: #e5e5e5;
+  border-radius: 1rem;
+  padding: 0 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.sf-stage {
+  border-top: 4px solid var(--sf-blue);
+}
+
+.sf-stage-yourMove,
+.sf-stage-newLead {
+  border-top-color: #dd7a01;
+}
+
+.sf-stage-won {
+  border-top-color: #2e844a;
+}
+
+.sf-stage-lost {
+  border-top-color: #ba0517;
+}
+
+.sf-stage-cold {
+  border-top-color: #939393;
+}
+
+.sf-empty {
+  font-style: italic;
+}
+
+.sf-table-wrap {
+  overflow-x: auto;
+}
+
+.sf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.sf-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sf-muted);
+  background: #fafaf9;
+  border-bottom: 1px solid var(--sf-line);
+  padding: 0.4rem 0.5rem;
+  white-space: nowrap;
+}
+
+.sf-table td {
+  border-bottom: 1px solid var(--sf-line);
+  padding: 0.45rem 0.5rem;
+  vertical-align: top;
+}
+
+.sf-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.sf-mark {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sf-title {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-reps {
+  display: block;
+  white-space: nowrap;
+}
+
+.sf-links a {
+  display: block;
+  white-space: nowrap;
+}
+
+.sf-pill {
+  display: inline-block;
+  border-radius: 1rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  background: #eef4ff;
+  color: var(--sf-navy);
+}
+
+.sf-pill-yourMove,
+.sf-pill-newLead {
+  background: #fef1e6;
+  color: #8c4b02;
+}
+
+.sf-pill-won {
+  background: #ebf7e6;
+  color: #22683e;
+}
+
+.sf-pill-lost {
+  background: #fef1ee;
+  color: #ba0517;
+}
+
+.sf-pill-cold {
+  background: #f3f3f3;
+  color: var(--sf-muted);
+}
+
+.sf-more {
+  margin-top: 0.5rem;
+  background: #fff;
+  border: 1px solid #c9c9c9;
+  border-radius: 0.3rem;
+  padding: 0.3rem 0.8rem;
+  color: var(--sf-blue);
+  cursor: pointer;
+  font: inherit;
+}

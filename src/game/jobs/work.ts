@@ -654,8 +654,8 @@ export interface JobView {
   turn: JobState['turn']
   /** He's typing (a reply is on its way). */
   markTyping: boolean
-  /** When he started waiting on a reply, or null. */
-  waitingSince: number | null
+  // No waitingSince: the host moves it on every patience period (with silent trust drops), so it
+  // would give away a mark's patience. Players measure waiting from the thread (SalesFarce).
   messages: Message[]
   /**
    * Messages left out of `messages` (the oldest ones) because the job closed a while ago: see
@@ -670,6 +670,13 @@ export interface JobView {
    */
   myPayments: Payment[]
   outcome: JobOutcome | null
+  /**
+   * Replies each player has sent in this thread, by player id, counted over the whole thread
+   * (so a summarized job still counts). Nothing new: every message already says who sent it.
+   */
+  repliesBy: Record<string, number>
+  /** Who sent the newest persona message (for a finished job: the ask that closed it), or null. */
+  lastReplyBy: string | null
 }
 
 export interface WorkView {
@@ -705,6 +712,13 @@ export function viewJob(job: JobState, now: number, playerId: string, summary = 
   const def = getJobDef(job.defId)
   const all = job.thread.messages
   const messages = summary ? all.slice(-1) : all
+  const repliesBy: Record<string, number> = {}
+  let lastReplyBy: string | null = null
+  for (const m of all) {
+    if (m.from !== 'persona' || !m.sentBy) continue
+    repliesBy[m.sentBy] = (repliesBy[m.sentBy] ?? 0) + 1
+    lastReplyBy = m.sentBy
+  }
   return {
     id: job.id,
     defId: job.defId,
@@ -716,12 +730,13 @@ export function viewJob(job: JobState, now: number, playerId: string, summary = 
     promptId: job.promptId,
     turn: job.turn,
     markTyping: job.thread.pending.length > 0,
-    waitingSince: job.waitingSince,
     messages,
     hiddenMessages: all.length - messages.length,
     claim: claimActive(job.thread.claim, now) ? job.thread.claim : null,
     myPayments: job.payments.filter((p) => p.collector === playerId),
     outcome: job.outcome,
+    repliesBy,
+    lastReplyBy,
   }
 }
 

@@ -118,7 +118,7 @@ Work through these in order. Each chunk is small enough for one focused session 
 - [x] **4.1 Wells Fargone.**
   - A shared pot and personal wallets, with a transaction history.
   - Payments land in the collector's account (whoever made the ask), and the collector deposits them into the pot. End of day: pay the quota, split the rest 50/50.
-- [ ] **4.2 SalesFarce.** Dashboard with quota progress, jobs in progress and done, earnings and stats.
+- [x] **4.2 SalesFarce.** Dashboard with quota progress, jobs in progress and done, earnings and stats.
 - [ ] **4.3 Cheats for the Derek job.**
   - **Skimming:** payments land in the collector's account; depositing to the pot is a separate step where they can report less. Traces: the mark's message, the payment notification email, peeks.
   - **Side payment:** the ask can include a personal payment request, which triggers a Venmoney notification email. Deleting that email leaves a visible gap in the inbox.
@@ -217,6 +217,10 @@ Defaults chosen while building, so they're easy to revisit:
 - (4.1) Deposits to the Operation pot are any amount (minimum $10) up to the balance, with an optional memo and an optional "for" payment; a client nonce stops double clicks. The partner sees the deposit's amount, who it's for and the memo, never the depositor's wallet or incoming payments. Transaction ids are namespaced so visible ids never reveal hidden transactions.
 - (4.1) Each view carries your own balance, the pot, debt, and the newest visible transactions.
 - (4.1) The daily quota is $15,000 to the Broker. Day 1's books close at 5:00 PM game time on a host tick (dev builds also have "Close the books now"). The pot pays quota plus carried debt; a shortfall becomes debt (no interest); the rest splits 50/50, odd dollar stays in the pot; the Broker emails the shared inbox. Undeposited money stays in the player's wallet. `closeBooks` is reusable by 5.1.
+- (4.2) SalesFarce (`#/salesfarce`, `/pipeline`, `/leaderboard`) is built only from each player's own view: shared threads, the pot, settlements and deposits, plus your own payments and wallet ("Your take"). No revenue by rep; the leaderboard ranks "Moved to Operation" (shared deposits), which doubles as a betrayal tell.
+- (4.2) Pipeline stages: Your Move, New Leads, In Progress (claimed), Waiting on Mark, Closed Won (credited to whoever sent the winning ask), Closed Lost, Went Cold — using visibleOutcome timing. Derek stays open after paying. Waiting times are measured only from visible messages, never from hidden patience.
+- (4.2) Dead ends use the same patience and give-up timing as real quick scams, so timing never gives them away.
+- (4.2) New view data: `JobView.repliesBy`/`lastReplyBy` (whole thread) and `BankView.deposits` (totals by depositor and job over the full history).
 
 ## Before Phase 2
 

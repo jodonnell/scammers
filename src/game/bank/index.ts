@@ -398,6 +398,30 @@ export interface BankView {
    */
   waiting: { tx: Transaction; left: number }[]
   settlements: Settlement[]
+  /**
+   * Every deposit into Operation so far, totaled by depositor and by the job it named (if any),
+   * over the whole history rather than the trimmed `transactions`. Deposits touch the pot, so
+   * both players see each one anyway: this is shared, never anyone's wallet.
+   */
+  deposits: DepositTotals
+}
+
+export interface DepositTotals {
+  byPlayer: Record<string, { total: number; count: number }>
+  byJob: Record<string, number>
+}
+
+/** Totals of every deposit into Operation (see BankView.deposits). */
+export function depositTotals(transactions: readonly Transaction[]): DepositTotals {
+  const byPlayer: DepositTotals['byPlayer'] = {}
+  const byJob: DepositTotals['byJob'] = {}
+  for (const t of transactions) {
+    if (t.kind !== 'deposit' || t.to.kind !== 'pot' || !t.by) continue
+    const mine = byPlayer[t.by] ?? { total: 0, count: 0 }
+    byPlayer[t.by] = { total: mine.total + t.amount, count: mine.count + 1 }
+    if (t.jobId) byJob[t.jobId] = (byJob[t.jobId] ?? 0) + t.amount
+  }
+  return { byPlayer, byJob }
 }
 
 /** True if the player may see this transaction: it touches the pot or their own account. */
@@ -439,6 +463,7 @@ export function viewBank(bank: BankState, playerId: string, hasRole: boolean): B
     olderTransactions: visible.length - transactions.length,
     waiting,
     settlements: bank.settlements,
+    deposits: depositTotals(bank.transactions),
   }
 }
 

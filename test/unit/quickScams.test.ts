@@ -190,7 +190,7 @@ describe('dead ends', () => {
     expect(markLines(s).join(' ')).toMatch(/first of the month|diary|nearly done/i)
     expect(job(s).status).toBe('active')
     expect(job(s).payments).toEqual([])
-    // Ignored, even he gives up eventually (it takes a while).
+    // Ignored, he gives up on the same clock as a real mark.
     s = tick(s, 60_000)
     s = tick(s, 60_000)
     expect(job(s).status).toBe('active')
@@ -216,6 +216,23 @@ describe('dead ends', () => {
 })
 
 describe('dead ends in disguise', () => {
+  it('wait for a reply exactly as long as real marks do', () => {
+    const patience = (d: JobDef) => [
+      d.tuning.patienceMs,
+      d.tuning.giveUpAfterNudges,
+      d.tuning.replyDelayMs,
+    ]
+    const real = new Set(LEAD_POOL.filter((d) => !d.deadEnd).map((d) => patience(d).join()))
+    for (const def of LEAD_POOL.filter((d) => d.deadEnd)) {
+      expect(real, def.id).toContain(patience(def).join())
+      // No critical-moment windows either: those are a real scam's tell, not a dead end's.
+      expect(
+        def.stages.every((st) => st.patienceMs === undefined),
+        def.id
+      ).toBe(true)
+    }
+  })
+
   it('answer an ask sent as the very first reply exactly like a real mark does', () => {
     const notYet = Object.values(QUICK_REACTIONS.notYet!).flat()
     const reactions = new Map<string, string>()

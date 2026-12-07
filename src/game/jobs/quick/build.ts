@@ -9,7 +9,7 @@
 // Dead ends replace the ask with stages that never pay (see deadEnd below).
 
 import { getPerson, type Text } from '../../../world'
-import { DEAD_END_PATIENCE, QUICK_HOOK_TRUST, QUICK_TUNING } from './tuning'
+import { QUICK_HOOK_TRUST, QUICK_TUNING } from './tuning'
 import type { JobDef, MoodLines, PromptDef, ReplyTemplate, StageDef, Tone, Tuning } from '../types'
 
 export const lines = (warm: string[], neutral: string[], wary: string[]): MoodLines => ({
@@ -304,7 +304,7 @@ export function deadEnd(spec: DeadEndSpec): JobDef {
       neverPays: true,
       afterPaymentStage: 'ask',
     },
-    // Eager: happy to wait for a reply, which is exactly how he wastes your time.
-    tuning: { ...def.tuning, ...DEAD_END_PATIENCE, ...spec.tuning },
+    // Same patience as a real quick mark: nudge and go-cold timing mustn't give him away.
+    tuning: { ...def.tuning, ...spec.tuning },
   }
 }

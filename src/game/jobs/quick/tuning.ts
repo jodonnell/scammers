@@ -51,6 +51,3 @@ export const QUICK_TUNING: Tuning = {
 
 /** Trust a quick mark needs after the first answer to get to the ask. */
 export const QUICK_HOOK_TRUST = 40
-
-/** Dead ends are eager: they wait longer for a reply, which is exactly how they waste time. */
-export const DEAD_END_PATIENCE = { patienceMs: 120_000, giveUpAfterNudges: 3 } as const

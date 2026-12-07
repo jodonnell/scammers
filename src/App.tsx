@@ -16,6 +16,7 @@ import { CreepCheck } from './sites/creepcheck/CreepCheck'
 import { GeeMale } from './sites/geemale/GeeMale'
 import { InstaBrag } from './sites/instabrag/InstaBrag'
 import { findSite, type SiteInfo } from './sites/registry'
+import { SalesFarce } from './sites/salesfarce/SalesFarce'
 import { Snoogle } from './sites/snoogle/Snoogle'
 import { Threddit } from './sites/threddit/Threddit'
 import { useTabChrome } from './sites/useTabChrome'
@@ -98,6 +99,8 @@ function SitePage({ site }: { site: SiteInfo }) {
       return <CreepCheck site={site} />
     case 'wellsfargone':
       return <WellsFargone site={site} />
+    case 'salesfarce':
+      return <SalesFarce site={site} />
     default:
       return <ComingSoon site={site} />
   }

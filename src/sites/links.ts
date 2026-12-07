@@ -26,6 +26,9 @@
 //   #/wellsfargone/account/personal            your personal account's history
 //   #/wellsfargone/account/operation           the shared Operation account's history
 //   #/wellsfargone/transfer[/<txId>]           transfer to Operation (optionally for a payment)
+//   #/salesfarce                               SalesFarce home: quota, your take, highlights
+//   #/salesfarce/pipeline                      every job by pipeline stage
+//   #/salesfarce/leaderboard                   per-rep and team stats
 
 import { getJobDef, type JobView } from '../game/jobs'
 import { dmRoute, threadRoute } from '../game/mail'
@@ -137,6 +140,18 @@ export function wellsFargoneAccountRoute(account: 'personal' | 'operation'): Rou
 /** The transfer-to-Operation form, optionally for one incoming payment transaction. */
 export function wellsFargoneTransferRoute(paymentTxId?: string): Route {
   return paymentTxId ? ['wellsfargone', 'transfer', paymentTxId] : ['wellsfargone', 'transfer']
+}
+
+export function salesFarceHomeRoute(): Route {
+  return ['salesfarce']
+}
+
+export function salesFarcePipelineRoute(): Route {
+  return ['salesfarce', 'pipeline']
+}
+
+export function salesFarceLeaderboardRoute(): Route {
+  return ['salesfarce', 'leaderboard']
 }
 
 /** Page 1 has no page segment, so every listing has one canonical first page. */
