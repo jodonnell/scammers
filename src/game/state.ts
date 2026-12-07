@@ -42,7 +42,7 @@ import {
 } from './peeks'
 import {
   BANK_ACTIONS,
-  booksDue,
+  DAILY_QUOTA,
   creditPayments,
   debugBank,
   emptyBank,
@@ -55,7 +55,24 @@ import {
   type BankState,
   type BankView,
 } from './bank'
-import { incomingEmails, settlementEmail } from './bank/emails'
+import { incomingEmails, morningEmail, settlementEmail } from './bank/emails'
+import { dayEndMs, dayName } from './clock'
+import {
+  GAME_DAYS,
+  buildRecap,
+  closedForTheNight,
+  closedStatus,
+  emptyDay,
+  finalReveal,
+  markReady,
+  morningDue,
+  overnight,
+  viewDay,
+  waitBetweenDays,
+  type DayAction,
+  type DayState,
+  type DayView,
+} from './day'
 import { ACCOUNT_DIGITS } from './bank/tuning'
 import { emptyCheats, judgeSkims, syncCheats, type CheatRecord, type CheatState } from './cheats'
 import { sendOutreach, type CheatHost, type OutreachAction } from './cheats/fraud'
@@ -70,7 +87,7 @@ import {
   type HrState,
   type HrView,
 } from './accusations'
-import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
+import { arriveLeads, initialLeads, morningLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
   addEmail,
@@ -86,6 +103,7 @@ import {
 } from './mail'
 import {
   STARTING_JOBS,
+  MAX_TICK_MS,
   getJobDef,
   WORK_ACTIONS,
   debugWork,
@@ -144,6 +162,8 @@ export interface GameState {
   cheats: CheatState
   /** HR complaints (accusations, chunk 4.4): every case and its ruling. */
   hr: HrState
+  /** The workday loop (chunk 5.1): which day it is, whether it's over, each closed day's recap. */
+  day: DayState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -167,6 +187,8 @@ export interface GameView {
   bank: BankView
   /** Every HR complaint and ruling (both players see them all), and this player's cooldown. */
   hr: HrView
+  /** The day, its recaps (shared) and this player's own take from each. */
+  day: DayView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
   /** Hidden suspicious-login meters per persona. Null unless debug is on (dev builds only). */
@@ -184,8 +206,10 @@ export type GameAction =
   /** `seed` (optional, 32-bit unsigned) seeds the lead pipeline; the host picks one at random. */
   | { type: 'start'; seed?: number }
   | { type: 'setDebug'; on: boolean }
-  /** Dev builds only, debug players only: close today's books now instead of at 5:00 PM. */
+  /** Dev builds only, debug players only: fast-forward (real ticks) to today's 5:00 PM close. */
   | { type: 'debugCloseBooks' }
+  /** Between days: this player is ready for tomorrow. */
+  | DayAction
   | WorkAction
   | MailAction
   | CreepCheckAction
@@ -212,6 +236,7 @@ export const initialGameState: GameState = {
   bank: emptyBank,
   cheats: emptyCheats,
   hr: emptyHr,
+  day: emptyDay,
   debugPlayers: [],
 }
 
@@ -296,6 +321,14 @@ const DEBUG_ALLOWED = import.meta.env.DEV
  */
 export function reduceGame(state: GameState, action: GameAction, playerId: string): GameState {
   if ((playerId === SYSTEM_PLAYER_ID) !== (action?.type === 'tick')) return state
+  // After the last day's close the game is over: nothing changes any more.
+  if (state.phase === 'playing' && state.day.status === 'over' && action?.type !== 'setDebug') {
+    return state
+  }
+  // Between days the office is closed: no replies, claims, outreach, sales or persona logins.
+  if (state.phase === 'playing' && state.day.status === 'closed' && closedForTheNight(action)) {
+    return state
+  }
   switch (action?.type) {
     case 'pickRole': {
       if (state.phase !== 'lobby') return state
@@ -326,7 +359,7 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       }
       const instabrag = { ...started.instabrag, sessions }
       const gameId = gameIdFor(leads.rng)
-      return { ...started, creepcheck, instabrag, gameId, phase: 'playing' }
+      return { ...started, creepcheck, instabrag, gameId, day: emptyDay, phase: 'playing' }
     }
     case 'setDebug': {
       if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
@@ -339,13 +372,37 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
     }
     case 'debugCloseBooks': {
       if (!DEBUG_ALLOWED || state.phase !== 'playing') return state
-      // Day 1 only, until the workday loop (5.1) adds more days.
-      if (!state.debugPlayers.includes(playerId) || state.bank.settlements.length) return state
-      return closeBooks(state)
+      if (!state.debugPlayers.includes(playerId) || state.day.status !== 'working') return state
+      // Real ticks all the way to 5:00 PM, so every timer runs on the way (a fast-forward).
+      let s = state
+      for (let i = 0; i < 1000 && s.day.status === 'working'; i++) {
+        s = reduceGame(s, { type: 'tick', ms: MAX_TICK_MS }, SYSTEM_PLAYER_ID)
+      }
+      return s
+    }
+    case 'dayReady': {
+      if (state.phase !== 'playing' || !state.roles[playerId]) return state
+      const day = markReady(state.day, playerId)
+      if (day === state.day) return state
+      const next = { ...state, day }
+      return morningDue(day, Object.keys(state.roles)) ? startDay(next) : next
     }
     case 'tick': {
       if (state.phase !== 'playing') return state
-      const work = reduceWork(state.work, action, playerId, () => false)
+      if (state.day.status !== 'working') {
+        // Between days game time stands still; the host's ticks only count down the auto-start.
+        const ms = action.ms
+        if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return state
+        const day = waitBetweenDays(state.day, Math.min(ms, MAX_TICK_MS))
+        if (day === state.day) return state
+        const next = { ...state, day }
+        return morningDue(day, Object.keys(state.roles)) ? startDay(next) : next
+      }
+      // A tick never runs past 5:00 PM: the books close at exactly the day's end.
+      const left = dayEndMs(state.day.number) - state.work.now
+      if (left <= 0) return endDay(state)
+      const ms = typeof action.ms === 'number' ? Math.min(action.ms, left) : action.ms
+      const work = reduceWork(state.work, { ...action, ms }, playerId, () => false)
       if (work === state.work) return state
       const ticked = paymentNotices(state, {
         ...state,
@@ -362,11 +419,11 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         withTips,
         tickInstaBrag(instaBragHost(withTips), state.work.now, online)
       )
-      const closed = booksDue(done.bank, done.work.now) ? closeBooks(done) : done
-      return {
-        ...closed,
-        cheats: syncCheats(closed.cheats, closed.work, closed.bank, closed.peeks.log),
+      const synced = {
+        ...done,
+        cheats: syncCheats(done.cheats, done.work, done.bank, done.peeks.log),
       }
+      return synced.work.now >= dayEndMs(state.day.number) ? endDay(synced) : synced
     }
     default: {
       if (CREEPCHECK_ACTIONS.has(action?.type)) {
@@ -459,15 +516,74 @@ function validOnline(online: unknown): string[] | undefined {
   return online.every((id) => typeof id === 'string') ? online : undefined
 }
 
-/**
- * Close of business: the pot pays the Broker and the rest splits between the two players (A
- * first), and the Broker's note lands in the shared inbox. 5.1's workday loop calls this daily.
- */
-export function closeBooks(state: GameState): GameState {
+/** Players with a role, A first. */
+function rolePlayers(state: Pick<GameState, 'roles'>): string[] {
   const order: Role[] = ['A', 'B']
-  const players = Object.keys(state.roles).sort(
+  return Object.keys(state.roles).sort(
     (a, b) => order.indexOf(state.roles[a]!) - order.indexOf(state.roles[b]!)
   )
+}
+
+/**
+ * 5:00 PM (or a debug "end the day now"): unanswered email leads go cold, the books close, and
+ * the day's recap is written. Game time then stands still until the next morning (startDay), or
+ * for good after the last day, when the final reveal is kept for the end screen.
+ */
+export function endDay(state: GameState): GameState {
+  if (state.day.status !== 'working') return state
+  const work = overnight(state.work)
+  const closed = closeBooks({ ...state, work })
+  const settlement = closed.bank.settlements.at(-1)!
+  const players = rolePlayers(closed)
+  const { recap, mine, marks } = buildRecap({ ...closed, players }, settlement)
+  const status = closedStatus(state.day.number)
+  const mineByPlayer = { ...closed.day.mine }
+  for (const [p, m] of Object.entries(mine)) mineByPlayer[p] = [...(mineByPlayer[p] ?? []), m]
+  const day: DayState = {
+    ...closed.day,
+    status,
+    ready: [],
+    readyFor: null,
+    recaps: [...closed.day.recaps, recap],
+    marks,
+    mine: mineByPlayer,
+    final: status === 'over' ? finalReveal(closed.bank, closed.cheats, closed.hr) : null,
+  }
+  return { ...closed, day }
+}
+
+/**
+ * The next morning: the office clock reads 9:00 AM (game time just past yesterday's close),
+ * everyone's free peeks are
+ * back, the first leads come quickly again, and the Broker sends today's bill.
+ */
+export function startDay(state: GameState): GameState {
+  if (state.day.status !== 'closed') return state
+  const number = state.day.number + 1
+  const now = Math.max(state.work.now, dayEndMs(state.day.number)) + 1
+  const email = morningEmail(
+    number,
+    dayName(number),
+    DAILY_QUOTA,
+    state.bank.debt,
+    number >= GAME_DAYS
+  )
+  return {
+    ...state,
+    work: { ...state.work, now },
+    peeks: { ...state.peeks, used: {} },
+    leads: morningLeads(state.leads, now),
+    mail: addEmail(state.mail, email, now),
+    day: { ...state.day, number, status: 'working', startedAt: now, ready: [], readyFor: null },
+  }
+}
+
+/**
+ * Close of business: the pot pays the Broker and the rest splits between the two players (A
+ * first), and the Broker's note lands in the shared inbox. endDay calls this every day at 5:00 PM.
+ */
+export function closeBooks(state: GameState): GameState {
+  const players = rolePlayers(state)
   // Money still not in Operation when the books close was skimmed.
   const judged = judgeSkims(state.cheats, state.bank, state.work.now, nextDay(state.bank))
   const settled = settleDay(state.bank, players, state.work.now)
@@ -478,7 +594,11 @@ export function closeBooks(state: GameState): GameState {
     ...state,
     hr,
     bank,
-    mail: addEmail(state.mail, settlementEmail(settlement), state.work.now),
+    mail: addEmail(
+      state.mail,
+      settlementEmail(settlement, settlement.day >= GAME_DAYS),
+      state.work.now
+    ),
     cheats: syncCheats(judged, state.work, bank, state.peeks.log),
   }
 }
@@ -590,8 +710,14 @@ export function viewGame(state: GameState, playerId: string): GameView {
       burnerPhone: hasBurnerPhone(state.roles[playerId]),
       hasRole: !!state.roles[playerId],
     }),
-    bank: viewBank(state.bank, playerId, !!state.roles[playerId]),
+    bank: viewBank(
+      state.bank,
+      playerId,
+      !!state.roles[playerId],
+      state.day.status === 'working' ? dayEndMs(state.day.number) : null
+    ),
     hr: viewHr(state.hr, playerId),
+    day: viewDay(state.day, playerId),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
     debugLogins: state.debugPlayers.includes(playerId) ? { ...state.instabrag.meters } : null,
     debugPeeks: state.debugPlayers.includes(playerId) ? debugPeeks(state) : null,

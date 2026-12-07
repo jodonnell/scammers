@@ -1,4 +1,14 @@
+import { DAY_LENGTH_MS, GAME_DAYS } from '../game/day'
 import { keepOpenLine } from './keepOpen'
+
+const DAY_MINUTES = Math.round(DAY_LENGTH_MS / 60_000)
+const DAYS_IN_WORDS: Record<number, string> = {
+  1: 'one',
+  2: 'two',
+  3: 'three',
+  4: 'four',
+  5: 'five',
+}
 
 /** The home screen's short rules. */
 export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: boolean }) {
@@ -44,7 +54,8 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           story, the right amount, the right way to send it. Get greedy and he's gone. The money
           lands in the Wells Fargone account of whoever sent the ask; move it to the shared
           Operation account yourself. At 5 PM the Broker takes his quota from Operation and the rest
-          splits 50/50. SalesFarce keeps score: the quota, the pipeline, who's pulling their weight.
+          splits 50/50. Come up short and it's debt on tomorrow's bill. SalesFarce keeps score: the
+          quota, the pipeline, who's pulling their weight.
         </li>
         <li>
           <strong>Trust, but peek.</strong> Whoever collects can move less than they got, slip a
@@ -55,6 +66,14 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           <strong>Accuse your partner</strong> in SalesFarce → HR, pointing at evidence (⚖ Use as
           evidence on any email, message, deposit, peek or dossier entry). Right, and what they made
           off it is yours. Wrong, and you pay them a penalty and they’re immune for a while.
+        </li>
+        <li>
+          <strong>The workday</strong> runs 9 to 5 on the office clock, which is about {DAY_MINUTES}{' '}
+          real minutes. At 5 PM the books close and you both get the day's summary: the quota, the
+          split, HR's rulings, and your own take (only you see that). Email leads nobody was
+          answering go cold overnight; Derek waits. Click ready for the next morning, when your free
+          peeks come back. The trial run is {DAYS_IN_WORDS[GAME_DAYS] ?? GAME_DAYS} days. At the
+          very end, both personal accounts and every cheat are revealed.
         </li>
       </ol>
       <p className="muted">

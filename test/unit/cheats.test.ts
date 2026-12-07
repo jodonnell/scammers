@@ -91,7 +91,10 @@ const withTx = (s: GameState, t: Transaction): GameState => ({
 function closeBooks(s: GameState): GameState {
   s = act(s, { type: 'setDebug', on: true }, A)
   s = act(s, { type: 'debugCloseBooks' }, A)
-  return act(s, { type: 'setDebug', on: false }, A)
+  s = act(s, { type: 'setDebug', on: false }, A)
+  // Both players ready: the next workday starts (5.1), so the clock runs again.
+  s = act(s, { type: 'dayReady' }, A)
+  return act(s, { type: 'dayReady' }, B)
 }
 
 // Host-only fields that must never reach a view.
@@ -222,9 +225,9 @@ describe('skimming', () => {
     expect(viewGame(s, B).peeks.log[0]).toMatchObject({ by: A, target: B })
     s = closeBooks(s)
     expect(cheats(s, 'skim')[0]!.evidence.peekIds).toEqual(['pk1'])
-    // Validation: unknown job, stale count.
-    expect(act(s, { type: 'peek', tool: 'bank', jobId: 'nope', used: 1 }, A)).toBe(s)
-    expect(act(s, { type: 'peek', tool: 'bank', jobId: 'derek', used: 0 }, A)).toBe(s)
+    // Validation: unknown job, stale count (a new day reset A's count to 0).
+    expect(act(s, { type: 'peek', tool: 'bank', jobId: 'nope', used: 0 }, A)).toBe(s)
+    expect(act(s, { type: 'peek', tool: 'bank', jobId: 'derek', used: 1 }, A)).toBe(s)
   })
 
   it('a bank peek needs a partner', () => {

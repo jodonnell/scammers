@@ -10,7 +10,8 @@ export const BROKER: EmailAddress = { name: 'The Broker', address: 'the.broker@g
 
 const SIGN = '\n\n— B'
 
-export function settlementEmail(s: Settlement): NewEmail {
+/** `last`: the final day of the game, so there's no tomorrow to talk about. */
+export function settlementEmail(s: Settlement, last = false): NewEmail {
   const owed = s.quota + s.debtBefore
   const links = [{ label: 'Open Wells Fargone', route: ['wellsfargone', 'account', 'operation'] }]
   if (s.shortfall === 0) {
@@ -25,7 +26,10 @@ export function settlementEmail(s: Settlement): NewEmail {
       kind: 'statement',
       from: BROKER,
       subject: `Day ${s.day}: received`,
-      body: [`${what}\n\n${split}\n\nSame number tomorrow. Don’t get comfortable.`, SIGN],
+      body: [
+        `${what}\n\n${split}\n\n${last ? 'That’s the trial run. I’ll be in touch about a permanent arrangement. Don’t call me. Don’t call anyone.' : 'Same number tomorrow. Don’t get comfortable.'}`,
+        SIGN,
+      ],
       links,
     }
   }
@@ -43,11 +47,47 @@ export function settlementEmail(s: Settlement): NewEmail {
     subject: `Day ${s.day}: you’re short`,
     body: [
       `${owedLine} ${had}\n\n`,
-      `That leaves ${formatAmount(s.shortfall)}, which you now owe me on top of tomorrow’s number. I don’t charge interest. I charge attention, and I’ve started paying a lot of it to you two.\n\n`,
-      `Nothing goes to your personal accounts today. There’s nothing left to split.\n\nFix it.`,
+      last
+        ? `That leaves ${formatAmount(s.shortfall)}, and the trial run is over. I don’t charge interest. I send people. Not today. But I know where both of your desks are.\n\n`
+        : `That leaves ${formatAmount(s.shortfall)}, which you now owe me on top of tomorrow’s number. I don’t charge interest. I charge attention, and I’ve started paying a lot of it to you two.\n\n`,
+      `Nothing goes to your personal accounts today. There’s nothing left to split.\n\n${last ? 'We’re done here.' : 'Fix it.'}`,
       SIGN,
     ],
     links,
+  }
+}
+
+/** The Broker's morning note on day 2 and later: today's number, and anything still owed. */
+export function morningEmail(
+  day: number,
+  dayName: string,
+  quota: number,
+  debt: number,
+  last: boolean
+): NewEmail {
+  const owed = quota + debt
+  const bill =
+    debt > 0
+      ? `Today it’s ${formatAmount(quota)}, plus the ${formatAmount(debt)} you still owe me. ${formatAmount(owed)} in Operation by 5:00 PM.`
+      : `Today it’s ${formatAmount(quota)} in Operation by 5:00 PM. Same as yesterday. Same as tomorrow.`
+  const moods = [
+    'Your free peeks are back. Use them on each other. That’s what they’re for.',
+    'Coffee’s in the break room. It’s been there since last quarter. Drink it anyway.',
+  ]
+  const mood = last
+    ? 'Last day of the trial run. Impress me, or at least don’t embarrass me.'
+    : moods[(day - 2) % moods.length]!
+  return {
+    kind: 'statement',
+    from: BROKER,
+    subject: `${dayName}: ${formatAmount(owed)} by 5`,
+    body: [
+      `Morning. Day ${day}.\n\n${bill}\n\n`,
+      `Anyone you left hanging last night has moved on. The big fish are still on the line.\n\n`,
+      mood,
+      SIGN,
+    ],
+    links: [{ label: 'Open SalesFarce', route: ['salesfarce'] }],
   }
 }
 

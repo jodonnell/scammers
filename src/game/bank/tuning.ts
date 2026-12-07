@@ -1,10 +1,15 @@
 // Money tuning (chunk 4.1). All amounts are whole dollars.
 
+import { DAY_LENGTH_MS } from '../day/tuning'
+
 /** What the Broker takes from the Operation account at close of business, every day. */
 export const DAILY_QUOTA = 15_000
 
-/** Game time the books close on day 1: 5:00 PM (game time 0 is 9:00 AM). */
-export const CLOSE_OF_BUSINESS_MS = 8 * 60 * 60_000
+/**
+ * Game time day 1's books close: 5:00 PM on the office clock, one workday in (src/game/clock.ts).
+ * Day d closes at d × this (dayEndMs).
+ */
+export const CLOSE_OF_BUSINESS_MS = DAY_LENGTH_MS
 
 /** Longest memo on a transfer. */
 export const MAX_MEMO_LENGTH = 60

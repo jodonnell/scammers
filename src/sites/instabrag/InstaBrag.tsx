@@ -1,7 +1,9 @@
+import { OfficeClosed } from '../../components/OfficeClosed'
+import { useOfficeOpen } from '../../components/useOfficeOpen'
 import { useEffect, useRef, useState } from 'react'
 import { FactText } from '../../components/FactText'
 import { Photo } from '../../components/Photo'
-import { formatGameTime } from '../../game/clock'
+import { formatDayTime, formatGameStamp } from '../../game/clock'
 import { switchablePersonas } from '../../game/instabrag'
 import { visiblyBurned } from '../../game/jobs'
 import type { PeekEntry } from '../../game/peeks'
@@ -89,7 +91,7 @@ export function InstaBrag({ site }: { site: SiteInfo }) {
             )}
           </a>
           <span className="ib-clock" title="Office time">
-            {formatGameTime(state.work.now)}
+            {formatDayTime(state.work.now)}
           </span>
           <SwitchUser />
         </nav>
@@ -439,8 +441,8 @@ function ProfilePeek({ personId, first }: { personId: PersonId; first: string })
       </small>
       {last && !last.postId && (
         <small className="ib-peek-result" role="status">
-          Last peek ({formatGameTime(last.at)}): nothing new. None of the personas can see a
-          friends-only post of {first}’s that you haven’t.
+          Last peek ({formatGameStamp(last.at, state.work.now)}): nothing new. None of the personas
+          can see a friends-only post of {first}’s that you haven’t.
         </small>
       )}
     </span>
@@ -489,7 +491,7 @@ function PeekLog() {
                     peekText(e)
                   )}
                 </span>
-                <time>{formatGameTime(e.at)}</time>
+                <time>{formatGameStamp(e.at, state.work.now)}</time>
               </li>
             )
           })}
@@ -514,6 +516,7 @@ function SwitchUser() {
   const box = useRef<HTMLDivElement>(null)
   const { as, unrecognized, locked } = state.instabrag
   const playing = state.phase === 'playing' && !!state.myRole
+  const officeOpen = useOfficeOpen()
 
   useEffect(() => {
     if (!open) return
@@ -559,8 +562,9 @@ function SwitchUser() {
               new device, and InstaBrag notices new devices.
             </p>
           )}
+          {!officeOpen && <OfficeClosed />}
           {switchablePersonas().map((p) => {
-            const isLocked = locked.includes(p.id) || visiblyBurned(state.work, p.id)
+            const isLocked = locked.includes(p.id) || visiblyBurned(state.work, p.id) || !officeOpen
             return (
               <button
                 key={p.id}

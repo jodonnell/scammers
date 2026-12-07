@@ -1,3 +1,5 @@
+import { OfficeClosed } from '../../components/OfficeClosed'
+import { useOfficeOpen } from '../../components/useOfficeOpen'
 import { useState, type FormEvent } from 'react'
 import { ACCOUNT_DIGITS } from '../../game/bank/tuning'
 import {
@@ -8,7 +10,7 @@ import {
   type OutreachStory,
   type OutreachView,
 } from '../../game/cheats/fraud'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import type { CreepCheckView } from '../../game/creepcheck'
 import { formatAmount } from '../../game/jobs'
 import { useGameRoom } from '../../game/room'
@@ -50,6 +52,7 @@ function recipients(cc: CreepCheckView): { personId: PersonId; name: string; ema
 export function Outreach({ site, cc }: { site: SiteInfo; cc: CreepCheckView }) {
   useTabChrome(site, 'Outreach')
   const { state, dispatch } = useGameRoom()
+  const officeOpen = useOfficeOpen()
   const people = recipients(cc)
   const [personId, setPersonId] = useState('')
   const [bank, setBank] = useState('')
@@ -204,9 +207,13 @@ export function Outreach({ site, cc }: { site: SiteInfo; cc: CreepCheckView }) {
                 Sent. It’s in their inbox, looking extremely official.
               </p>
             )}
-            <button className="cc-btn cc-btn-primary" type="submit" disabled={commit.busy}>
-              {commit.busy ? 'Sending…' : 'Send'}
-            </button>
+            {officeOpen ? (
+              <button className="cc-btn cc-btn-primary" type="submit" disabled={commit.busy}>
+                {commit.busy ? 'Sending…' : 'Send'}
+              </button>
+            ) : (
+              <OfficeClosed />
+            )}
           </form>
         )}
       </section>
@@ -230,7 +237,7 @@ export function Outreach({ site, cc }: { site: SiteInfo; cc: CreepCheckView }) {
                     {o.status === 'paid' && ` (${formatAmount(o.paid)})`}
                   </div>
                 </div>
-                <span className="cc-inbox-time">{formatGameTime(o.at)}</span>
+                <span className="cc-inbox-time">{formatGameStamp(o.at, state.work.now)}</span>
               </li>
             ))}
           </ul>

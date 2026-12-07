@@ -6,6 +6,7 @@ import { GameRoomContext, useGameRoom, type GameRoom } from './game/room'
 import { initialGameState, reduceGame, viewGame } from './game/state'
 import { useRoom } from './net/useRoom'
 import { useRoute } from './router'
+import { DaySummary } from './screens/DaySummary'
 import { Home } from './screens/Home'
 import { Lobby } from './screens/Lobby'
 import { WaitingRoom } from './screens/WaitingRoom'
@@ -55,7 +56,10 @@ function App() {
     (ms: number) => dispatchSystem({ type: 'tick', ms, online: online.current }),
     [dispatchSystem]
   )
-  useHostClock({ enabled: playing && room.role === 'host' && room.isMainTab, tick })
+  // Between days the clock is stopped, but ticks still count down the next morning's auto-start.
+  // After the last day nothing moves any more.
+  const over = room.state.day.status === 'over'
+  useHostClock({ enabled: playing && !over && room.role === 'host' && room.isMainTab, tick })
 
   return (
     <GameRoomContext.Provider value={room}>
@@ -68,6 +72,7 @@ function App() {
         <Shell blockedSite={site} />
       )}
       {playing && <SessionBar />}
+      {playing && <DaySummary />}
       {DebugPanel && (
         <Suspense fallback={null}>
           <DebugPanel />

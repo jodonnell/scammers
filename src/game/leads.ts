@@ -13,6 +13,11 @@ export interface LeadsState {
   nextAt: number
   /** Leads delivered so far (lead job ids are `lead<n>`). */
   count: number
+  /**
+   * The morning ramp (5.1): until `count` reaches this, leads come at the quick ramp pace, like
+   * the first few of day 1. Optional so older saved shapes still load.
+   */
+  rampTo?: number
 }
 
 export function initialLeads(seed: number = DEFAULT_LEAD_SEED): LeadsState {
@@ -76,10 +81,23 @@ export function pickLead(work: WorkState, rng: number): { def: JobDef | null; rn
   return { def: group[Math.floor(r2 * group.length)]!, rng: s2 }
 }
 
-function gapAfter(count: number, rng: number): [number, number] {
-  const [lo, hi] = count < LEAD_TUNING.rampLeads ? LEAD_TUNING.rampGapMs : LEAD_TUNING.gapMs
+function gapAfter(count: number, rng: number, rampTo = 0): [number, number] {
+  const ramp = count < LEAD_TUNING.rampLeads || count < rampTo
+  const [lo, hi] = ramp ? LEAD_TUNING.rampGapMs : LEAD_TUNING.gapMs
   const [r, next] = nextRandom(rng)
   return [Math.round(lo + r * (hi - lo)), next]
+}
+
+/**
+ * A new workday (5.1): the first lead comes as quickly as on day 1's morning, and the next few
+ * at the ramp pace, so the inbox fills up again after the night's leads went cold.
+ */
+export function morningLeads(leads: LeadsState, now: number): LeadsState {
+  return {
+    ...leads,
+    nextAt: Math.min(leads.nextAt, now + LEAD_TUNING.firstAtMs),
+    rampTo: leads.count + LEAD_TUNING.rampLeads,
+  }
 }
 
 /** Most leads one tick can deliver (a long, clamped tick shouldn't flood the inbox). */
@@ -106,9 +124,14 @@ export function arriveLeads<S extends { work: WorkState; leads: LeadsState }>(
       break
     }
     s = start(s, picked.def.id, `lead${leads.count + 1}`)
-    const [gap, rng] = gapAfter(leads.count + 1, picked.rng)
+    const [gap, rng] = gapAfter(leads.count + 1, picked.rng, leads.rampTo)
     // Scheduled from when it was due, not from now, so tick sizes don't change the pace.
-    leads = { rng, count: leads.count + 1, nextAt: Math.max(leads.nextAt + gap, s.work.now + 1) }
+    leads = {
+      ...leads,
+      rng,
+      count: leads.count + 1,
+      nextAt: Math.max(leads.nextAt + gap, s.work.now + 1),
+    }
   }
   return leads === s.leads ? s : { ...s, leads }
 }

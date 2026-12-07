@@ -15,7 +15,7 @@ Format: **question**, the default chosen, and where it matters.
 7. **Should players be able to close or walk away from a job?** After Derek pays, his thread stays open (he can be asked again) until he blocks Mila or ghosts. Default: no close button; a mark you stop answering just goes quiet. _(chunk 2.1)_
 8. **Should Derek always say the amount when he pays?** His thank-you message in the shared thread names the amount ("Sent $11,000 ❤️"). The design treats that as a trace that can catch a skimming partner, but if he _always_ says it, skimming is always easy to catch by reading the thread. Default (since chunk 4.3): per game he names the exact amount, says a vague "sent it", or gives a rounded figure, and his later lines remember the money roughly. _(chunks 2.1, 4.3)_
 9. **Should a chatty mark's messages bump one notification email, or send one email each?** Default: while a notification is unopened, new messages update it ("sent 3 messages"); once someone opens it, the next message makes a new one. One email per message would be noisier but leave more of a trail. _(chunk 2.2)_
-10. **How fast should the game clock run?** Default: real time, starting at 9:00 AM, so a full workday would be 8 real hours. A compressed day (e.g. 15–20 minutes) probably makes more sense and fits chunk 5.1 (workday loop). _(chunks 2.2, 5.1)_
+10. **How fast should the game clock run?** Default: real time, starting at 9:00 AM, so a full workday would be 8 real hours. Since chunk 5.1: a workday (9 AM–5 PM) lasts 20 real minutes, while marks' reply and patience timings still run in real seconds. _(chunks 2.2, 5.1)_
 11. **How visible should clickable facts be before you hover?** Default: a faint dotted underline, so you can spot them if you look. The alternative is invisible until hover, which makes research harder and more like real snooping. _(chunk 2.3)_
 12. **Searching "Derek Pollard" on Snoogle also shows a Karen Pollard in Portland** (her PTA page and InstaBrag). Nothing public says she's his sister or that she's protective, but a sharp player could guess "Karen" and use it in the sister reply. Default: keep it as a gamble for clever players; the protective detail stays private. The alternative is giving her a different surname in public results. _(chunk 2.3)_
 13. **How much should the reply composer help you?** Current defaults, each easy to flip:
@@ -85,6 +85,17 @@ Format: **question**, the default chosen, and where it matters.
     - **What both players see:** every case, its evidence and the ruling.
 
     Bigger penalty? Shorter immunity? _(chunk 4.4)_
+
+27. **Workday loop.** Defaults:
+    - **Game length:** 3 workdays of 20 real minutes each.
+    - **Starting the next day:** it begins when both players click ready, or 60 seconds after the first one does.
+    - **Overnight:** unanswered email leads go cold; Derek carries over.
+    - **Game over:** reveals both wallets and every cheat, caught or not.
+    - **Immunity:** "immune for 2 hours" (office time) is 5 real minutes, a quarter of the day.
+
+    Right length and pacing? _(chunk 5.1)_
+
+28. **Lead supply on days 2 and 3.** There are 16 quick scams, and on day 1 every one of them arrives once. After that only leads that went cold come back, 4 minutes after going cold. So mornings after day 1 are thin, even with a faster start. Default: unchanged. More hand-written scams (or letting finished ones repeat with new marks) would fix it. Want more scams written? _(chunk 5.1)_
 
 ## Resolved
 

@@ -10,7 +10,7 @@ import {
   type Settlement,
   type Transaction,
 } from '../../game/bank'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp, formatGameTime, officeMs } from '../../game/clock'
 import { formatAmount, getJobDef } from '../../game/jobs'
 import type { PeekEntry } from '../../game/peeks'
 import { playerName } from '../../game/players'
@@ -112,7 +112,7 @@ function useMyDigits(): string {
 }
 
 function greeting(now: number): string {
-  const hour = 9 + Math.floor(now / 3_600_000)
+  const hour = 9 + Math.floor(officeMs(now) / 3_600_000)
   if (hour % 24 < 12) return 'Good morning'
   if (hour % 24 < 17) return 'Good afternoon'
   return 'Good evening'
@@ -177,7 +177,7 @@ function Overview({ bank }: { bank: BankView }) {
                     <strong>{t.memo}</strong>
                     <span className="wf-muted">
                       {' '}
-                      · {formatGameTime(t.at)} · {formatAmount(t.amount)}
+                      · {formatGameStamp(t.at, state.work.now)} · {formatAmount(t.amount)}
                       {left < t.amount && ` · ${formatAmount(t.amount - left)} moved so far`}
                     </span>
                   </span>
@@ -258,7 +258,7 @@ function PartnerPeek() {
                 <EvidenceButton evidence={{ kind: 'peek', id: p.id }} className="wf-evidence" />
               )}
               <span className="wf-muted">
-                {formatGameTime(p.at)} · {markOf(p.jobId)} → {partnerName}:
+                {formatGameStamp(p.at, state.work.now)} · {markOf(p.jobId)} → {partnerName}:
               </span>{' '}
               {p.found && p.found.length > 0 ? (
                 p.found.map((f, i) => (
@@ -277,7 +277,7 @@ function PartnerPeek() {
         <ul className="wf-peeks" aria-label="Peeks at your account">
           {intoMine.map((p) => (
             <li key={p.id ?? p.at}>
-              <span className="wf-muted">{formatGameTime(p.at)} ·</span>{' '}
+              <span className="wf-muted">{formatGameStamp(p.at, state.work.now)} ·</span>{' '}
               {playerName(players, selfId, p.by)} peeked at what {markOf(p.jobId)} paid into your
               account.
             </li>
@@ -487,7 +487,7 @@ function Ledger({
           const forMark = t.kind === 'deposit' && job ? getPerson(job.markId)?.name : undefined
           return (
             <tr key={t.id}>
-              <td className="wf-when">{formatGameTime(t.at)}</td>
+              <td className="wf-when">{formatGameStamp(t.at, state.work.now)}</td>
               <td>
                 <div>{describe(t, label, s < 0)}</div>
                 {(memoShown(t) && t.memo) || forMark ? (
@@ -534,7 +534,7 @@ function newNonce(): string {
 }
 
 function Transfer({ bank, paymentTxId }: { bank: BankView; paymentTxId?: string }) {
-  const { dispatch } = useGameRoom()
+  const { dispatch, state } = useGameRoom()
   const digits = useMyDigits()
   const waiting = waitingPayments(bank)
   const leftOf = (id: string) => waiting.find((w) => w.tx.id === id)?.left
@@ -634,7 +634,7 @@ function Transfer({ bank, paymentTxId }: { bank: BankView; paymentTxId?: string 
             <option value="">Nothing in particular</option>
             {waiting.map(({ tx: t, left }) => (
               <option key={t.id} value={t.id}>
-                {markName(t)} · {formatAmount(t.amount)} at {formatGameTime(t.at)}
+                {markName(t)} · {formatAmount(t.amount)} at {formatGameStamp(t.at, state.work.now)}
                 {left < t.amount ? ` (${formatAmount(left)} left)` : ''}
               </option>
             ))}

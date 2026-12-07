@@ -190,7 +190,7 @@ describe('SalesFarce pages', () => {
     expect(
       screen.getByText(new RegExp(`of \\$${DAILY_QUOTA.toLocaleString('en-US')}`))
     ).toBeTruthy()
-    expect(screen.getByTestId('sf-closes-in').textContent).toMatch(/^7h \d\dm$/)
+    expect(screen.getByTestId('sf-closes-in').textContent).toMatch(/^7h \d\dm$/) // office time: 20 real minutes is 9 to 5
     expect(screen.getByTestId('sf-collected').textContent).toBe('$300')
     expect(screen.getByTestId('sf-balance').textContent).toBe('$180')
   })

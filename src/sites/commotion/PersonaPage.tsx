@@ -1,5 +1,5 @@
 import { Photo } from '../../components/Photo'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import type { PersonaEntry } from '../../game/jobs'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
@@ -152,13 +152,13 @@ function PersonaRow({ entry }: { entry: PersonaEntry }) {
       <div className="cm-byline">
         {entry.source === 'start' ? (
           <>
-            in her cover story since {formatGameTime(entry.at)}
+            in her cover story since {formatGameStamp(entry.at, state.work.now)}
             <SourceLinks factId={entry.factId} />
           </>
         ) : (
           <>
             said by {entry.addedBy ? playerName(players, selfId, entry.addedBy) : 'someone'} ·{' '}
-            {formatGameTime(entry.at)}
+            {formatGameStamp(entry.at, state.work.now)}
             {job && (
               <>
                 {' · to '}

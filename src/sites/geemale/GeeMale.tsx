@@ -1,4 +1,4 @@
-import { formatGameTime } from '../../game/clock'
+import { formatDayTime } from '../../game/clock'
 import { getJobDef } from '../../game/jobs'
 import { archivedEmails, inboxEmails, unreadCount } from '../../game/mail'
 import { useGameRoom } from '../../game/room'
@@ -49,7 +49,7 @@ export function GeeMale({ site }: { site: SiteInfo }) {
           Search mail (it’s all incriminating)
         </div>
         <span className="gm-clock" title="Office time">
-          {formatGameTime(state.work.now)}
+          {formatDayTime(state.work.now)}
         </span>
       </header>
       <div className="gm-body">

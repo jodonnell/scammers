@@ -4,7 +4,7 @@
 // ticks (dispatchSystem in the host's main tab), never a player action.
 
 import { useEffect, useState } from 'react'
-import { formatGameTime } from '../game/clock'
+import { OFFICE_SPEED, dayEndMs, formatDayTime, formatGameTime } from '../game/clock'
 import { switchablePersonas } from '../game/instabrag'
 import { formatAmount, getJobDef, MAX_TICK_MS, type JobDebug } from '../game/jobs'
 import { useGameRoom } from '../game/room'
@@ -94,19 +94,24 @@ export default function DebugPanel() {
       (state.work.jobs[b]?.startedAt ?? 0) - (state.work.jobs[a]?.startedAt ?? 0)
   )
   const active = jobs.filter(([, d]) => d.status === 'active').length
+  // One office minute before close: real ticks all the way, so every mechanic runs on the way.
+  const toLastMinute = dayEndMs(state.day.number) - 60_000 / OFFICE_SPEED - state.work.now
 
   return (
     <aside className="debug-panel" aria-label="Debug panel">
       <button className="debug-head" onClick={toggle} aria-expanded={!collapsed}>
         <span>DEBUG</span>
-        <span className="debug-time">{formatGameTime(state.work.now, true)}</span>
+        <span className="debug-time" title="Office clock (game time in real seconds)">
+          {formatDayTime(state.work.now)} ({Math.floor(state.work.now / 1000)}s)
+        </span>
       </button>
       {!collapsed && (
         <div className="debug-body">
           {debugOff && <p className="debug-muted">Waiting for the host (dev builds only)…</p>}
           {!debugOff && (
             <p className="debug-muted">
-              {active} active · {jobs.length} jobs
+              Day {state.day.number}/{state.day.total} · {state.day.status} · {active} active ·{' '}
+              {jobs.length} jobs
             </p>
           )}
           {jobs.map(([jobId, d]) => (
@@ -146,9 +151,9 @@ export default function DebugPanel() {
                   )
                   .join(' · ')}
               </p>
-              {state.bank.closesAt !== null && (
+              {state.day.status === 'working' && (
                 <button onClick={() => dispatch({ type: 'debugCloseBooks' })}>
-                  Close the books now
+                  End the day now
                 </button>
               )}
             </div>
@@ -184,6 +189,11 @@ export default function DebugPanel() {
                   {s.label}
                 </button>
               ))}
+              {state.day.status === 'working' && toLastMinute > 0 && (
+                <button onClick={() => skip(toLastMinute)} title="Fast-forward to 4:59 PM">
+                  4:59 PM
+                </button>
+              )}
             </div>
           )}
           {role === 'host' && hint && <p className="debug-muted">{hint}</p>}

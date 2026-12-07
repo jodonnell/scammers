@@ -8,7 +8,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react'
 import { MAX_EVIDENCE, type EvidenceRef } from '../../game/accusations'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import { formatAmount } from '../../game/jobs'
 import { personalize } from '../../game/mail'
 import type { PeekEntry } from '../../game/peeks'
@@ -152,7 +152,7 @@ export function describeEvidence(
         return {
           ref,
           kind: 'Email',
-          text: `“${clip(e.subject, 70)}” from ${e.from.name}, ${formatGameTime(e.at)}`,
+          text: `“${clip(e.subject, 70)}” from ${e.from.name}, ${formatGameStamp(e.at, view.work.now)}`,
           ...(e.jobId ? { jobId: e.jobId } : {}),
         }
       }
@@ -161,7 +161,7 @@ export function describeEvidence(
       return {
         ref,
         kind: 'Deleted email',
-        text: `An email from ${formatGameTime(gap.at)}, deleted by ${name(gap.deletedBy)} at ${formatGameTime(gap.deletedAt)}`,
+        text: `An email from ${formatGameStamp(gap.at, view.work.now)}, deleted by ${name(gap.deletedBy)} at ${formatGameStamp(gap.deletedAt, view.work.now)}`,
       }
     }
     case 'message': {
@@ -175,7 +175,7 @@ export function describeEvidence(
         return {
           ref,
           kind: 'Message',
-          text: `${who}, ${formatGameTime(m.at)}: “${clip(m.text)}”`,
+          text: `${who}, ${formatGameStamp(m.at, view.work.now)}: “${clip(m.text)}”`,
           jobId: job.id,
         }
       }
@@ -198,7 +198,7 @@ export function describeEvidence(
       return {
         ref,
         kind: 'Deposit',
-        text: `${name(t.by)} moved ${formatAmount(t.amount)} to Operation at ${formatGameTime(t.at)}${forWho}${t.memo ? ` (“${clip(t.memo, 40)}”)` : ''}`,
+        text: `${name(t.by)} moved ${formatAmount(t.amount)} to Operation at ${formatGameStamp(t.at, view.work.now)}${forWho}${t.memo ? ` (“${clip(t.memo, 40)}”)` : ''}`,
         ...(t.jobId ? { jobId: t.jobId } : {}),
       }
     }
@@ -237,7 +237,7 @@ function peekJob(view: GameView, p: PeekEntry): { jobId?: string } {
 }
 
 function peekText(view: GameView, p: PeekEntry, name: Name): string {
-  const when = formatGameTime(p.at)
+  const when = formatGameStamp(p.at, view.work.now)
   switch (p.tool) {
     case 'bank': {
       const job = view.work.jobs[p.jobId]

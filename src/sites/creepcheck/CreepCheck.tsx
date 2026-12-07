@@ -1,6 +1,8 @@
+import { OfficeClosed } from '../../components/OfficeClosed'
+import { useOfficeOpen } from '../../components/useOfficeOpen'
 import { useEffect, useState, type FormEvent } from 'react'
 import { FactText } from '../../components/FactText'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import type { CreepCheckView, PaidRecordView, TipMessageView } from '../../game/creepcheck'
 import { lockedRowKeys } from '../../game/creepcheck/records'
 import { PEEKS_PER_DAY, type PeekEntry } from '../../game/peeks'
@@ -523,7 +525,7 @@ function PeekLog() {
           {entries.map((e, i) => (
             <li key={i}>
               <PeekLine entry={e} who={playerName(players, selfId, e.by)} />
-              <span className="cc-inbox-time">{formatGameTime(e.at)}</span>
+              <span className="cc-inbox-time">{formatGameStamp(e.at, state.work.now)}</span>
             </li>
           ))}
         </ul>
@@ -599,6 +601,7 @@ function Account({
 }
 
 function MessageList({ messages }: { messages: TipMessageView[] }) {
+  const { state } = useGameRoom()
   if (!messages.length) return <p className="cc-muted">No messages yet.</p>
   return (
     <ul className="cc-inbox" aria-label="Messages">
@@ -607,7 +610,7 @@ function MessageList({ messages }: { messages: TipMessageView[] }) {
           <a href={href(creepCheckMessageRoute(m.id))}>
             <span className="cc-inbox-from">{m.from}</span>
             <span className="cc-inbox-subject">{m.subject}</span>
-            <span className="cc-inbox-time">{formatGameTime(m.at)}</span>
+            <span className="cc-inbox-time">{formatGameStamp(m.at, state.work.now)}</span>
           </a>
         </li>
       ))}
@@ -616,7 +619,7 @@ function MessageList({ messages }: { messages: TipMessageView[] }) {
 }
 
 function MessageView({ message }: { message: TipMessageView }) {
-  const { dispatch } = useGameRoom()
+  const { dispatch, state } = useGameRoom()
   const { id, read } = message
   useEffect(() => {
     if (!read) dispatch({ type: 'creepcheckRead', id })
@@ -628,8 +631,8 @@ function MessageView({ message }: { message: TipMessageView }) {
       </a>
       <h3>{message.subject}</h3>
       <p className="cc-message-meta">
-        From <strong>{message.from}</strong> · {formatGameTime(message.at)} · Private to your
-        account
+        From <strong>{message.from}</strong> · {formatGameStamp(message.at, state.work.now)} ·
+        Private to your account
       </p>
       {message.body.map((para, i) => (
         <p key={i}>{para}</p>
@@ -642,6 +645,7 @@ function MessageView({ message }: { message: TipMessageView }) {
 /** A buyer's offer for a mark's file (chunk 4.3): accept it, privately, for cash. */
 function OfferActions({ message }: { message: TipMessageView }) {
   const { dispatch } = useGameRoom()
+  const officeOpen = useOfficeOpen()
   const [sent, setSent] = useState(false)
   if (message.offer === 'accepted') {
     return (
@@ -653,6 +657,7 @@ function OfferActions({ message }: { message: TipMessageView }) {
   if (message.offer === 'closed') {
     return <p className="cc-offer cc-muted">This offer has expired. The file is worthless now.</p>
   }
+  if (!officeOpen) return <OfficeClosed />
   return (
     <div className="cc-offer">
       <button

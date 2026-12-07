@@ -131,7 +131,7 @@ Work through these in order. Each chunk is small enough for one focused session 
 
 ### Phase 5: Depth
 
-- [ ] **5.1 Workday loop.** A day timer, an end-of-day summary (quota, splits, accusations), the next day starting with peeks reset.
+- [x] **5.1 Workday loop.** A day timer, an end-of-day summary (quota, splits, accusations), the next day starting with peeks reset.
 - [ ] **5.2 Fakebook.** Status-feed parody with Derek's and Karen's profiles. Friends-only content follows the same access rules as InstaBrag.
 - [ ] **5.3 Password sharing.** Either player can log into the partner's tool, at the suspicious-login risk. Logging in exposes the account's private messages and tip-offs.
 - [ ] **5.4 Upgrades.** A shop (in Wells Fargone or SalesFarce) for buying upgrades from the pot, e.g. a second CreepCheck seat or extra peeks.
@@ -230,6 +230,10 @@ Defaults chosen while building, so they're easy to revisit:
 - (4.4) Upheld if the ledger has an uncaught cheat by the accused on that job, of the charged kind (or "General cheating", which recovers half), not committed while immune, linked to at least one attached item. Skim charges are judged against everything the accused kept at that close. Dismissals never reveal whether some other cheat exists.
 - (4.4) Refused at no cost: skimming before the books close, a side request the mark hasn't answered yet, immune accused, cooldown, evidence already won with, too few funds for the $500 bond. A wrong accusation costs a flat $500 paid to the accused and gives them 5 game minutes of immunity (cheats committed in it, skims judged at close, can never be charged).
 - (4.4) Upheld recovery moves what the cheater's wallet holds now and garnishes the rest from their next settlement share; rulings never reveal balances. Both players see every case, its evidence and the ruling; HR emails the shared inbox. A complaint about a fraud alert still pending is ruled normally (refusing would reveal it exists) but doesn't forgive it. Tuning in `src/game/accusations/tuning.ts`.
+- (5.1) A workday is 9:00 AM–5:00 PM on an office clock over `DAY_LENGTH_MS` = 20 real minutes (`src/game/day/tuning.ts`). `work.now` stays real elapsed time for every mechanic (reply delays, patience, claims, leads, meters, immunity, cooldowns, tips); only displayed times and durations use the office clock (24×), with weekday prefixes for other days. Day 1 is Monday; days are back to back in game time.
+- (5.1) Ticks never pass 5:00 PM. At the close: waiting email leads go cold, claims are released, the books settle, skims are judged, and a shared recap is written (each player also gets their own private take). Between days game time stands still; the next day starts when both are ready or 60s after the first one is.
+- (5.1) Between days only deposits, reading, filing facts, peeks and HR complaints are allowed; they count toward the next day's recap. The morning resets peeks, sends the Broker's bill (with debt) and ramps leads up quickly. Derek and other DM jobs carry over.
+- (5.1) A game is 3 days (`GAME_DAYS`). Game over freezes everything and reveals both wallets and the cheat ledger to both players, only then.
 
 ## Before Phase 2
 

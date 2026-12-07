@@ -13,6 +13,7 @@ import {
   type EvidenceRef,
 } from '../../src/game/accusations'
 import type { CheatRecord } from '../../src/game/cheats'
+import { DAY_LENGTH_MS } from '../../src/game/day'
 import { type Fills, type Tone } from '../../src/game/jobs'
 import { personalize } from '../../src/game/mail'
 import {
@@ -91,10 +92,25 @@ const withTx = (s: GameState, t: Transaction, credit = 0): GameState => ({
       : s.bank.wallets,
   },
 })
+/** The clock moved to two minutes before close, with every waiting mark's wait moved too. */
+function lateInDay(s: GameState): GameState {
+  const now = DAY_LENGTH_MS - 2 * 60_000
+  const jobs = Object.fromEntries(
+    Object.entries(s.work.jobs).map(([id, j]) => [
+      id,
+      j.waitingSince === null ? j : { ...j, waitingSince: now },
+    ])
+  )
+  return { ...s, work: { ...s.work, now, jobs } }
+}
+
 function closeBooks(s: GameState): GameState {
   s = act(s, { type: 'setDebug', on: true }, A)
   s = act(s, { type: 'debugCloseBooks' }, A)
-  return act(s, { type: 'setDebug', on: false }, A)
+  s = act(s, { type: 'setDebug', on: false }, A)
+  // Both players ready: the next workday starts (5.1), so the clock runs again.
+  s = act(s, { type: 'dayReady' }, A)
+  return act(s, { type: 'dayReady' }, B)
 }
 const cheats = (s: GameState, kind?: CheatRecord['kind']) =>
   s.cheats.records.filter((r) => !kind || r.kind === kind)
@@ -391,8 +407,11 @@ describe('a wrong accusation', () => {
   })
 
   it('a skim is committed when the books close on it, not when the money landed', () => {
-    const setup = () => {
+    const setup = (late = false) => {
       let s = fund(playToAsk(), A, 2_000)
+      // Two minutes before 5:00 PM (Derek's wait moved along with the clock), so the books close
+      // inside the five minutes of immunity.
+      if (late) s = lateInDay(s)
       s = accuse(s, A, 'any', [msg(job(s).thread.messages[0]!.id)]) // wrong: B immune
       s = paid(s, B) // lands during immunity
       return deposit(s, B, 8_000, paymentTx(s, B).id) // keeps $3,000
@@ -404,7 +423,7 @@ describe('a wrong accusation', () => {
     late = accuse(late, A, 'skim', [alert(late)])
     expect(latestCase(late)).toMatchObject({ verdict: 'upheld', amount: 3_000 })
     // Books close while B is still immune: it never can.
-    let early = closeBooks(setup())
+    let early = closeBooks(setup(true))
     early = wait(early, IMMUNITY_MS)
     early = accuse(early, A, 'skim', [alert(early)])
     expect(latestCase(early).verdict).toBe('dismissed')
@@ -665,5 +684,83 @@ describe('skim judging on honest play (4.3 double-check)', () => {
     const first = paymentTx(s, B)
     s = deposit(s, B, 11_000) // unnamed: covers Derek's payment
     noSkims(deposit(s, B, 11_000, first.id))
+  })
+})
+
+describe('skims across days (5.1)', () => {
+  let k = 0
+  /** A $5,000 Derek payment straight into B's account (no emails), as if it just landed. */
+  const pay = (s: GameState, amount = 5_000): GameState =>
+    withTx(
+      s,
+      {
+        id: `w-day-${++k}`,
+        kind: 'payment',
+        at: s.work.now,
+        amount,
+        from: { kind: 'mark', personId: 'derek', via: 'Wire' },
+        to: { kind: 'wallet', playerId: B },
+        memo: 'Incoming wire from DEREK POLLARD',
+        jobId: 'derek',
+        paymentId: `derek-p-day-${k}`,
+      },
+      amount
+    )
+  const skims = (s: GameState) => cheats(s, 'skim')
+
+  it('today’s deposit pays today’s money first, so one kept payment is one skim', () => {
+    let s = pay(started()) // Monday: $5,000 kept
+    s = closeBooks(s)
+    expect(skims(s)).toEqual([expect.objectContaining({ amount: 5_000, day: 1 })])
+    s = pay(s) // Tuesday: $5,000 more, all of it moved
+    s = deposit(s, B, 5_000)
+    s = closeBooks(s)
+    expect(skims(s)).toHaveLength(1)
+    expect(skims(s)[0]).toMatchObject({ amount: 5_000, day: 1 })
+  })
+
+  it('a deposit naming yesterday’s payment still pays today’s first', () => {
+    let s = pay(started())
+    s = closeBooks(s)
+    const monday = s.bank.transactions.find((t) => t.kind === 'payment')!
+    s = pay(s)
+    s = deposit(s, B, 5_000, monday.id)
+    s = closeBooks(s)
+    expect(skims(s).map((r) => r.day)).toEqual([1])
+  })
+
+  it('once today’s money is covered, more repays yesterday’s skim (and shrinks what HR recovers)', () => {
+    let s = fund(pay(started()), A, 1_000)
+    s = deposit(s, B, 1_000) // Monday: $4,000 kept
+    s = closeBooks(s)
+    s = pay(s)
+    s = deposit(s, B, 7_000) // Tuesday: $5,000 for today, $2,000 back toward Monday
+    s = accuse(s, A, 'skim', [
+      { kind: 'tx', id: s.bank.transactions.find((t) => t.kind === 'deposit')!.id },
+    ])
+    expect(latestCase(s)).toMatchObject({ verdict: 'upheld', amount: 2_000 })
+  })
+
+  it('a skim complaint about money no close has judged yet is refused at no cost', () => {
+    let s = fund(pay(started()), A, 1_000)
+    s = deposit(s, B, 1_000) // Monday: $4,000 kept
+    s = closeBooks(s)
+    s = pay(s)
+    s = deposit(s, B, 3_000) // Tuesday's money, not judged until 5:00 PM
+    const today = s.bank.transactions.filter((t) => t.kind === 'deposit').at(-1)!
+    expectRefused(accuse(s, A, 'skim', [{ kind: 'tx', id: today.id }]), s, A, 'booksOpen')
+    // Monday's deposit is about judged money: ruled as usual.
+    const monday = s.bank.transactions.find((t) => t.kind === 'deposit')!
+    expect(latestCase(accuse(s, A, 'skim', [{ kind: 'tx', id: monday.id }])).verdict).toBe('upheld')
+    // After Tuesday's close, Tuesday's deposit is fair game too.
+    s = closeBooks(s)
+    expect(latestCase(accuse(s, A, 'skim', [{ kind: 'tx', id: today.id }])).verdict).toBe('upheld')
+  })
+
+  it('a ruling email names the day of an immunity that runs past 5:00 PM', () => {
+    let s = fund(lateInDay(playToAsk()), A, 2_000)
+    s = accuse(s, A, 'any', [msg(job(s).thread.messages[0]!.id)]) // wrong
+    const text = JSON.stringify(hrEmails(s, A)[0]!.body)
+    expect(text).toMatch(/until Tue \d+:\d\d AM/)
   })
 })

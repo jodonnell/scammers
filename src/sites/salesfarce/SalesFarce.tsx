@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp, formatGameTime } from '../../game/clock'
 import { formatAmount } from '../../game/jobs'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
@@ -449,12 +449,12 @@ function OppRow({ o }: { o: Opportunity }) {
       <td>
         {o.last ? (
           <>
-            {formatGameTime(o.last.at)}
+            {formatGameStamp(o.last.at, state.work.now)}
             <span className="sf-muted"> · {lastBy}</span>
           </>
         ) : (
           <>
-            {formatGameTime(job.startedAt)}
+            {formatGameStamp(job.startedAt, state.work.now)}
             <span className="sf-muted">
               {' '}
               · {o.channel === 'email' ? `${markFirst}’s first email` : 'the Broker’s tip'}

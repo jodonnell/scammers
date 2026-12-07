@@ -9,6 +9,7 @@
 //   payments are never in this player's view; "your take" uses only this player's own.
 
 import { caseRecord } from '../../game/accusations'
+import { formatOfficeDuration } from '../../game/clock'
 import type { BankView, Settlement } from '../../game/bank'
 import { getJobDef, paymentLandsAt, type JobView } from '../../game/jobs'
 import type { GameView } from '../../game/state'
@@ -269,7 +270,7 @@ export interface QuotaProgress {
   debt: number
   /** 0–100. */
   pct: number
-  /** Until the books close, or null once they have (until 5.1 adds more days). */
+  /** Until the books close, or null while they're closed (between days, after the last). */
   closesInMs: number | null
   closesAt: number | null
   last: Settlement | null
@@ -322,15 +323,12 @@ export function myTake(view: Pick<GameView, 'work' | 'bank'>, selfId: string | n
 
 // ---- Formatting ----
 
-/** "2h 05m", "4m 10s", "12s". */
+/**
+ * A span of game time as the office clock tells it ("2h 05m", "24m", "<1m"): one real second is
+ * 24 office seconds, so the dashboard's numbers match the times of day it shows.
+ */
 export function formatDuration(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (h) return `${h}h ${pad(m)}m`
-  if (m) return `${m}m ${pad(s % 60)}s`
-  return `${s}s`
+  return formatOfficeDuration(ms)
 }
 
 /** Motivational banners, one per few game minutes. */

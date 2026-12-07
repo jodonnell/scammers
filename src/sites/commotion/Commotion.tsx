@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { formatGameTime } from '../../game/clock'
+import { formatDayTime } from '../../game/clock'
 import { useGameRoom } from '../../game/room'
 import { ROLE_INFO } from '../../game/state'
 import { useRoute } from '../../router'
@@ -156,7 +156,7 @@ export function Commotion({ site }: { site: SiteInfo }) {
           <span className="cm-topbar-right">
             <span className="cm-shared">Shared with your partner</span>
             <span className="cm-clock" title="Office time">
-              {formatGameTime(state.work.now)}
+              {formatDayTime(state.work.now)}
             </span>
           </span>
         </header>

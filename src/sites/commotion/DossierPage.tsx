@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { EvidenceButton } from '../../components/EvidenceButton'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import {
   MAX_ENTRIES_PER_MARK,
   MAX_TYPED_LENGTH,
@@ -209,7 +209,7 @@ function useWho() {
 }
 
 function EntryRow({ entry }: { entry: DossierEntry }) {
-  const { dispatch } = useGameRoom()
+  const { dispatch, state } = useGameRoom()
   const who = useWho()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(entry.value)
@@ -299,15 +299,17 @@ function EntryRow({ entry }: { entry: DossierEntry }) {
           <div className="cm-byline">
             {how === 'edited' ? (
               <>
-                edited by {who(entry.editedBy!)} · {formatGameTime(entry.editedAt ?? 0)}
+                edited by {who(entry.editedBy!)} ·{' '}
+                {formatGameStamp(entry.editedAt ?? 0, state.work.now)}
                 <span className="cm-byline-old">
                   {' '}
-                  (first filed by {who(entry.filedBy)} · {formatGameTime(entry.filedAt)})
+                  (first filed by {who(entry.filedBy)} ·{' '}
+                  {formatGameStamp(entry.filedAt, state.work.now)})
                 </span>
               </>
             ) : (
               <>
-                {how} by {who(entry.filedBy)} · {formatGameTime(entry.filedAt)}
+                {how} by {who(entry.filedBy)} · {formatGameStamp(entry.filedAt, state.work.now)}
               </>
             )}
             {how === 'clicked' && <SourceLinks factId={entry.factId} />}
@@ -321,11 +323,13 @@ function EntryRow({ entry }: { entry: DossierEntry }) {
 
 function Tombstone({ entry }: { entry: DossierEntry }) {
   const who = useWho()
+  const { state } = useGameRoom()
   return (
     <li className="cm-tombstone">
       <s className="cm-value">{entry.value}</s>{' '}
       <span className="cm-byline">
-        deleted by {who(entry.deletedBy!)} at {formatGameTime(entry.deletedAt ?? 0)} ·{' '}
+        deleted by {who(entry.deletedBy!)} at{' '}
+        {formatGameStamp(entry.deletedAt ?? 0, state.work.now)} ·{' '}
         {entry.editedBy ? 'edited' : entry.source} by {who(entry.editedBy ?? entry.filedBy)}
       </span>{' '}
       <EvidenceButton evidence={{ kind: 'entry', id: entry.id }} />

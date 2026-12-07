@@ -1,3 +1,5 @@
+import { OfficeClosed } from '../../components/OfficeClosed'
+import { useOfficeOpen } from '../../components/useOfficeOpen'
 import { useEffect, useRef } from 'react'
 import { Composer, Dots } from '../../components/composer/Composer'
 import { EvidenceButton } from '../../components/EvidenceButton'
@@ -5,7 +7,7 @@ import { firstName, statusText, threadStatus } from '../../components/composer/t
 import { useReplySession } from '../../components/composer/useReplySession'
 import { FactText } from '../../components/FactText'
 import { Photo } from '../../components/Photo'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import { getJobDef, replyOptions, type JobView } from '../../game/jobs'
 import { emailBody, threadEmailFor } from '../../game/mail'
 import { playerName } from '../../game/players'
@@ -86,7 +88,7 @@ export function ThreadView({ jobId }: { jobId: string }) {
       {email?.openedBy && (
         <p className="gm-thread-opened">
           Opened by {playerName(players, selfId, email.openedBy)}
-          {email.openedAt !== null && ` at ${formatGameTime(email.openedAt)}`}
+          {email.openedAt !== null && ` at ${formatGameStamp(email.openedAt, state.work.now)}`}
         </p>
       )}
       <ol className="gm-thread-list" aria-label="Conversation">
@@ -150,6 +152,7 @@ function MessageHead({
   at: number
   to: string
 }) {
+  const { state } = useGameRoom()
   return (
     <div className="gm-message-head">
       <Photo label={name} alt="" size={36} round className="gm-avatar" />
@@ -157,7 +160,7 @@ function MessageHead({
         <strong>{name}</strong> <span>&lt;{address}&gt;</span>
         <div className="gm-message-to">{to}</div>
       </div>
-      <div className="gm-message-meta">{formatGameTime(at, true)}</div>
+      <div className="gm-message-meta">{formatGameStamp(at, state.work.now, true)}</div>
     </div>
   )
 }
@@ -177,6 +180,7 @@ function ThreadFooter({ job }: { job: JobView }) {
   const session = useReplySession(job, false)
   const { drafting, partner, partnerName, discardedBy } = session
   const status = threadStatus(job, selfId)
+  const officeOpen = useOfficeOpen()
 
   // Keep the composer in view when it opens.
   const foot = useRef<HTMLDivElement>(null)
@@ -195,6 +199,8 @@ function ThreadFooter({ job }: { job: JobView }) {
         {OUTCOME_TEXT[outcome](getPerson(job.markId)?.name ?? markName)}
       </p>
     ) : null
+  } else if (!officeOpen) {
+    body = <OfficeClosed />
   } else if (drafting) {
     body = (
       <Composer

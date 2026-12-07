@@ -2,7 +2,7 @@
 // job, the verdict and the money. Never what HR found beyond the charge itself: a dismissal reads
 // the same whether there was nothing, something else, or the evidence just didn't connect.
 
-import { formatGameTime } from '../clock'
+import { formatGameStamp } from '../clock'
 import { formatAmount } from '../jobs'
 import type { EmailAddress, NewEmail } from '../mail'
 import { CHARGE_INFO, type Charge } from './index'
@@ -36,7 +36,7 @@ export function hrEmail(r: Ruling): NewEmail {
   ]
   const people = { accuser: r.accuser, accused: r.accused }
   const items = r.evidence === 1 ? 'one piece of evidence' : `${r.evidence} pieces of evidence`
-  const filed = `{Accuser} filed a complaint at ${formatGameTime(r.at)} against {accused}: ${CHARGE_INFO[r.charge].phrase}, on the ${r.job} account. Attached: ${items}.\n\n`
+  const filed = `{Accuser} filed a complaint at ${formatGameStamp(r.at, r.at)} against {accused}: ${CHARGE_INFO[r.charge].phrase}, on the ${r.job} account. Attached: ${items}.\n\n`
   if (r.upheld) {
     const money =
       r.amount > 0
@@ -58,7 +58,7 @@ export function hrEmail(r: Ruling): NewEmail {
     }
   }
   const immunity = r.immuneUntil
-    ? ` {Accused} can’t be the subject of another complaint until ${formatGameTime(r.immuneUntil)}, and nothing done before then can be held against {accused} later.`
+    ? ` {Accused} can’t be the subject of another complaint until ${formatGameStamp(r.immuneUntil, r.at)}, and nothing done before then can be held against {accused} later.`
     : ''
   return {
     kind: 'hr',

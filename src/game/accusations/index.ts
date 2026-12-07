@@ -321,15 +321,75 @@ function validRefs(raw: unknown): EvidenceRef[] | null {
   return out
 }
 
+// ---- Which books a skimming complaint is about ----
+
+/** The mark payments (bank transaction ids) a piece of evidence is about, as the ledger links it. */
+function paymentsCited(host: HrHost, ref: EvidenceRef): string[] {
+  const { bank, cheats, work } = host
+  const operation = (t: { kind: string; personal?: true }) => t.kind === 'payment' && !t.personal
+  switch (ref.kind) {
+    case 'email':
+      return Object.entries(cheats.paymentEmails).flatMap(([txId, ids]) =>
+        ids.includes(ref.id) ? [txId] : []
+      )
+    case 'message': {
+      const out: string[] = []
+      for (const job of Object.values(work.jobs)) {
+        for (const [tag, ids] of Object.entries(job.traces ?? {})) {
+          if (!tag.startsWith('pay:') || !ids.includes(ref.id)) continue
+          const tx = bank.transactions.find((t) => t.paymentId === tag.slice('pay:'.length))
+          if (tx && operation(tx)) out.push(tx.id)
+        }
+      }
+      return out
+    }
+    case 'tx':
+      return [...coverage(bank, cheats.closeMarks ?? []).values()]
+        .filter((c) => c.deposits.includes(ref.id))
+        .map((c) => c.tx.id)
+    case 'peek': {
+      const p = host.peeks.log.find((x) => x.id === ref.id)
+      if (p?.tool !== 'bank') return []
+      return bank.transactions
+        .filter(
+          (t) =>
+            operation(t) &&
+            t.to.kind === 'wallet' &&
+            t.to.playerId === p.target &&
+            t.jobId === p.jobId &&
+            t.at <= p.at
+        )
+        .map((t) => t.id)
+    }
+    default:
+      return []
+  }
+}
+
+/**
+ * Whether a skimming complaint is about money whose books have closed. Before the first close,
+ * never. After it, a complaint whose every piece of evidence is about money no close has judged
+ * yet (today's payments) is still early: refused at no cost, like before the first close.
+ */
+export function skimBooksClosed(host: HrHost, evidence: readonly EvidenceRef[]): boolean {
+  if (host.bank.settlements.length === 0) return false
+  const judged = new Set(host.cheats.judged)
+  const today = evidence.every((ref) => {
+    const cited = paymentsCited(host, ref)
+    return cited.length > 0 && cited.every((id) => !judged.has(id))
+  })
+  return !today
+}
+
 // ---- Ruling ----
 
 /**
  * What a cheat earned that's still to recover: its ledger amount, except a skim, which shrinks
  * by anything moved to Operation since the books closed on it.
  */
-function earned(r: CheatRecord, bank: BankState): number {
+function earned(r: CheatRecord, bank: BankState, closeMarks: readonly number[]): number {
   if (r.kind !== 'skim') return r.amount
-  const c = coverage(bank).get(r.id.slice('skim:'.length))
+  const c = coverage(bank, closeMarks).get(r.id.slice('skim:'.length))
   return c ? Math.max(0, Math.min(r.amount, c.tx.amount - c.covered)) : r.amount
 }
 
@@ -399,7 +459,7 @@ export function fileAccusation<H extends HrHost>(host: H, action: AccuseAction, 
     {
       cases: host.hr.cases,
       now,
-      booksClosed: host.bank.settlements.length > 0,
+      booksClosed: charge !== 'skim' || skimBooksClosed(host, evidence),
       wallet: host.bank.wallets[by] ?? 0,
       pending: askPending(job.defId, job.thread.messages, against),
     },
@@ -420,7 +480,7 @@ export function fileAccusation<H extends HrHost>(host: H, action: AccuseAction, 
   let amount: number
   let immune: number | undefined
   if (hits.length) {
-    const total = hits.reduce((sum, r) => sum + earned(r, bank), 0)
+    const total = hits.reduce((sum, r) => sum + earned(r, bank, host.cheats.closeMarks ?? []), 0)
     amount = charge === 'any' ? Math.floor(total * GENERAL_SHARE) : total
     // What their account holds now; the rest comes out of their next profit shares.
     const paidNow = Math.min(amount, bank.wallets[against] ?? 0)

@@ -1,3 +1,4 @@
+import { dayName, formatGameTime } from '../game/clock'
 import { useGameRoom } from '../game/room'
 import { ROLE_INFO } from '../game/state'
 import { routeHref } from '../router'
@@ -13,7 +14,15 @@ export function Home() {
   return (
     <>
       <section className="panel">
-        <p className="eyebrow">Your desk</p>
+        <p className="eyebrow">
+          Your desk · {dayName(room.state.day.number)}, day {room.state.day.number} of{' '}
+          {room.state.day.total} ·{' '}
+          {room.state.day.status === 'working'
+            ? formatGameTime(room.state.work.now)
+            : room.state.day.status === 'over'
+              ? 'the trial run is over'
+              : 'closed for the night'}
+        </p>
         {myRole && (
           <p className="muted">
             You're <strong>{ROLE_INFO[myRole].title}</strong>. {ROLE_INFO[myRole].youPerk}

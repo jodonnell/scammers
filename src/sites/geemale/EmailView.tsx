@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { EvidenceButton } from '../../components/EvidenceButton'
 import { FactText } from '../../components/FactText'
 import { Photo } from '../../components/Photo'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import { personalize } from '../../game/mail'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
@@ -75,17 +75,18 @@ export function EmailView({ emailId }: { emailId: string }) {
           <div className="gm-message-to">to the shared inbox</div>
         </div>
         <div className="gm-message-meta">
-          <div>{formatGameTime(email.at, true)}</div>
+          <div>{formatGameStamp(email.at, state.work.now, true)}</div>
           {email.openedBy && (
             <div className="gm-opened">
               Opened by {playerName(players, selfId, email.openedBy)}
-              {email.openedAt !== null && ` at ${formatGameTime(email.openedAt)}`}
+              {email.openedAt !== null && ` at ${formatGameStamp(email.openedAt, state.work.now)}`}
             </div>
           )}
           {email.archived && email.archivedBy && (
             <div className="gm-opened">
               Archived by {playerName(players, selfId, email.archivedBy)}
-              {email.archivedAt !== undefined && ` at ${formatGameTime(email.archivedAt)}`}
+              {email.archivedAt !== undefined &&
+                ` at ${formatGameStamp(email.archivedAt, state.work.now)}`}
             </div>
           )}
         </div>

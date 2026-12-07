@@ -85,9 +85,20 @@ export interface CheatState {
   paymentEmails: Record<string, string[]>
   /** Mark payments (transaction ids) already judged for skimming at a close of business. */
   judged: string[]
+  /**
+   * How many bank transactions there were at each close of business, oldest first (5.1): a
+   * payment before a mark was judged at that close, so deposits after it pay today's money first.
+   * Optional so older saved shapes still load.
+   */
+  closeMarks?: number[]
 }
 
-export const emptyCheats: CheatState = { records: [], paymentEmails: {}, judged: [] }
+export const emptyCheats: CheatState = {
+  records: [],
+  paymentEmails: {},
+  judged: [],
+  closeMarks: [],
+}
 
 export function noEvidence(): CheatEvidence {
   return {
@@ -252,6 +263,8 @@ export interface Coverage {
   by: string
   covered: number
   deposits: string[]
+  /** Its place in the bank's transaction list. */
+  index: number
 }
 
 /**
@@ -261,47 +274,68 @@ export interface Coverage {
  * covers a payment whose remainder it matches exactly, if there is one, or else the biggest
  * remainders first (so moving Derek's $11,000 while sitting on a $500 quick scam leaves the $500
  * uncovered, not $500 of Derek's).
+ *
+ * Across days (5.1): a payment a close of business already judged (one before a `closeMarks`
+ * entry) only gets money from a later deposit once every payment still to be judged is covered,
+ * so moving today's money can't be booked against yesterday's skim and leave today's uncovered.
+ * A deposit naming a judged payment counts as unnamed while unjudged money is still open.
  */
-export function coverage(bank: BankState): Map<string, Coverage> {
+export function coverage(
+  bank: BankState,
+  closeMarks: readonly number[] = []
+): Map<string, Coverage> {
   const out = new Map<string, Coverage>()
   const cover = (c: Coverage, amount: number, depositId: string) => {
     c.covered += amount
     if (!c.deposits.includes(depositId)) c.deposits.push(depositId)
   }
-  for (const t of bank.transactions) {
+  bank.transactions.forEach((t, j) => {
     if (t.kind === 'payment' && !t.personal && t.to.kind === 'wallet') {
-      out.set(t.id, { tx: t, by: t.to.playerId, covered: 0, deposits: [] })
-      continue
+      out.set(t.id, { tx: t, by: t.to.playerId, covered: 0, deposits: [], index: j })
+      return
     }
-    if (t.kind !== 'deposit' || !t.by) continue
+    if (t.kind !== 'deposit' || !t.by) return
     let left = t.amount
-    const open = () => [...out.values()].filter((c) => c.by === t.by && c.covered < c.tx.amount)
+    // Judged before this deposit: a close of business fell between the payment and it.
+    const judged = (c: Coverage) => closeMarks.some((m) => c.index < m && m <= j)
+    const all = () => [...out.values()].filter((c) => c.by === t.by && c.covered < c.tx.amount)
+    const unjudged = all().filter((c) => !judged(c))
+    // Today's money first; yesterday's skims only once today's is all covered.
+    let open = () => {
+      const list = all()
+      const fresh = list.filter((c) => !judged(c))
+      return fresh.length ? fresh : list
+    }
     if (t.ref) {
       const c = out.get(t.ref)
-      if (c && c.by === t.by) {
+      if (c && c.by === t.by && (!judged(c) || unjudged.length === 0)) {
         const take = Math.min(left, c.tx.amount - c.covered)
         if (take > 0) cover(c, take, t.id)
         left -= take
       }
       // Whatever the named payment had no room for (an unnamed deposit already covered it, and
       // the bank only counts named deposits as "moved") goes to the rest, like an unnamed one.
-      if (left <= 0) continue
+      if (left <= 0) return
     }
-    const exact = open().find((c) => c.tx.amount - c.covered === left)
-    if (exact) {
-      cover(exact, left, t.id)
-      continue
+    // Twice: today's money, then (with anything left) yesterday's.
+    for (let pass = 0; pass < 2 && left > 0; pass++) {
+      const exact = open().find((c) => c.tx.amount - c.covered === left)
+      if (exact) {
+        cover(exact, left, t.id)
+        return
+      }
+      const byBiggest = open().sort(
+        (a, b) => b.tx.amount - b.covered - (a.tx.amount - a.covered) || a.tx.at - b.tx.at
+      )
+      for (const c of byBiggest) {
+        if (left <= 0) break
+        const take = Math.min(left, c.tx.amount - c.covered)
+        cover(c, take, t.id)
+        left -= take
+      }
+      open = all
     }
-    const byBiggest = open().sort(
-      (a, b) => b.tx.amount - b.covered - (a.tx.amount - a.covered) || a.tx.at - b.tx.at
-    )
-    for (const c of byBiggest) {
-      if (left <= 0) break
-      const take = Math.min(left, c.tx.amount - c.covered)
-      cover(c, take, t.id)
-      left -= take
-    }
-  }
+  })
   return out
 }
 
@@ -322,7 +356,8 @@ export function judgeSkims(
   day: number
 ): CheatState {
   const judged = new Set(cheats.judged)
-  const today = [...coverage(bank).values()].filter((c) => !judged.has(c.tx.id))
+  const marks = cheats.closeMarks ?? []
+  const today = [...coverage(bank, marks).values()].filter((c) => !judged.has(c.tx.id))
   let next = cheats
   for (const c of today) {
     judged.add(c.tx.id)
@@ -350,5 +385,5 @@ export function judgeSkims(
       },
     })
   }
-  return { ...next, judged: [...judged] }
+  return { ...next, judged: [...judged], closeMarks: [...marks, bank.transactions.length] }
 }

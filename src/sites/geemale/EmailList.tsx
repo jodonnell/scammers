@@ -1,7 +1,7 @@
 import { EvidenceButton } from '../../components/EvidenceButton'
 import { firstName, statusText, threadStatus } from '../../components/composer/threadStatus'
 import { Photo } from '../../components/Photo'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import {
   emailSnippet,
   personalize,
@@ -52,10 +52,10 @@ export function EmailList({
             <li key={d.id} className="gm-row gm-gap" data-testid="gm-gap">
               <span className="gm-gap-text">
                 🗑 Deleted by {playerName(players, selfId, d.deletedBy)} at{' '}
-                {formatGameTime(d.deletedAt)}
+                {formatGameStamp(d.deletedAt, state.work.now)}
               </span>
               <EvidenceButton evidence={{ kind: 'email', id: d.id }} />
-              <span className="gm-row-time">{formatGameTime(d.at)}</span>
+              <span className="gm-row-time">{formatGameStamp(d.at, state.work.now)}</span>
             </li>
           )
         }
@@ -96,7 +96,7 @@ export function EmailList({
                   Archived by {playerName(players, selfId, email.archivedBy)}
                 </span>
               )}
-              <span className="gm-row-time">{formatGameTime(email.at)}</span>
+              <span className="gm-row-time">{formatGameStamp(email.at, state.work.now)}</span>
             </a>
             <span className="gm-row-actions">
               <button

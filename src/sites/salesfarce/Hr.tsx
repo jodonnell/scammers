@@ -18,7 +18,7 @@ import {
   type Charge,
   type Refusal,
 } from '../../game/accusations'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp, formatOfficeSpan } from '../../game/clock'
 import { formatAmount, getJobDef } from '../../game/jobs'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
@@ -49,7 +49,8 @@ function useNames() {
   }
 }
 
-const minutes = (ms: number) => `${Math.round(ms / 60_000)} minute${ms === 60_000 ? '' : 's'}`
+/** A span of game time as the office clock tells it ("2 hours"). */
+const officeSpan = formatOfficeSpan
 
 export function HrPage() {
   const { state, selfId } = useGameRoom()
@@ -97,13 +98,13 @@ function HrRules() {
         </li>
         <li>
           <strong>Dismissed</strong> otherwise: you pay them {formatAmount(PENALTY)} and they’re
-          immune for {minutes(IMMUNITY_MS)}. Nothing they do while immune can ever be charged. You
-          need {formatAmount(PENALTY)} in your own account to file at all.
+          immune for {officeSpan(IMMUNITY_MS)}. Nothing they do while immune can ever be charged.
+          You need {formatAmount(PENALTY)} in your own account to file at all.
         </li>
         <li>
-          Skimming only exists once the books close at 5:00 PM (before that, it’s money nobody has
-          moved yet), and it’s judged per close, not per job: evidence about any of their payments
-          that day upholds it, and the settlement is everything they kept at that close.
+          Skimming only exists once the books close at 5:00 PM each day (before that, it’s money
+          nobody has moved yet), and it’s judged per close, not per job: evidence about any of their
+          payments that day upholds it, and the settlement is everything they kept at that close.
         </li>
         <li>
           HR only rules on what’s happened. While the mark is still answering their ask, wait.
@@ -123,7 +124,7 @@ function Standing({ partner }: { partner: string | null }) {
     const until = immuneUntil(state.hr.cases, id)
     if (now < until) {
       lines.push(
-        `${Name(id)} ${id === selfId ? 'are' : 'is'} immune until ${formatGameTime(until)}.`
+        `${Name(id)} ${id === selfId ? 'are' : 'is'} immune until ${formatGameStamp(until, state.work.now)}.`
       )
     }
   }
@@ -136,7 +137,7 @@ function Standing({ partner }: { partner: string | null }) {
   }
   if (now < state.hr.cooldownUntil) {
     lines.push(
-      `You can file your next complaint at ${formatGameTime(state.hr.cooldownUntil, true)}.`
+      `You can file your next complaint at ${formatGameStamp(state.hr.cooldownUntil, state.work.now)}.`
     )
   }
   if (!lines.length) return null
@@ -154,11 +155,11 @@ function refusalText(code: Refusal, state: GameView, partnerName: string, partne
     case 'full':
       return 'HR’s filing cabinet is full. They’ve stopped taking complaints.'
     case 'cooldown':
-      return `HR is still recovering from your last complaint. Try again at ${formatGameTime(state.hr.cooldownUntil, true)}.`
+      return `HR is still recovering from your last complaint. Try again at ${formatGameStamp(state.hr.cooldownUntil, state.work.now)}.`
     case 'immune':
-      return `${partnerName} is immune until ${formatGameTime(immuneUntil(state.hr.cases, partner))}. HR has a policy.`
+      return `${partnerName} is immune until ${formatGameStamp(immuneUntil(state.hr.cases, partner), state.work.now)}. HR has a policy.`
     case 'booksOpen':
-      return 'The books aren’t closed yet: they can still move the money to Operation. Skimming complaints open at 5:00 PM.'
+      return 'Those books aren’t closed yet: that money is from today, and they can still move it to Operation. Skimming complaints about it open at 5:00 PM.'
     case 'ruled':
       return 'HR already ruled on that evidence. Bring something new.'
     case 'bond':
@@ -392,7 +393,7 @@ function ComplaintForm({ selfId, partner }: { selfId: string; partner: string })
         </button>
         <span className={problem ? 'sf-hr-problem' : 'sf-muted'}>
           {problem ??
-            `If HR disagrees, you pay ${partnerName} ${formatAmount(PENALTY)} and they’re immune for ${minutes(IMMUNITY_MS)}.`}
+            `If HR disagrees, you pay ${partnerName} ${formatAmount(PENALTY)} and they’re immune for ${officeSpan(IMMUNITY_MS)}.`}
         </span>
         {hostRefusal && (
           <span className="sf-hr-problem" role="alert">
@@ -404,7 +405,7 @@ function ComplaintForm({ selfId, partner }: { selfId: string; partner: string })
         )}
       </div>
       <p className="sf-muted sf-hr-fine">
-        One complaint every {minutes(COOLDOWN_MS)}; {minutes(DISMISSED_COOLDOWN_MS)} after a
+        One complaint every {officeSpan(COOLDOWN_MS)}; {officeSpan(DISMISSED_COOLDOWN_MS)} after a
         dismissed one. {partnerName === 'your partner' ? 'Your partner' : Name(partner)} will see
         the complaint, the evidence and the ruling.
       </p>
@@ -456,7 +457,7 @@ function CaseHistory({ cases }: { cases: AccusationView[] }) {
                 </strong>
                 <span className="sf-muted">
                   {' '}
-                  · {mark} · {c.id.toUpperCase()} · {formatGameTime(c.at)}
+                  · {mark} · {c.id.toUpperCase()} · {formatGameStamp(c.at, state.work.now)}
                 </span>
               </div>
               <p>
@@ -464,7 +465,7 @@ function CaseHistory({ cases }: { cases: AccusationView[] }) {
                   ? c.amount > 0
                     ? `Settlement: ${formatAmount(c.amount)} from ${name(c.against)} to ${name(c.by)}. Whatever the account couldn’t cover comes out of later profit shares.`
                     : 'Upheld, but there was nothing to recover.'
-                  : `Not supported by the evidence. ${Name(c.by)} paid ${name(c.against)} ${formatAmount(c.amount)}${c.immuneUntil ? `, and ${name(c.against)} got immunity until ${formatGameTime(c.immuneUntil)}` : ''}.`}
+                  : `Not supported by the evidence. ${Name(c.by)} paid ${name(c.against)} ${formatAmount(c.amount)}${c.immuneUntil ? `, and ${name(c.against)} got immunity until ${formatGameStamp(c.immuneUntil, state.work.now)}` : ''}.`}
               </p>
               <ul className="sf-hr-items sf-hr-cited">
                 {c.evidence.map((ref) => (

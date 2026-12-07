@@ -14,7 +14,6 @@
 import { getPerson, type PersonId } from '../../world'
 import { getJobDef, paymentLandsAt, type WorkState } from '../jobs'
 import {
-  CLOSE_OF_BUSINESS_MS,
   DAILY_QUOTA,
   MAX_MEMO_LENGTH,
   MAX_NONCE_LENGTH,
@@ -370,14 +369,6 @@ export function nextDay(bank: BankState): number {
 }
 
 /**
- * True when day 1's books are due: its close of business has passed and it isn't settled yet.
- * The workday loop (5.1) will decide when later days close and call settleDay itself.
- */
-export function booksDue(bank: BankState, now: number): boolean {
-  return bank.settlements.length === 0 && now >= CLOSE_OF_BUSINESS_MS
-}
-
-/**
  * Closes a day's books: the pot pays the Broker the quota plus any carried debt (as much as it
  * holds; the rest carries over as debt), then what's left splits evenly between `players` in
  * whole dollars. An odd dollar stays in the pot for tomorrow.
@@ -454,7 +445,7 @@ export interface BankView {
   debt: number
   /** Today's quota. */
   quota: number
-  /** When today's books close (game time), or null once settled (until 5.1 adds days). */
+  /** When today's books close (game time), or null between days and after the last one. */
   closesAt: number | null
   /** This player's own balance, or null without a role. Never the partner's. */
   wallet: number | null
@@ -508,7 +499,13 @@ export function canSeeTx(tx: Transaction, playerId: string): boolean {
   )
 }
 
-export function viewBank(bank: BankState, playerId: string, hasRole: boolean): BankView {
+/** `closesAt`: when today's books close, or null while they're closed (src/game/day). */
+export function viewBank(
+  bank: BankState,
+  playerId: string,
+  hasRole: boolean,
+  closesAt: number | null
+): BankView {
   const visible: Transaction[] = []
   const waiting: { tx: Transaction; left: number }[] = []
   for (const tx of bank.transactions) {
@@ -531,7 +528,7 @@ export function viewBank(bank: BankState, playerId: string, hasRole: boolean): B
     pot: bank.pot,
     debt: bank.debt,
     quota: DAILY_QUOTA,
-    closesAt: bank.settlements.length ? null : CLOSE_OF_BUSINESS_MS,
+    closesAt,
     wallet: hasRole ? (bank.wallets[playerId] ?? 0) : null,
     transactions,
     olderTransactions: visible.length - transactions.length,

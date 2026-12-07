@@ -1,5 +1,7 @@
+import { OfficeClosed } from '../../components/OfficeClosed'
+import { useOfficeOpen } from '../../components/useOfficeOpen'
 import { useEffect, useRef } from 'react'
-import { formatGameTime } from '../../game/clock'
+import { formatGameStamp } from '../../game/clock'
 import { replyOptions, type JobView } from '../../game/jobs'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
@@ -120,6 +122,7 @@ function Thread({ job }: { job: JobView }) {
   }, [job.messages.length, job.markTyping, drafting])
 
   const showOutcome = !!job.outcome && !job.markTyping
+  const officeOpen = useOfficeOpen()
 
   let footer
   if (job.status !== 'active') {
@@ -128,6 +131,8 @@ function Thread({ job }: { job: JobView }) {
         <Dots /> {markName} is typing…
       </p>
     )
+  } else if (!officeOpen) {
+    footer = <OfficeClosed />
   } else if (drafting) {
     footer = (
       <Composer
@@ -212,7 +217,8 @@ function Thread({ job }: { job: JobView }) {
                 {m.from === 'persona' && m.sentBy
                   ? `sent by ${playerName(players, selfId, m.sentBy)} · `
                   : ''}
-                {formatGameTime(m.at)} <EvidenceButton evidence={{ kind: 'message', id: m.id }} />
+                {formatGameStamp(m.at, state.work.now)}{' '}
+                <EvidenceButton evidence={{ kind: 'message', id: m.id }} />
               </span>
             </div>
           </li>

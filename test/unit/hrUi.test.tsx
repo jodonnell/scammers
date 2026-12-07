@@ -67,7 +67,7 @@ describe('Use as evidence', () => {
     const form = screen.getByRole('region', { name: 'File a complaint' })
     fireEvent.click(within(form).getByRole('radio', { name: /Skimming/ }))
     expect(within(form).getByRole('button', { name: /File complaint/ })).toBeDisabled()
-    expect(form).toHaveTextContent('The books aren’t closed yet')
+    expect(form).toHaveTextContent('Those books aren’t closed yet')
   })
 
   it('the evidence locker lists what the player can cite for the job', () => {

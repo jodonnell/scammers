@@ -554,7 +554,7 @@ describe('Commotion persona sheet', () => {
     renderWithRoom(<Commotion site={site} />, withSaid(), A)
     const trail = field('trail')
     expect(trail).toHaveTextContent('Larch Ridge loop')
-    expect(trail).toHaveTextContent('said by Chief · 9:01 AM · to Derek Pollard')
+    expect(trail).toHaveTextContent('said by Chief · 9:26 AM · to Derek Pollard')
     expect(trail).toHaveTextContent('“I basically live on the Larch Ridge loop.”')
   })
 })
