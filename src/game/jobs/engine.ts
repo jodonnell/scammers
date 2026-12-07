@@ -150,6 +150,19 @@ type Resolved =
 
 const MAX_VALUE_LENGTH = 80
 
+/**
+ * A dossier value as it reads mid-sentence. Clicked facts are filed with their display text
+ * ("Mechanical keyboards"); when the fact itself is a common noun ("mechanical keyboards"), the
+ * message uses lower case so Mila doesn't say "I saw Mechanical keyboards on your page".
+ * Typed and edited entries go in exactly as typed.
+ */
+export function inlineEntryValue(entry: DossierEntry): string {
+  const fact = entry.source === 'clicked' && entry.factId ? getFact(entry.factId) : undefined
+  if (!fact || entry.value !== fact.display || typeof fact.value !== 'string') return entry.value
+  const lower = /^\p{Ll}/u.test(fact.value) && /^\p{Lu}\p{Ll}/u.test(entry.value)
+  return lower ? entry.value[0]!.toLowerCase() + entry.value.slice(1) : entry.value
+}
+
 /** Checks every blank is filled with something allowed. Null if not. */
 export function resolveFills(
   template: ReplyTemplate,
@@ -165,7 +178,7 @@ export function resolveFills(
       case 'mark': {
         const entry = dossier.find((e) => e.id === raw)
         if (!entry || entry.deletedBy || !blank.fields.includes(entry.field)) return null
-        out.push({ blank, entry, text: entry.value })
+        out.push({ blank, entry, text: inlineEntryValue(entry) })
         break
       }
       case 'persona': {
@@ -447,11 +460,25 @@ export function remainingLimit(def: JobDef, job: JobState): number {
   return Math.max(0, def.money.limit - job.payments.reduce((sum, p) => sum + p.amount, 0))
 }
 
-export function payoutFor(def: JobDef, job: JobState, amount: number, trust: number) {
+/** What he sends for an ask, from his trust and his mood after reading it. Null: nothing. */
+export function payoutFor(
+  def: JobDef,
+  job: JobState,
+  amount: number,
+  trust: number,
+  mood: Mood = 'neutral'
+) {
   const tier = def.money.payoutTiers.find((t) => trust >= t.minTrust)
   if (!tier) return null
-  const payout = Math.round((amount * tier.multiplier) / 50) * 50
-  return { payout: Math.min(payout, remainingLimit(def, job)), reaction: tier.reaction }
+  const payout = Math.min(
+    Math.round((amount * tier.multiplier) / 50) * 50,
+    remainingLimit(def, job)
+  )
+  // Suspicious, he'll still help a little. Not a lot.
+  if (mood === 'wary' && payout > def.money.comfortable) {
+    return { payout: def.money.comfortable, reaction: def.money.waryReaction }
+  }
+  return { payout, reaction: tier.reaction }
 }
 
 export const NOT_YET_FLAG: Flag = { key: 'notYet', priority: PRIORITY.notYet }

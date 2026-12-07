@@ -8,7 +8,8 @@ import { commotionMarkRoute, href, instaBragDmRoute, linkProps, profileRoute } f
 import type { SiteInfo } from '../registry'
 import { useTabChrome } from '../useTabChrome'
 import { SourceLinks } from './SourceLinks'
-import { PERSONA_ICON, groupPersona, unsaidPersonaFields, visiblyBurned } from './workspace'
+import { PERSONA_ICON, groupPersona, unsaidPersonaFields } from './workspace'
+import { visiblyBurned } from '../../game/jobs'
 
 /**
  * A persona's sheet: her cover story plus everything she has said in replies, each with who

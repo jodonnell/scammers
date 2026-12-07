@@ -17,8 +17,8 @@ import {
   sourceLinks,
   unsaidPersonaFields,
   visibleOutcome,
-  visiblyBurned,
 } from '../../src/sites/commotion/workspace'
+import { visiblyBurned } from '../../src/game/jobs'
 import {
   commotionHomeRoute,
   commotionMarkRoute,

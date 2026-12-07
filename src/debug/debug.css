@@ -1,0 +1,152 @@
+/* Dev-only debug overlay: same look on every page, kept clear of the toasts (bottom left). */
+
+.debug-panel {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2000;
+  width: 270px;
+  max-height: calc(100vh - 1.5rem);
+  overflow: auto;
+  background: rgb(17 24 39 / 94%);
+  color: #e5e7eb;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
+  font:
+    12px/1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+
+.debug-panel button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.debug-head {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  background: none;
+  border: 0;
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.debug-time {
+  color: #e5e7eb;
+  font-weight: 400;
+}
+
+.debug-body {
+  padding: 0 0.6rem 0.6rem;
+}
+
+.debug-muted {
+  margin: 0.3rem 0;
+  color: #9ca3af;
+}
+
+.debug-job {
+  border-top: 1px solid #374151;
+  padding-top: 0.4rem;
+  margin-top: 0.2rem;
+}
+
+.debug-job h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.3rem;
+  font-size: 12px;
+  color: #f9fafb;
+}
+
+.debug-mood {
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  font-weight: 400;
+}
+
+.debug-mood-warm {
+  background: #166534;
+}
+
+.debug-mood-neutral {
+  background: #374151;
+}
+
+.debug-mood-wary {
+  background: #991b1b;
+}
+
+.debug-meter {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 2rem;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.debug-bar {
+  height: 6px;
+  background: #374151;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.debug-fill {
+  display: block;
+  height: 100%;
+}
+
+.debug-fill-trust {
+  background: #22c55e;
+}
+
+.debug-fill-suspicion {
+  background: #ef4444;
+}
+
+.debug-num {
+  text-align: right;
+}
+
+.debug-job dl {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 0 0.4rem;
+  margin: 0.35rem 0 0;
+}
+
+.debug-job dt {
+  color: #9ca3af;
+}
+
+.debug-job dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.debug-skip {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-top: 1px solid #374151;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+}
+
+.debug-skip span {
+  flex: 1;
+  color: #9ca3af;
+}
+
+.debug-skip button {
+  padding: 0.1rem 0.4rem;
+  background: #1f2937;
+  color: #fbbf24;
+  border: 1px solid #4b5563;
+  border-radius: 4px;
+}

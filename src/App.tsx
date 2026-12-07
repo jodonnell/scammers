@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { lazy, Suspense, useCallback } from 'react'
 import { Toaster } from './components/Toaster'
 import { useHostClock } from './game/clock'
 import { GameRoomContext, useGameRoom, type GameRoom } from './game/room'
@@ -18,6 +18,16 @@ import { Snoogle } from './sites/snoogle/Snoogle'
 import { Threddit } from './sites/threddit/Threddit'
 import { useTabChrome } from './sites/useTabChrome'
 import { WorkedUp } from './sites/workedup/WorkedUp'
+import { debugRequested } from './debug/flag'
+
+/**
+ * Dev builds only, and only with `?debug` in the URL. In production `import.meta.env.DEV` is
+ * false, so this is null and the panel's module isn't even bundled.
+ */
+const DebugPanel =
+  import.meta.env.DEV && debugRequested(window.location.search)
+    ? lazy(() => import('./debug/DebugPanel'))
+    : null
 
 function App() {
   const room: GameRoom = useRoom({
@@ -44,6 +54,11 @@ function App() {
         </>
       ) : (
         <Shell blockedSite={site} />
+      )}
+      {DebugPanel && (
+        <Suspense fallback={null}>
+          <DebugPanel />
+        </Suspense>
       )}
     </GameRoomContext.Provider>
   )

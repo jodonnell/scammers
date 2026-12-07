@@ -1,0 +1,167 @@
+// Dev builds only: a floating overlay with every job's hidden meters, loaded by App when the URL
+// has `?debug`. Turning it on adds this player to the host's debugPlayers (setDebug), so the
+// meters only ever reach the player who asked. Fast-forward goes through the host's own system
+// ticks (dispatchSystem in the host's main tab), never a player action.
+
+import { useEffect, useState } from 'react'
+import { formatGameTime } from '../game/clock'
+import { formatAmount, getJobDef, MAX_TICK_MS, type JobDebug } from '../game/jobs'
+import { useGameRoom } from '../game/room'
+import { getPerson } from '../world'
+import { skipTicks } from './flag'
+import './debug.css'
+
+const COLLAPSED_KEY = 'scammers-debug-collapsed'
+const SKIPS = [
+  { label: '+10s', ms: 10_000 },
+  { label: '+1m', ms: 60_000 },
+  { label: '+5m', ms: 5 * 60_000 },
+]
+
+type SkipMessage = { type: 'skip'; ms: number } | { type: 'ack' }
+
+/** How long a host site tab waits for the main tab to confirm a fast-forward. */
+export const SKIP_ACK_MS = 1000
+const NO_ACK_HINT = 'Fast-forward needs ?debug on the host’s main tab too.'
+
+/** Host tabs that aren't the main tab ask it to fast-forward over this channel. */
+function openSkipChannel(): BroadcastChannel | null {
+  if (typeof BroadcastChannel === 'undefined') return null
+  const seat = new URLSearchParams(window.location.search).get('seat') ?? ''
+  return new BroadcastChannel(`scammers-debug${seat ? `-${seat}` : ''}`)
+}
+
+export default function DebugPanel() {
+  const room = useGameRoom()
+  const { status, state, role, isMainTab, dispatch, dispatchSystem } = room
+  const playing = status === 'connected' && state.phase === 'playing'
+  const debugOff = state.debug === null
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1')
+  const [hint, setHint] = useState<string | null>(null)
+
+  // Ask the host for this player's hidden meters (again after a reconnect).
+  useEffect(() => {
+    if (playing && debugOff) dispatch({ type: 'setDebug', on: true })
+  }, [playing, debugOff, dispatch])
+
+  // The host's main tab owns the clock: it runs fast-forwards, including ones from its other tabs.
+  const isClockTab = playing && role === 'host' && isMainTab
+  useEffect(() => {
+    if (!isClockTab) return
+    const channel = openSkipChannel()
+    if (!channel) return
+    channel.onmessage = (ev: MessageEvent<SkipMessage>) => {
+      if (ev.data?.type !== 'skip') return
+      for (const ms of skipTicks(ev.data.ms, MAX_TICK_MS)) dispatchSystem({ type: 'tick', ms })
+      channel.postMessage({ type: 'ack' } satisfies SkipMessage)
+    }
+    return () => channel.close()
+  }, [isClockTab, dispatchSystem])
+
+  const skip = (ms: number) => {
+    if (isClockTab) {
+      for (const t of skipTicks(ms, MAX_TICK_MS)) dispatchSystem({ type: 'tick', ms: t })
+      return
+    }
+    // Another host tab: ask the main tab, and say so if it never answers (no ?debug there).
+    const channel = openSkipChannel()
+    if (!channel) return setHint(NO_ACK_HINT)
+    const timer = setTimeout(() => {
+      channel.close()
+      setHint(NO_ACK_HINT)
+    }, SKIP_ACK_MS)
+    channel.onmessage = (ev: MessageEvent<SkipMessage>) => {
+      if (ev.data?.type !== 'ack') return
+      clearTimeout(timer)
+      channel.close()
+      setHint(null)
+    }
+    channel.postMessage({ type: 'skip', ms } satisfies SkipMessage)
+  }
+
+  const toggle = () => {
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? '0' : '1')
+    setCollapsed(!collapsed)
+  }
+
+  if (!playing) return null
+  const jobs = Object.entries(state.debug ?? {})
+
+  return (
+    <aside className="debug-panel" aria-label="Debug panel">
+      <button className="debug-head" onClick={toggle} aria-expanded={!collapsed}>
+        <span>DEBUG</span>
+        <span className="debug-time">{formatGameTime(state.work.now, true)}</span>
+      </button>
+      {!collapsed && (
+        <div className="debug-body">
+          {debugOff && <p className="debug-muted">Waiting for the host (dev builds only)…</p>}
+          {jobs.map(([jobId, d]) => (
+            <JobMeters key={jobId} jobId={jobId} defId={state.work.jobs[jobId]?.defId} d={d} />
+          ))}
+          {role === 'host' && (
+            <div className="debug-skip" title="Sent as host system ticks from the main tab">
+              <span>Fast-forward</span>
+              {SKIPS.map((s) => (
+                <button key={s.ms} onClick={() => skip(s.ms)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {role === 'host' && hint && <p className="debug-muted">{hint}</p>}
+        </div>
+      )}
+    </aside>
+  )
+}
+
+function JobMeters({ jobId, defId, d }: { jobId: string; defId?: string; d: JobDebug }) {
+  const def = defId ? getJobDef(defId) : undefined
+  const mark = def ? (getPerson(def.markId)?.name ?? def.markId) : jobId
+  const outcome = d.outcome ? `${d.outcome.kind} at ${formatGameTime(d.outcome.at, true)}` : '—'
+  return (
+    <section className="debug-job">
+      <h4>
+        {mark} <span className={`debug-mood debug-mood-${d.mood}`}>{d.mood}</span>
+      </h4>
+      <Meter label="Trust" value={d.trust} kind="trust" />
+      <Meter label="Suspicion" value={d.suspicion} kind="suspicion" />
+      <dl>
+        <dt>Stage</dt>
+        <dd>
+          {d.stage} ({d.stageReplies} replies)
+        </dd>
+        <dt>Prompt</dt>
+        <dd>{d.promptId}</dd>
+        <dt>Turn</dt>
+        <dd>{d.turn}</dd>
+        <dt>Patience</dt>
+        <dd>
+          {d.patienceLeftMs === null ? '—' : `${Math.ceil(d.patienceLeftMs / 1000)}s`}
+          {d.nudges > 0 && ` (nudged ×${d.nudges})`}
+        </dd>
+        <dt>Limit left</dt>
+        <dd>{formatAmount(d.remainingLimit)}</dd>
+        <dt>Time-waster</dt>
+        <dd>{d.timeWaster ? 'yes' : 'no'}</dd>
+        <dt>Outcome</dt>
+        <dd>
+          {d.status} · {outcome}
+        </dd>
+      </dl>
+    </section>
+  )
+}
+
+function Meter({ label, value, kind }: { label: string; value: number; kind: string }) {
+  return (
+    <div className="debug-meter">
+      <span>{label}</span>
+      <span className="debug-bar">
+        <span className={`debug-fill debug-fill-${kind}`} style={{ width: `${value}%` }} />
+      </span>
+      <span className="debug-num">{value}</span>
+    </div>
+  )
+}

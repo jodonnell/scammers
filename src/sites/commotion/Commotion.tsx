@@ -12,7 +12,8 @@ import './commotion.css'
 import { DossierPage } from './DossierPage'
 import { Logo } from './Logo'
 import { PersonaPage } from './PersonaPage'
-import { MARK_ICON, PERSONA_ICON, markIds, personaIds, visiblyBurned } from './workspace'
+import { MARK_ICON, PERSONA_ICON, markIds, personaIds } from './workspace'
+import { visiblyBurned } from '../../game/jobs'
 
 // Routes (see src/sites/links.ts):
 //   #/commotion                       workspace home

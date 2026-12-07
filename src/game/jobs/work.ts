@@ -35,6 +35,7 @@ import {
   type JobState,
   type Message,
   type Mood,
+  type MoodLines,
   type JobOutcome,
   type Payment,
   type PendingMessage,
@@ -321,7 +322,7 @@ function sendReply(
   const lineSeed = job.thread.messages.length + 1
   const mood = moodOf(def, trust, suspicion)
   const say = (flag: Flag): string =>
-    fillVars(pickLine(def.reactions[flag.key] ?? def.reactions.ok!, mood, lineSeed), flag.vars)
+    fillVars(pickLine(reactionLines(def, job.stage, flag.key), mood, lineSeed), flag.vars)
   const delay = def.tuning.replyDelayMs
   const queue = (texts: string[]): PendingMessage[] =>
     texts.map((t, i) => ({ text: t, deliverAt: now + delay * (1 + i / 2) }))
@@ -337,13 +338,19 @@ function sendReply(
   let burned = work.burnedPersonas
 
   if (suspicion >= 100) {
-    // Blocked and reported: the job fails and the persona is lost.
+    // Blocked and reported: the job fails and the persona is lost. He says what tipped him
+    // over first (the crypto, the wrong name...), so players can tell what went wrong.
+    const why = topFlag(score.flags)
+    const reason = why && why.priority > NOT_YET_FLAG.priority ? [say(why)] : []
     next = {
       ...next,
       status: 'failed',
       turn: 'done',
       outcome: { kind: 'blocked', at: now },
-      thread: { ...next.thread, pending: queue([say({ key: 'blocked', priority: 999 })]) },
+      thread: {
+        ...next.thread,
+        pending: queue([...reason, say({ key: 'blocked', priority: 999 })]),
+      },
     }
     if (!burned.includes(def.personaId)) burned = [...burned, def.personaId]
   } else if (template.completes && score.amount !== undefined) {
@@ -370,7 +377,8 @@ function sendReply(
     } else if (next.timeWaster) {
       next = continueStage(def, next, [promise], say, queue)
     } else {
-      const paid = trust >= def.money.payTrust ? payoutFor(def, job, score.amount, trust) : null
+      const paid =
+        trust >= def.money.payTrust ? payoutFor(def, job, score.amount, trust, mood) : null
       if (paid && paid.payout > 0) {
         const payment: Payment = {
           id: `pay${++seq}`,
@@ -410,6 +418,14 @@ function sendReply(
       : work.personaSheets,
     burnedPersonas: burned,
   }
+}
+
+/**
+ * His reaction lines for a flag. A stage can have its own version (`<stage>:<key>`), e.g. a
+ * "good" reaction to a video-call excuse shouldn't sound like a reaction to a joke.
+ */
+export function reactionLines(def: JobDef, stageId: string, key: string): MoodLines {
+  return def.reactions[`${stageId}:${key}`] ?? def.reactions[key] ?? def.reactions.ok!
 }
 
 /** He reacts, then moves to the next prompt (or the next stage, if he trusts her enough). */
@@ -567,9 +583,16 @@ export interface JobDebug {
   patienceLeftMs: number | null
   stage: string
   stageReplies: number
+  /** What he's waiting on a reply to. */
+  promptId: string
+  turn: JobState['turn']
+  /** Nudges sent while waiting for the current reply. */
+  nudges: number
   /** What's left of his hidden limit, and whether he's stringing her along. */
   remainingLimit: number
   timeWaster: boolean
+  status: JobState['status']
+  outcome: JobOutcome | null
 }
 
 export function viewJob(job: JobState, now: number, playerId: string): JobView {
@@ -605,6 +628,17 @@ export function viewWork(work: WorkState, playerId: string): WorkView {
   }
 }
 
+/**
+ * A burned persona, once the block that burned her has shown up in the thread. The host burns
+ * her the moment the fatal reply is scored, but players only find out when his last message lands.
+ */
+export function visiblyBurned(work: WorkView, personaId: PersonId): boolean {
+  if (!work.burnedPersonas.includes(personaId)) return false
+  return !Object.values(work.jobs).some(
+    (j) => j.personaId === personaId && j.outcome?.kind === 'blocked' && j.markTyping
+  )
+}
+
 export function debugWork(work: WorkState): Record<string, JobDebug> {
   const out: Record<string, JobDebug> = {}
   for (const [id, job] of Object.entries(work.jobs)) {
@@ -621,8 +655,13 @@ export function debugWork(work: WorkState): Record<string, JobDebug> {
           : null,
       stage: job.stage,
       stageReplies: job.stageReplies,
+      promptId: job.promptId,
+      turn: job.turn,
+      nudges: job.nudges,
       remainingLimit: remainingLimit(def, job),
       timeWaster: job.timeWaster,
+      status: job.status,
+      outcome: job.outcome,
     }
   }
   return out

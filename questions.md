@@ -28,6 +28,7 @@ Format: **question**, the default chosen, and where it matters.
 
 14. **Should players be able to type facts onto Mila's persona sheet by hand** (e.g. agree on her city before anyone tells Derek)? Default: no; the sheet only records what Mila has actually said. _(chunks 2.1, 2.5)_
 15. **Should the persona sheet show contradictions** ("Chief told Derek Denver at 9:12, but the sheet says Seattle")? Default: no, they aren't recorded, so players have to notice from the thread. _(chunk 2.5)_
+16. **Should a suspicious mark still pay in full?** The playthrough found a wary Derek (suspicion over 40) paying a $25k gift-card ask in full, since payout only depended on trust. Default: fixed so a wary mark now pays at most his comfortable amount (about $12k for Derek). Say if you'd rather suspicion only affect blocking. _(chunk 2.6)_
 
 ## Resolved
 

@@ -176,14 +176,6 @@ export function visibleOutcome(job: JobView): 'blocked' | 'ghosted' | null {
   return job.status === 'active' ? null : 'ghosted'
 }
 
-/** A burned persona, once the block that burned her has shown up in the thread. */
-export function visiblyBurned(work: WorkView, personaId: PersonId): boolean {
-  if (!work.burnedPersonas.includes(personaId)) return false
-  return !Object.values(work.jobs).some(
-    (j) => j.personaId === personaId && j.outcome?.kind === 'blocked' && j.markTyping
-  )
-}
-
 // ---- Validation (mirrors the reducer) ----
 
 /** What the reducer does to typed text before saving it. */

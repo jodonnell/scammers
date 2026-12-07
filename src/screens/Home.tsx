@@ -2,11 +2,13 @@ import { useGameRoom } from '../game/room'
 import { ROLE_INFO } from '../game/state'
 import { routeHref } from '../router'
 import { SITES, siteIconDataUrl } from '../sites/registry'
+import { HowToPlay } from './HowToPlay'
 import { RoomInfo } from './RoomInfo'
 
 /** In game: launcher that opens each fake website in its own tab. */
 export function Home() {
-  const { myRole } = useGameRoom().state
+  const room = useGameRoom()
+  const { myRole } = room.state
 
   return (
     <>
@@ -17,10 +19,7 @@ export function Home() {
             You're <strong>{ROLE_INFO[myRole].title}</strong>. {ROLE_INFO[myRole].youPerk}
           </p>
         )}
-        <p className="muted">
-          Open the sites in their own tabs and arrange them however you like. Keep this tab open: it
-          holds your connection to the game.
-        </p>
+        <p className="muted">Open the sites in their own tabs and arrange them however you like.</p>
         <div className="site-grid">
           {SITES.map((site) => (
             <a
@@ -39,6 +38,7 @@ export function Home() {
           ))}
         </div>
       </section>
+      <HowToPlay isHost={room.role === 'host'} isMainTab={room.isMainTab} />
       <RoomInfo />
     </>
   )

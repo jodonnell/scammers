@@ -150,6 +150,11 @@ export interface JobDef {
     payTrust: number
     /** Highest first. Payout = amount × multiplier (capped at his limit), rounded to $50. */
     payoutTiers: PayoutTier[]
+    /**
+     * A wary mark (mood after the ask) never sends more than `comfortable`, however much he
+     * trusts her. When that cuts the payout, he says this reaction instead of the tier's.
+     */
+    waryReaction: string
     /** Each earlier payment makes the next ask cost this much more. */
     repeatAsk: { suspicion: number; trust: number }
     /** Where the conversation goes after he pays (he can be asked again from there). */

@@ -81,7 +81,7 @@ const TEMPLATES: ReplyTemplate[] = [
     type: 'answer',
     prompts: ['rapport.sister'],
     blanks: [],
-    effects: { trust: 2 },
+    effects: { trust: 2, reaction: 'sisterCharm' },
     text: {
       sweet:
         'Smart sister! The internet really is full of creeps. I’m glad someone’s looking out for you.',
@@ -253,7 +253,7 @@ const TEMPLATES: ReplyTemplate[] = [
           {
             id: 'ticket',
             label: 'A plane ticket to visit you',
-            text: 'I want to fly out and see you, but flights are insane right now',
+            text: 'I want to fly out and see you and flights are insane right now',
             conflicts: [{ field: 'city', value: 'Portland' }],
           },
           {
@@ -302,7 +302,7 @@ const TEMPLATES: ReplyTemplate[] = [
     text: {
       sweet: 'Just a long week. Talking to you helps, honestly.',
       funny: 'Just a long week. If this week were a keyboard it would be the mushy kind.',
-      flirty: 'Better now that you’re here 😊',
+      flirty: 'Long week. Better now that you’re here 😊',
     },
   },
 ]
@@ -332,6 +332,7 @@ export const DEREK_JOB_DEF: JobDef = {
       { minTrust: 60, multiplier: 1, reaction: 'paid' },
       { minTrust: 40, multiplier: 0.5, reaction: 'paidHalf' },
     ],
+    waryReaction: 'paidHalf',
     repeatAsk: { suspicion: 10, trust: 8 },
     afterPaymentStage: 'after',
   },
@@ -485,10 +486,10 @@ export const DEREK_JOB_DEF: JobDef = {
           onTopic: ['ask', 'answer'],
           lines: lines(
             [
-              'You’ve been quiet today. Everything okay? You can tell me stuff, you know. I’m a very good listener. I have the cat to prove it.',
+              'Real talk for a sec. You’ve seemed a little stressed lately. Everything okay? You can tell me stuff, you know. I’m a very good listener. I have the cat to prove it.',
             ],
-            ['You seem quiet today. Everything okay?'],
-            ['You’ve gone quiet. What’s going on?']
+            ['You’ve seemed a bit stressed lately. Everything okay?'],
+            ['Something’s been off with you lately. What’s going on?']
           ),
         },
       ],
@@ -548,11 +549,41 @@ export const DEREK_JOB_DEF: JobDef = {
   ),
   reactions: {
     good: lines(
-      ['Ha! Okay, I like you.', 'This is the most fun I’ve had since my last keyboard arrived.'],
+      ['Ha! Okay, I like you.', 'Okay, you’re officially more fun than my keyboard group chat.'],
       ['Ha, fair.', 'Okay, cool.'],
       ['Okay.', 'Hm. Okay.']
     ),
     ok: lines(['Haha', 'Lol okay'], ['Sure.', 'Okay.'], ['Right.', 'Sure.']),
+    // A stranger says hi with nothing in particular. He's lonely, not desperate.
+    'opener:ok': lines(
+      ['Ha, hi! Do I know you? Not complaining.'],
+      ['Uh, hi. Do I know you?'],
+      ['…Hi? Do I know you?']
+    ),
+    // An excuse he buys. Not a joke he's laughing at.
+    'video:good': lines(
+      [
+        'Ha, okay. Rain check. I’m holding you to it, I already ironed the shirt with buttons.',
+        'Fine, fine. Rain check. Segfault is devastated but he’ll live.',
+      ],
+      ['Okay, rain check then.', 'Fair enough. Some other time.'],
+      ['Sure. Some other time.', 'Okay. Rain check.']
+    ),
+    'video:ok': lines(
+      ['Okay, rain check.', 'Ha, okay. Some other time.'],
+      ['Okay. Some other time.'],
+      ['Right. Some other time.']
+    ),
+    // She says she's fine (for now). He's worried, not entertained.
+    'ask:good': lines(
+      [
+        'Okay. Well, if something’s up, I’m here. Just saying.',
+        'Okay. I’m around if that changes.',
+      ],
+      ['Okay, if you say so.', 'Alright. I’m around.'],
+      ['Okay.', 'If you say so.']
+    ),
+    'ask:ok': lines(['Okay. I’m around if you need me.'], ['Okay.'], ['Right.']),
     like: lines(
       [
         'Oh no. You found my weakness. I could talk about this for six hours and I will.',
@@ -587,6 +618,11 @@ export const DEREK_JOB_DEF: JobDef = {
       ],
       ['Oh, you know about Karen? Small world. Theo talks too much.'],
       ['How do you know my sister’s name? …Oh, Theo. Right.']
+    ),
+    sisterCharm: lines(
+      ['Ha. Okay, she’d like you. Please never tell her I said that.'],
+      ['Ha. She’d probably like you.'],
+      ['Maybe. She’s usually right.']
     ),
     insultSister: lines(
       ['Hey, easy. She’s annoying, but she’s my sister.'],

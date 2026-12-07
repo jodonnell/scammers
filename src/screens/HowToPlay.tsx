@@ -1,0 +1,41 @@
+import { keepOpenLine } from './keepOpen'
+
+/** The home screen's short rules. */
+export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: boolean }) {
+  return (
+    <section className="panel how-to" aria-labelledby="how-to-title">
+      <p className="eyebrow">Orientation</p>
+      <h2 id="how-to-title">How to play</h2>
+      <p className="muted">
+        The Broker sells you leads. You and your partner turn lonely strangers into revenue. Get
+        paid, don't get your persona reported, and trust your partner exactly as much as they
+        deserve.
+      </p>
+      <ol>
+        <li>
+          <strong>Grab the lead</strong> in GeeMale. Opening an email marks it read for both of you,
+          so say so out loud.
+        </li>
+        <li>
+          <strong>Research the mark</strong> on Snoogle, WorkedUP, Threddit and InstaBrag. The good
+          stuff is never on page one.
+        </li>
+        <li>
+          <strong>File facts</strong> into his Commotion dossier: click an underlined detail, or
+          type one in. Typed facts can be wrong. He'll notice.
+        </li>
+        <li>
+          <strong>Reply as Mila</strong> in InstaBrag DMs: pick a reply, fill the blanks, pick a
+          tone. You're both Mila, so keep her story straight.
+        </li>
+        <li>
+          <strong>Get paid.</strong> Earn his trust, dodge the video call, then ask: the right
+          story, the right amount, the right way to send it. Get greedy and he's gone.
+        </li>
+      </ol>
+      <p className="muted">
+        Talk over voice chat the whole time. {keepOpenLine(isHost, isMainTab)}
+      </p>
+    </section>
+  )
+}

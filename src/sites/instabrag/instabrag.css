@@ -308,6 +308,17 @@
   padding: 2rem 0;
 }
 
+/* A persona that got reported. */
+.ib-locked {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #f5c2c7;
+  border-radius: 8px;
+  background: #fdecee;
+  color: #842029;
+  font-size: 0.9rem;
+}
+
 /* ---- Post detail ---- */
 
 .ib-post-detail {

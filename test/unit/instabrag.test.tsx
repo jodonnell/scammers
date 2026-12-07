@@ -425,4 +425,37 @@ describe('InstaBrag DMs', () => {
     expect(screen.queryByRole('button', { name: /Reply as/ })).toBeNull()
     expect(screen.getByText('Derek blocked you')).toBeInTheDocument()
   })
+
+  it('a burned persona’s profile says it’s locked, as the block banner promised', () => {
+    const s = startedGame()
+    goto(['instabrag', 'u', 'mila.makes.things'])
+    const { unmount } = renderWithRoom(<InstaBrag site={site} />, s, B)
+    expect(screen.queryByText(/This account is locked/)).toBeNull()
+    unmount()
+    // Burned on the host, but Derek's last message hasn't landed yet: no spoiler.
+    const job = s.work.jobs.derek!
+    const typing: GameState = {
+      ...s,
+      work: {
+        ...s.work,
+        burnedPersonas: ['mila'],
+        jobs: {
+          derek: {
+            ...job,
+            status: 'failed',
+            turn: 'done',
+            outcome: { kind: 'blocked', at: 0 },
+            thread: { ...job.thread, pending: [{ text: 'Blocked.', deliverAt: 4000 }] },
+          },
+        },
+      },
+    }
+    const second = renderWithRoom(<InstaBrag site={site} />, typing, A)
+    expect(screen.queryByText(/This account is locked/)).toBeNull()
+    second.unmount()
+    // Once it lands, the profile says so.
+    const landed = tick(typing, 5000)
+    renderWithRoom(<InstaBrag site={site} />, landed, A)
+    expect(screen.getByRole('status')).toHaveTextContent(/This account is locked/)
+  })
 })

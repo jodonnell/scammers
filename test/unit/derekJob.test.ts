@@ -623,3 +623,93 @@ describe('Derek job: validation', () => {
     }
   })
 })
+
+describe('Derek job: how his lines read (chunk 2.6)', () => {
+  it('says why he blocked Mila before blocking her', () => {
+    let s = playToAsk()
+    // A wrong fact first, so the crypto ask tips him over.
+    s = type(s, 'petName', 'Captain Fluff')
+    s = reply(s, 'changeSubject.topic', 'funny', { topic: lastId(s) })
+    s = reply(s, 'ask.money', 'funny', { story: 'client', amount: 10_000, method: 'crypto' })
+    expect(job(s).status).toBe('failed')
+    const said = derekSaid(s)
+    expect(said.at(-2)).toContain('$14k')
+    expect(said.at(-1)).toContain('Blocked and reported')
+  })
+
+  it('reacts to a video-call excuse like an excuse, not a joke', () => {
+    let s = started()
+    s = file(s, 'derek.petName')
+    s = reply(s, 'opener.hook', 'funny', { hook: lastId(s) })
+    s = reply(s, 'answer.trail', 'funny', { trail: 'Wildwood Trail' })
+    s = file(s, 'derek.sister', A)
+    s = reply(s, 'answer.sisterNamed', 'sweet', { sister: lastId(s) })
+    s = reply(s, 'answer.city', 'funny', { city: 'Denver' })
+    s = reply(s, 'excuse.pick', 'funny', { excuse: 'camera' })
+    const reaction = derekSaid(s).at(-2)!
+    const videoLines = Object.values(DEREK_JOB_DEF.reactions['video:good']!).flat()
+    expect(videoLines).toContain(reaction)
+  })
+
+  it('a plain hello gets a "do I know you?"', () => {
+    let s = started()
+    s = reply(s, 'opener.generic', 'sweet')
+    expect(derekSaid(s)[0]).toMatch(/Do I know you/)
+  })
+
+  it('the charm path for the sister gets its own reaction', () => {
+    let s = started()
+    s = file(s, 'derek.petName')
+    s = reply(s, 'opener.hook', 'funny', { hook: lastId(s) })
+    s = reply(s, 'answer.trail', 'funny', { trail: 'Wildwood Trail' })
+    s = reply(s, 'answer.sisterCharm', 'funny')
+    expect(derekSaid(s).at(-2)).toMatch(/she’d like you/i)
+  })
+
+  it('a clicked common-noun fact reads in lower case mid-sentence; names and typed facts don’t change', () => {
+    let s = started()
+    s = file(s, 'derek.keyboards')
+    const keyboards = lastId(s)
+    s = file(s, 'derek.petName')
+    const pet = lastId(s)
+    s = type(s, 'interests', 'Vintage Synths')
+    const typed = lastId(s)
+    const preview = (hook: string) =>
+      previewReply(viewWork(s.work, B), 'derek', 'opener.hook', 'sweet', { hook })
+    expect(preview(keyboards)).toContain('I saw mechanical keyboards on your page')
+    expect(preview(pet)).toContain('I saw Segfault on your page')
+    expect(preview(typed)).toContain('I saw Vintage Synths on your page')
+  })
+
+  it('the debug view shows the prompt, turn and outcome', () => {
+    let s = act(started(), { type: 'setDebug', on: true })
+    expect(viewGame(s, B).debug!.derek).toMatchObject({
+      promptId: 'opener.first',
+      turn: 'persona',
+      nudges: 0,
+      status: 'active',
+      outcome: null,
+    })
+    s = reply(s, 'opener.generic', 'sweet')
+    expect(viewGame(s, B).debug!.derek!.promptId).toBe('rapport.hike')
+  })
+})
+
+describe('Derek job: a wary mark pays less', () => {
+  it('caps a wary Derek’s payment at what he’s comfortable with', () => {
+    let s = playToAsk()
+    s = { ...s, work: { ...s.work, jobs: { derek: { ...job(s), trust: 65, suspicion: 45 } } } }
+    s = reply(s, 'ask.money', 'sweet', { story: 'client', amount: 25_000, method: 'wire' })
+    const paid = job(s).payments
+    expect(paid).toHaveLength(1)
+    expect(paid[0]!.amount).toBeGreaterThan(0)
+    expect(paid[0]!.amount).toBeLessThanOrEqual(DEREK_JOB_DEF.money.comfortable)
+    expect(derekSaid(s).some((t) => t.includes('$12,000'))).toBe(true)
+  })
+
+  it('a calm, trusting Derek still pays the full ask', () => {
+    let s = playToAsk()
+    s = reply(s, 'ask.money', 'sweet', { story: 'client', amount: 10_000, method: 'wire' })
+    expect(job(s).payments[0]!.amount).toBeGreaterThanOrEqual(10_000)
+  })
+})

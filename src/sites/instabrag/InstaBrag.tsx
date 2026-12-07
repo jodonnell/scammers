@@ -1,6 +1,7 @@
 import { FactText } from '../../components/FactText'
 import { Photo } from '../../components/Photo'
 import { formatGameTime } from '../../game/clock'
+import { visiblyBurned } from '../../game/jobs'
 import { useGameRoom } from '../../game/room'
 import { routeHref, useRoute } from '../../router'
 import {
@@ -120,9 +121,16 @@ function ProfilePage({ site, handle }: { site: SiteInfo; handle: string }) {
   const jobs = Object.values(state.work.jobs)
   const markJob = jobs.find((j) => j.markId === person.id)
   const isPersona = jobs.some((j) => j.personaId === person.id)
+  const locked = visiblyBurned(state.work, person.id)
 
   return (
     <main className="ib-main">
+      {locked && (
+        <p className="ib-locked" role="status">
+          This account is locked after multiple reports. Its posts stay up while InstaBrag’s Trust
+          &amp; Vibes team “looks into it”. Messaging is disabled.
+        </p>
+      )}
       <ProfileHeader profile={visible} postCount={posts.length}>
         {markJob && (
           <a className="ib-btn ib-btn-primary" href={href(instaBragDmRoute(markJob.id))}>
