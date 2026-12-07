@@ -258,6 +258,12 @@ function peekText(view: GameView, p: PeekEntry, name: Name): string {
         ? `${name(p.by)} looked at a friends-only post of ${who}’s, ${when}`
         : `${name(p.by)} looked at ${who}’s friends-only posts and saw nothing new, ${when}`
     }
+    case 'fakebook': {
+      const who = getPerson(p.personId)?.name ?? 'someone'
+      return p.postId
+        ? `${name(p.by)} looked at a friends-only Fakebook post on ${who}’s timeline, ${when}`
+        : `${name(p.by)} looked at ${who}’s friends-only Fakebook posts and saw nothing new, ${when}`
+    }
   }
 }
 

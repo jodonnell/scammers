@@ -1,6 +1,7 @@
 // Free peeks (chunk 3.3): each player gets a few looks a day into their partner's tool, without
 // asking the partner. Player B (no paid seat) peeks one locked row of a CreepCheck report;
-// Player A (no burner phone) peeks one friends-only InstaBrag post. Either can also peek into the
+// Player A (no burner phone) peeks one friends-only InstaBrag or Fakebook post (chunk 5.2: the
+// personas' accounts on both sites are B's tool). Either can also peek into the
 // partner's Wells Fargone account (chunk 4.3): what one job's mark (or anyone else) paid into it
 // so far, the skimming check. A peek is permanent for the game and only ever reveals to the
 // player who spent it.
@@ -15,11 +16,18 @@ import {
   creepCheckFreeRecord,
   getPage,
   instaBragProfile,
+  type FakebookPostPage,
   type InstaBragPostPage,
   type PersonId,
 } from '../world'
 import type { BankState, Transaction } from './bank'
 import { isLockedField, peekedRowIds } from './creepcheck/records'
+import {
+  fakebookFriendsPostsFor,
+  fakebookPersonas,
+  fakebookSessionOf,
+  hasFakebookProfile,
+} from './fakebook'
 import {
   friendsPostsFor,
   personaLocked,
@@ -75,6 +83,15 @@ export type PeekEntry =
       postId: string | null
       at: number
     }
+  | {
+      /** Like an InstaBrag peek, on a Fakebook profile (chunk 5.2). */
+      tool: 'fakebook'
+      id?: string
+      by: string
+      personId: PersonId
+      postId: string | null
+      at: number
+    }
 
 export interface PeekState {
   /**
@@ -96,6 +113,8 @@ export type PeekAction =
   | { type: 'peek'; tool: 'creepcheck'; personId: PersonId; field: string; used: number }
   /** The newest friends-only post on this profile that the player can't see yet. */
   | { type: 'peek'; tool: 'instabrag'; personId: PersonId; used: number }
+  /** The same, on a Fakebook profile. */
+  | { type: 'peek'; tool: 'fakebook'; personId: PersonId; used: number }
   /** What one job has paid into the partner's personal account so far. */
   | { type: 'peek'; tool: 'bank'; jobId: string; used: number }
 
@@ -105,7 +124,10 @@ export interface PeeksView {
   left: number
   /** This player's peeks spent today: what a peek action must echo back (PeekAction.used). */
   used: number
-  /** Which tool this player can peek into (their partner's), or null (no role). */
+  /**
+   * Which tool this player can peek into (their partner's), or null (no role). `instabrag` means
+   * the personas' accounts: friends-only posts on InstaBrag and Fakebook.
+   */
   into: 'creepcheck' | 'instabrag' | null
   /** Every peek by either player, newest first. Empty for a player without a role. */
   log: PeekEntry[]
@@ -121,7 +143,7 @@ export interface PeekHost {
   paidSeat: boolean
   /** The player holds the personas' burner phone (so InstaBrag's friends tier is theirs). */
   burnerPhone: boolean
-  ib: Pick<InstaBragHost, 'instabrag' | 'work'>
+  ib: Pick<InstaBragHost, 'instabrag' | 'work' | 'fakebook'>
   now: number
   /** For bank peeks: the bank, and the partner whose account a peek looks into (if any). */
   bank?: BankState
@@ -159,6 +181,30 @@ export function peekedPosts(peeks: PeekState, playerId: string): InstaBragPostPa
     .map((id) => getPage(id))
     .filter((p): p is InstaBragPostPage => p?.kind === 'instabragPost' && p.access === 'friends')
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+}
+
+/** Friends-only Fakebook posts a player's peeks revealed (world pages, newest first). */
+export function peekedFakebookPosts(peeks: PeekState, playerId: string): FakebookPostPage[] {
+  return peeks.log
+    .flatMap((p) => (p.tool === 'fakebook' && p.by === playerId && p.postId ? [p.postId] : []))
+    .map((id) => getPage(id))
+    .filter((p): p is FakebookPostPage => p?.kind === 'fakebookPost' && p.access === 'friends')
+    .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
+}
+
+/**
+ * Friends-only posts on `ownerId`'s Fakebook timeline that some persona someone can still log
+ * into sees right now (so Derek's show nothing before he accepts Mila's request).
+ */
+function fakebookPostsThroughPersonas(ib: PeekHost['ib'], ownerId: PersonId): FakebookPostPage[] {
+  const seen = new Map<string, FakebookPostPage>()
+  for (const persona of fakebookPersonas()) {
+    if (personaLocked(ib, persona.id)) continue
+    for (const post of fakebookFriendsPostsFor(ib.fakebook, persona.id)) {
+      if ((post.wallId ?? post.authorId) === ownerId) seen.set(post.id, post)
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id))
 }
 
 /**
@@ -242,6 +288,24 @@ export function reducePeek(
     const next = visible.find((p) => !seen.has(p.id))
     return spend({
       tool: 'instabrag',
+      by: playerId,
+      personId,
+      postId: next?.id ?? null,
+      at: host.now,
+    })
+  }
+  if (action.tool === 'fakebook') {
+    if (host.burnerPhone) return peeks // it's their own tool
+    if (!hasFakebookProfile(personId)) return peeks
+    const as = fakebookSessionOf(host.ib, playerId)
+    const seen = new Set([
+      ...(as ? fakebookFriendsPostsFor(host.ib.fakebook, as).map((p) => p.id) : []),
+      ...peekedFakebookPosts(peeks, playerId).map((p) => p.id),
+    ])
+    // The timeline's newest friends-only post the personas see and this player doesn't.
+    const next = fakebookPostsThroughPersonas(host.ib, personId).find((p) => !seen.has(p.id))
+    return spend({
+      tool: 'fakebook',
       by: playerId,
       personId,
       postId: next?.id ?? null,

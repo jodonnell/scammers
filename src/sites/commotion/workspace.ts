@@ -278,6 +278,7 @@ export interface SourceLink {
 const SITE_NAMES: Record<Page['site'], string> = {
   workedup: 'WorkedUP',
   instabrag: 'InstaBrag',
+  fakebook: 'Fakebook',
   threddit: 'Threddit',
   creepcheck: 'CreepCheck',
   snoogle: 'Snoogle',
@@ -290,16 +291,19 @@ export function siteName(site: Page['site']): string {
 /**
  * Pages showing a clicked (or starting) entry's fact that this player can open right now, one per
  * site, most direct first (Snoogle results last). Nothing private leaks and no link is dead: the
- * role's tiers, plus friends-only posts only when the player's InstaBrag session shows them.
+ * role's tiers, plus friends-only posts only when the player's InstaBrag or Fakebook view shows them.
  */
 export function sourceLinks(
   factId: string | undefined,
-  view: Pick<GameView, 'myRole' | 'instabrag'> & { creepcheck?: Pick<CreepCheckView, 'records'> }
+  view: Pick<GameView, 'myRole' | 'instabrag'> &
+    Partial<Pick<GameView, 'fakebook'>> & { creepcheck?: Pick<CreepCheckView, 'records'> }
 ): SourceLink[] {
   const fact = factId ? getFact(factId) : undefined
   if (!fact) return []
   const tiers = accessForRole(view.myRole).filter((a) => a !== 'friends')
-  const friendsPosts = new Set(view.instabrag.posts.map((p) => p.id))
+  const friendsPosts = new Set(
+    [...view.instabrag.posts, ...(view.fakebook?.posts ?? [])].map((p) => p.id)
+  )
   // Paid rows a free player peeked: their report links too, if the fact is on a revealed row.
   const paidRows = view.creepcheck?.records ?? {}
   const peekedPaid = (p: Page) =>

@@ -9,6 +9,7 @@ import { useGameRoom } from './room'
 type PeekTarget =
   | { tool: 'creepcheck'; personId: PersonId; field: string }
   | { tool: 'instabrag'; personId: PersonId }
+  | { tool: 'fakebook'; personId: PersonId }
   | { tool: 'bank'; jobId: string }
 
 const RETRY_MS = 4000

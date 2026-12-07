@@ -126,6 +126,7 @@ export function closedForTheNight(action: { type?: unknown; personaId?: unknown 
     case 'sellFile':
       return true
     case 'instabragSwitch':
+    case 'fakebookSwitch':
       return action.personaId !== null
     default:
       return false

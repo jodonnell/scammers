@@ -1,9 +1,16 @@
-.session-bar {
+.session-bars {
   position: fixed;
   left: 50%;
   bottom: 1rem;
   transform: translateX(-50%);
   z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.session-bar {
   display: flex;
   align-items: center;
   gap: 0.75rem;

@@ -14,6 +14,7 @@ import './screens/shell.css'
 import { ComingSoon } from './sites/ComingSoon'
 import { Commotion } from './sites/commotion/Commotion'
 import { CreepCheck } from './sites/creepcheck/CreepCheck'
+import { Fakebook } from './sites/fakebook/Fakebook'
 import { GeeMale } from './sites/geemale/GeeMale'
 import { InstaBrag } from './sites/instabrag/InstaBrag'
 import { findSite, type SiteInfo } from './sites/registry'
@@ -46,7 +47,7 @@ function App() {
   const showSite = site && playing ? site : undefined
 
   // Only the host's main tab moves the game clock.
-  // Ticks carry who's connected, so a player who left gets logged out of InstaBrag.
+  // Ticks carry who's connected, so a player who left gets logged out of InstaBrag and Fakebook.
   const { dispatchSystem } = room
   const online = useRef<string[]>([])
   useEffect(() => {
@@ -98,6 +99,8 @@ function SitePage({ site }: { site: SiteInfo }) {
       return <Threddit site={site} />
     case 'instabrag':
       return <InstaBrag site={site} />
+    case 'fakebook':
+      return <Fakebook site={site} />
     case 'commotion':
       return <Commotion site={site} />
     case 'creepcheck':

@@ -1,10 +1,11 @@
 // Click-to-file, as the UI sees it: whether a fact on a page can be filed into a dossier by
 // this player, or already has been. Mirrors the reducer's checks (fileClicked in jobs/work.ts and
 // canFileFact in state.ts): the fact must be about a mark the players are working, and visible to
-// the player: through their role's tiers, on a friends-only post their InstaBrag view carries
+// the player: through their role's tiers, on a friends-only post their InstaBrag or Fakebook view carries
 // (their session's, or one they peeked), or on a paid CreepCheck row their view carries (a peek).
 
 import { canSeeFact, getFact, getPerson, type FactId, type PersonId } from '../world'
+import { factsOnFakebookPosts } from './fakebook'
 import { factsOnPosts } from './instabrag'
 import { MAX_ENTRIES_PER_MARK, type DossierEntry } from './jobs'
 import { accessForRole, type GameView } from './state'
@@ -39,6 +40,7 @@ function canSeeNow(view: GameView, factId: FactId): boolean {
   if (!fact) return false
   const tiers = accessForRole(view.myRole).filter((a) => a !== 'friends')
   if (canSeeFact(fact, tiers) || factsOnPosts(view.instabrag.posts).has(factId)) return true
+  if (factsOnFakebookPosts(view.fakebook.posts).has(factId)) return true
   return Object.values(view.creepcheck.records).some((r) =>
     r.rows.some((row) => row.value.some((p) => typeof p !== 'string' && p.fact === factId))
   )

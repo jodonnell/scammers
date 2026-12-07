@@ -9,6 +9,9 @@
 //   #/threddit/u/<handle>                      post history (#/threddit/u/<handle>/page/<n>)
 //   #/instabrag/u/<handle>                     InstaBrag profile
 //   #/instabrag/p/<pageId>                     InstaBrag post
+//   #/fakebook                                 Fakebook news feed
+//   #/fakebook/u/<handle>                      Fakebook profile (timeline)
+//   #/fakebook/p/<pageId>                      Fakebook post
 //   #/instabrag/dm                             the personas' DM inbox
 //   #/instabrag/dm/<jobId>                     one DM thread (dmRoute in src/game/mail.ts)
 //   #/geemale/t/<jobId>                        an email job's thread (threadRoute in mail.ts)
@@ -34,7 +37,14 @@
 import { getJobDef, type JobView } from '../game/jobs'
 import { dmRoute, threadRoute } from '../game/mail'
 import { routeHref } from '../router'
-import { getPage, getPerson, type Page, type PersonId, type SnoogleTarget } from '../world'
+import {
+  getPage,
+  getPerson,
+  type Page,
+  type PersonId,
+  type ProfileSiteId,
+  type SnoogleTarget,
+} from '../world'
 
 export type Route = string[]
 
@@ -64,6 +74,18 @@ export function instaBragProfileRoute(handle: string): Route {
 
 export function instaBragPostRoute(pageId: string): Route {
   return ['instabrag', 'p', pageId]
+}
+
+export function fakebookHomeRoute(): Route {
+  return ['fakebook']
+}
+
+export function fakebookProfileRoute(handle: string): Route {
+  return ['fakebook', 'u', handle]
+}
+
+export function fakebookPostRoute(pageId: string): Route {
+  return ['fakebook', 'p', pageId]
 }
 
 export function instaBragInboxRoute(): Route {
@@ -185,6 +207,10 @@ export function pageRoute(page: Page): Route | null {
       return instaBragProfileRoute(page.handle)
     case 'instabragPost':
       return instaBragPostRoute(page.id)
+    case 'fakebookProfile':
+      return profileRoute('fakebook', page.personId)
+    case 'fakebookPost':
+      return fakebookPostRoute(page.id)
     case 'threddit':
       return thredditThreadRoute(page.board, page.id)
     case 'creepcheck':
@@ -195,14 +221,12 @@ export function pageRoute(page: Page): Route | null {
 }
 
 /** A person's profile on a site, or null if they have no account there. */
-export function profileRoute(
-  site: 'threddit' | 'instabrag' | 'workedup',
-  personId: PersonId
-): Route | null {
+export function profileRoute(site: ProfileSiteId, personId: PersonId): Route | null {
   const handle = getPerson(personId)?.handles[site]
   if (!handle) return null
   if (site === 'workedup') return workedUpRoute(handle)
   if (site === 'threddit') return thredditUserRoute(handle)
+  if (site === 'fakebook') return fakebookProfileRoute(handle)
   return instaBragProfileRoute(handle)
 }
 

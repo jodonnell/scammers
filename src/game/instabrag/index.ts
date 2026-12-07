@@ -7,6 +7,10 @@
 // friends in the world data (Person.friends), or a mark who followed the persona back during
 // play. Player B logs in for free (the burner phone); anyone else raises the persona's meter, and
 // at the top the persona is locked for good, ending her jobs. The meter never leaves the host.
+//
+// The meter belongs to the persona, not the site: logging into her Fakebook (chunk 5.2,
+// src/game/fakebook) from an unrecognized device raises the same meter, and a lock locks both
+// accounts. So this module also logs players out of Fakebook (on a lock, or when they leave).
 
 import {
   factIdsOnPage,
@@ -20,6 +24,7 @@ import {
   type PersonId,
   type Text,
 } from '../../world'
+import type { FakebookState } from '../fakebook'
 import { getJobDef, lockPersonaJobs, type WorkState } from '../jobs'
 import { addEmail, type MailState, type NewEmail } from '../mail'
 import { LOGIN_TUNING } from './tuning'
@@ -83,9 +88,14 @@ export interface InstaBragHost {
   /** playerId → whether their logins are recognized (they hold the personas' burner phone). */
   recognized: (playerId: string) => boolean
   instabrag: InstaBragState
+  /** Fakebook's sessions share the persona's meter: logged out with her on a lock. */
+  fakebook: FakebookState
   work: WorkState
   mail: MailState
 }
+
+/** Which site's security team writes the login emails. */
+export type LoginSite = 'instabrag' | 'fakebook'
 
 // ---- Personas and friends ----
 
@@ -185,11 +195,28 @@ export function reduceInstaBrag(
   const next = { ...host, instabrag: { ...ib, sessions } }
   if (host.recognized(playerId)) return next
   // Every login from a strange device lands in the shared inbox, then the meter takes the hit.
+  return loginFromNewDevice(next, personaId, 'instabrag')
+}
+
+/**
+ * A login to a persona from an unrecognized device, on either site: the security email lands in
+ * the shared inbox, then her meter takes the hit (and may lock her on the spot).
+ */
+export function loginFromNewDevice<H extends InstaBragHost>(
+  host: H,
+  personaId: PersonId,
+  site: LoginSite
+): H {
   const told = {
-    ...next,
-    mail: addEmail(next.mail, securityEmail(personaId, 'login'), host.work.now),
+    ...host,
+    mail: addEmail(host.mail, securityEmail(personaId, 'login', site), host.work.now),
   }
-  return setMeter(told, personaId, (ib.meters[personaId] ?? 0) + LOGIN_TUNING.perLogin)
+  return setMeter(
+    told,
+    personaId,
+    (host.instabrag.meters[personaId] ?? 0) + LOGIN_TUNING.perLogin,
+    site
+  )
 }
 
 // ---- Time ----
@@ -209,30 +236,49 @@ export function tickInstaBrag(
   let next = followBacks(online ? logOutLeavers(host, online) : host)
   if (elapsed <= 0) return next
   const minutes = elapsed / LOGIN_TUNING.minuteMs
-  for (const persona of switchablePersonas()) {
+  // Every persona with an account on either site: the meter is hers, not InstaBrag's.
+  const personas = PEOPLE.filter(
+    (p) => p.kind === 'persona' && (p.handles.instabrag || p.handles.fakebook)
+  )
+  for (const persona of personas) {
     const id = persona.id
     if (next.instabrag.locked.includes(id)) continue
     const value = next.instabrag.meters[id] ?? 0
-    const intruded = Object.keys(next.instabrag.sessions).some(
-      (playerId) => !next.recognized(playerId) && sessionOf(next, playerId) === id
-    )
-    if (intruded) next = setMeter(next, id, value + LOGIN_TUNING.perMinuteLoggedIn * minutes)
+    const intruder = (sessions: Record<string, PersonId>) =>
+      Object.entries(sessions).some(
+        ([playerId, as]) => as === id && !next.recognized(playerId) && !personaLocked(next, id)
+      )
+    const site: LoginSite | null = intruder(next.instabrag.sessions)
+      ? 'instabrag'
+      : intruder(next.fakebook.sessions)
+        ? 'fakebook'
+        : null
+    if (site) next = setMeter(next, id, value + LOGIN_TUNING.perMinuteLoggedIn * minutes, site)
     else if (value > 0) next = setMeter(next, id, value - LOGIN_TUNING.decayPerMinute * minutes)
   }
   return next
 }
 
 /**
- * A player who disconnected is logged out of InstaBrag, so a forgotten session can't keep
- * raising a persona's meter. The burner phone (Player B) stays logged in: its logins are free.
+ * A player who disconnected is logged out of InstaBrag and Fakebook, so a forgotten session can't
+ * keep raising a persona's meter. The burner phone (Player B) stays logged in: its logins are free.
  */
 function logOutLeavers(host: InstaBragHost, online: readonly string[]): InstaBragHost {
-  const ib = host.instabrag
-  const gone = Object.keys(ib.sessions).filter((p) => !online.includes(p) && !host.recognized(p))
-  if (!gone.length) return host
-  const sessions = { ...ib.sessions }
-  for (const p of gone) delete sessions[p]
-  return { ...host, instabrag: { ...ib, sessions } }
+  const leave = (sessions: Record<string, PersonId>) => {
+    const gone = Object.keys(sessions).filter((p) => !online.includes(p) && !host.recognized(p))
+    if (!gone.length) return sessions
+    const left = { ...sessions }
+    for (const p of gone) delete left[p]
+    return left
+  }
+  const ibSessions = leave(host.instabrag.sessions)
+  const fbSessions = leave(host.fakebook.sessions)
+  if (ibSessions === host.instabrag.sessions && fbSessions === host.fakebook.sessions) return host
+  return {
+    ...host,
+    instabrag: { ...host.instabrag, sessions: ibSessions },
+    fakebook: { ...host.fakebook, sessions: fbSessions },
+  }
 }
 
 /** A mark follows the persona back (and she sees his friends-only posts) once he's written to her. */
@@ -260,10 +306,15 @@ function followBacks(host: InstaBragHost): InstaBragHost {
 
 // ---- The meter ----
 
-function setMeter(host: InstaBragHost, id: PersonId, raw: number): InstaBragHost {
+function setMeter<H extends InstaBragHost>(
+  host: H,
+  id: PersonId,
+  raw: number,
+  site: LoginSite = 'instabrag'
+): H {
   const value = Math.min(LOGIN_TUNING.max, Math.max(0, raw))
   const ib = host.instabrag
-  if (value >= LOGIN_TUNING.max) return lock(host, id)
+  if (value >= LOGIN_TUNING.max) return lock(host, id, site)
   const tier = LOGIN_TUNING.warnAt.filter((t) => value >= t).length
   const warned = ib.warned[id] ?? 0
   const meters = { ...ib.meters, [id]: value }
@@ -271,7 +322,7 @@ function setMeter(host: InstaBragHost, id: PersonId, raw: number): InstaBragHost
     const instabrag = { ...ib, meters, warned: { ...ib.warned, [id]: tier } }
     let mail = host.mail
     for (let t = warned + 1; t <= tier; t++)
-      mail = addEmail(mail, securityEmail(id, 'unusual'), host.work.now)
+      mail = addEmail(mail, securityEmail(id, 'unusual', site), host.work.now)
     return { ...host, instabrag, mail }
   }
   // Drained below a warning: it can be sent again.
@@ -279,23 +330,30 @@ function setMeter(host: InstaBragHost, id: PersonId, raw: number): InstaBragHost
   return { ...host, instabrag: { ...ib, meters, warned: rearmed } }
 }
 
-/** Locked for good: everyone's logged out of her, her jobs end, and both players get the email. */
-function lock(host: InstaBragHost, id: PersonId): InstaBragHost {
+/**
+ * Locked for good, on both sites: everyone's logged out of her, her jobs end, and both players
+ * get the email.
+ */
+function lock<H extends InstaBragHost>(host: H, id: PersonId, site: LoginSite): H {
   const ib = host.instabrag
-  const sessions: Record<string, PersonId> = {}
-  for (const [playerId, persona] of Object.entries(ib.sessions)) {
-    if (persona !== id) sessions[playerId] = persona
+  const without = (all: Record<string, PersonId>) => {
+    const sessions: Record<string, PersonId> = {}
+    for (const [playerId, persona] of Object.entries(all)) {
+      if (persona !== id) sessions[playerId] = persona
+    }
+    return sessions
   }
   return {
     ...host,
     instabrag: {
       ...ib,
-      sessions,
+      sessions: without(ib.sessions),
       meters: { ...ib.meters, [id]: LOGIN_TUNING.max },
       locked: [...ib.locked, id],
     },
+    fakebook: { ...host.fakebook, sessions: without(host.fakebook.sessions) },
     work: lockPersonaJobs(host.work, id),
-    mail: addEmail(host.mail, securityEmail(id, 'locked'), host.work.now),
+    mail: addEmail(host.mail, securityEmail(id, 'locked', site), host.work.now),
   }
 }
 
@@ -372,7 +430,15 @@ function followBackEmail(mark: Person, persona: Person): NewEmail {
 }
 
 /** Each login from a strange device, the meter's warning, and the lock. */
-function securityEmail(id: PersonId, kind: 'login' | 'unusual' | 'locked'): NewEmail {
+function securityEmail(
+  id: PersonId,
+  kind: 'login' | 'unusual' | 'locked',
+  site: LoginSite
+): NewEmail {
+  return site === 'fakebook' ? fakebookSecurityEmail(id, kind) : instaBragSecurityEmail(id, kind)
+}
+
+function instaBragSecurityEmail(id: PersonId, kind: 'login' | 'unusual' | 'locked'): NewEmail {
   const persona = getPerson(id)
   const name = persona?.name.split(' ')[0] ?? 'there'
   const handle = `@${persona?.handles.instabrag ?? id}`
@@ -415,7 +481,64 @@ function securityEmail(id: PersonId, kind: 'login' | 'unusual' | 'locked'): NewE
     body: [
       `Hi ${name},\n\n`,
       `We’ve locked ${handle} after repeated logins from an unrecognized device. All conversations have been closed. Your posts stay up, like a museum of someone who used to exist.\n\n`,
+      ...(persona?.handles.fakebook
+        ? [`Your linked Fakebook account has been locked too. We share. It’s in the terms.\n\n`]
+        : []),
       `To appeal, please send a photo of yourself holding a government ID, a handwritten note with today’s date, and your original face.`,
+      sign,
+    ],
+    links: [{ label: 'View account', route }],
+  }
+}
+
+const FAKEBOOK_SECURITY_FROM = {
+  name: 'Fakebook Account Safety',
+  address: 'safety@fakebook.example',
+}
+
+function fakebookSecurityEmail(id: PersonId, kind: 'login' | 'unusual' | 'locked'): NewEmail {
+  const persona = getPerson(id)
+  const fullName = persona?.name ?? 'there'
+  const name = fullName.split(' ')[0]
+  const route = ['fakebook', 'u', persona?.handles.fakebook ?? id]
+  const sign = '\n\n— The Fakebook Account Safety Team\nConnecting people. Mostly the wrong ones.'
+  if (kind === 'login') {
+    return {
+      kind: 'security',
+      from: FAKEBOOK_SECURITY_FROM,
+      subject: `Did you just log into Fakebook, ${name}?`,
+      body: [
+        `Hi ${name},\n\n`,
+        `We noticed a new login to ${fullName}’s Fakebook account from a computer we haven’t seen before.\n\n`,
+        `Device: a work computer with a lot of tabs open\nNear: the same office as your phone, oddly\n\n`,
+        `If this was you, welcome back! Your aunt has posted 41 times since your last visit. If this wasn’t you, someone near you is reading your friends’ posts.`,
+        sign,
+      ],
+      links: [{ label: 'Review account', route }],
+    }
+  }
+  if (kind === 'unusual') {
+    return {
+      kind: 'security',
+      from: FAKEBOOK_SECURITY_FROM,
+      subject: `We’re worried about ${fullName}’s account`,
+      body: [
+        `Hi ${name},\n\n`,
+        `Your account keeps getting used from a computer that isn’t your phone. We’ve flagged it, and we’ve told InstaBrag, because we share everything with InstaBrag.\n\n`,
+        `One more strange login and we’ll lock it for your protection. And ours.`,
+        sign,
+      ],
+      links: [{ label: 'Review account', route }],
+    }
+  }
+  return {
+    kind: 'security',
+    from: FAKEBOOK_SECURITY_FROM,
+    subject: `${fullName}’s Fakebook account has been locked`,
+    body: [
+      `Hi ${name},\n\n`,
+      `We’ve locked your Fakebook account after repeated logins from an unrecognized device, and your linked InstaBrag account with it. All conversations have been closed.\n\n`,
+      `To get back in, please identify all the photos with a boat in them. There are 400 photos. Some of the boats are very small.`,
       sign,
     ],
     links: [{ label: 'View account', route }],

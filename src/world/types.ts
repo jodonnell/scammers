@@ -13,7 +13,7 @@ export type PageId = string
  * Who can see something.
  * - `public`: anyone, no special account.
  * - `paid`: only through the paid CreepCheck account (Player A).
- * - `friends`: only when browsing InstaBrag as a persona (Player B).
+ * - `friends`: only when browsing InstaBrag or Fakebook as a persona who's a friend (Player B).
  */
 export type Access = 'public' | 'paid' | 'friends'
 
@@ -61,9 +61,13 @@ export interface Person {
     threddit?: string
     /** WorkedUP vanity URL: #/workedup/in/<handle>. Needs a workedupProfile page in PAGES. */
     workedup?: string
+    /** Fakebook vanity URL: #/fakebook/u/<handle>. Needs a fakebookProfile page in PAGES. */
+    fakebook?: string
   }
   /** InstaBrag friends (person ids). Not necessarily symmetric in the data; treat as mutual. */
   friends?: PersonId[]
+  /** Fakebook friends: a separate graph (older relatives live there). Treated as mutual too. */
+  fakebookFriends?: PersonId[]
   /** One line for the dev/debug view and for whoever writes the next job. Never shown in-game. */
   note: string
 }
@@ -104,7 +108,8 @@ export interface Fact extends FactDef {
 
 // ---- Pages ----
 
-export type WorldSiteId = 'workedup' | 'instabrag' | 'threddit' | 'creepcheck' | 'snoogle'
+export type WorldSiteId =
+  'workedup' | 'instabrag' | 'fakebook' | 'threddit' | 'creepcheck' | 'snoogle'
 
 interface PageBase {
   id: PageId
@@ -165,6 +170,45 @@ export interface InstaBragPostPage extends PageBase {
   comments: Comment[]
 }
 
+export interface FakebookProfilePage extends PageBase {
+  kind: 'fakebookProfile'
+  site: 'fakebook'
+  access: 'public'
+  personId: PersonId
+  displayName: string
+  /** The intro box: "Works at …", "Lives in …". Public, like the whole profile header. */
+  intro: Text[]
+  bio: Text
+  friendCount: number
+  /** Year they joined, e.g. "2009". */
+  joined: string
+}
+
+export interface FakebookPostPage extends PageBase {
+  kind: 'fakebookPost'
+  site: 'fakebook'
+  authorId: PersonId
+  /**
+   * Whose timeline it's on, if not the author's (a birthday wall post). A friends-only post shows
+   * to the timeline owner's friends.
+   */
+  wallId?: PersonId
+  text: Text
+  /** "feeling blessed": shown after the author's name. */
+  feeling?: string
+  /** A life event banner ("Moved to Portland"). */
+  lifeEvent?: string
+  /** An image meme, drawn as a captioned picture (no real images, no real characters). */
+  meme?: { top: string; bottom?: string; picture: string }
+  /** Posted in a group, shown as "Author ▸ Group". */
+  group?: string
+  /** ISO date, YYYY-MM-DD. */
+  date: string
+  reactions: number
+  shares?: number
+  comments: Comment[]
+}
+
 export interface ThredditThreadPage extends PageBase {
   kind: 'threddit'
   site: 'threddit'
@@ -196,11 +240,14 @@ export interface CreepCheckRecordPage extends PageBase {
   locked?: string[]
 }
 
+/** Sites with a profile page per person (a handle in Person.handles). */
+export type ProfileSiteId = 'threddit' | 'instabrag' | 'workedup' | 'fakebook'
+
 /** Where a Snoogle result goes when clicked. */
 export type SnoogleTarget =
   | { kind: 'page'; pageId: PageId }
   /** A person's profile on a site, e.g. their Threddit user page. */
-  | { kind: 'profile'; site: 'threddit' | 'instabrag' | 'workedup'; personId: PersonId }
+  | { kind: 'profile'; site: ProfileSiteId; personId: PersonId }
   /** Off-world: the result shows but leads nowhere useful. */
   | { kind: 'none' }
 
@@ -221,6 +268,8 @@ export type Page =
   | WorkedUpProfilePage
   | InstaBragProfilePage
   | InstaBragPostPage
+  | FakebookProfilePage
+  | FakebookPostPage
   | ThredditThreadPage
   | CreepCheckRecordPage
   | SnoogleDocPage

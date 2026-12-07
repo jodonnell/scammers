@@ -132,7 +132,7 @@ Work through these in order. Each chunk is small enough for one focused session 
 ### Phase 5: Depth
 
 - [x] **5.1 Workday loop.** A day timer, an end-of-day summary (quota, splits, accusations), the next day starting with peeks reset.
-- [ ] **5.2 Fakebook.** Status-feed parody with Derek's and Karen's profiles. Friends-only content follows the same access rules as InstaBrag.
+- [x] **5.2 Fakebook.** Status-feed parody with Derek's and Karen's profiles. Friends-only content follows the same access rules as InstaBrag.
 - [ ] **5.3 Password sharing.** Either player can log into the partner's tool, at the suspicious-login risk. Logging in exposes the account's private messages and tip-offs.
 - [ ] **5.4 Upgrades.** A shop (in Wells Fargone or SalesFarce) for buying upgrades from the pot, e.g. a second CreepCheck seat or extra peeks.
 - [ ] **5.5 A second job.** A second hand-written scam (a different scam type, using email instead of DMs) to prove the engine isn't Derek-specific. Write it up in `scams/02-*.md` first.
@@ -234,6 +234,9 @@ Defaults chosen while building, so they're easy to revisit:
 - (5.1) Ticks never pass 5:00 PM. At the close: waiting email leads go cold, claims are released, the books settle, skims are judged, and a shared recap is written (each player also gets their own private take). Between days game time stands still; the next day starts when both are ready or 60s after the first one is.
 - (5.1) Between days only deposits, reading, filing facts, peeks and HR complaints are allowed; they count toward the next day's recap. The morning resets peeks, sends the Broker's bill (with debt) and ramps leads up quickly. Derek and other DM jobs carry over.
 - (5.1) A game is 3 days (`GAME_DAYS`). Game over freezes everything and reveals both wallets and the cheat ledger to both players, only then.
+- (5.2) Fakebook has its own per-player sessions (`GameState.fakebook.sessions`) and friend graph (`Person.fakebookFriends`), but the suspicious-login meter and lock belong to the persona: a login on either site raises the same meter, and a lock locks both accounts. Security emails are branded for the site that triggered them.
+- (5.2) A friends-only Fakebook post shows to the timeline owner's direct friends (wall owner or author), built in `GameView.fakebook.posts`. Derek accepts Mila's Fakebook friend request when his first DM lands. A's peeks work on Fakebook timelines from the same 3 a day.
+- (5.2) Linda Pollard (Derek's mother) is a Fakebook-only side person. No new facts; Fakebook adds sources for existing ones, and `derek.mother` becomes `[paid, friends]`. No public page ties Karen or Linda to Derek, so the sister trap stays private.
 
 ## Before Phase 2
 

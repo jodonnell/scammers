@@ -278,7 +278,7 @@ export const DEREK_INSTABRAG_POSTS: InstaBragPostPage[] = [
     site: 'instabrag',
     access: 'public',
     authorId: 'brenda',
-    caption: txt`Tried the lemon bar recipe from my new friend in the baking group. Mine came out "rustic." The group was very kind about it. Too kind. I know what "rustic" means, Linda.`,
+    caption: txt`Tried the lemon bar recipe from my new friend in the baking group. Mine came out "rustic." The group was very kind about it. Too kind. I know what "rustic" means, Deb.`,
     date: '2026-09-15',
     likes: 23,
     comments: [{ author: 'karen', text: txt`More butter. Always more butter.` }],

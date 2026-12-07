@@ -30,6 +30,14 @@ export const DEREK_SNOOGLE: SnoogleDocPage[] = [
     target: { kind: 'profile', site: 'instabrag', personId: 'derek' },
   }),
   doc({
+    id: 'sn-derek-fakebook',
+    title: 'Derek Pollard | Fakebook',
+    url: 'fakebook.com › derek.pollard.395',
+    snippet: txt`Derek Pollard is on Fakebook. Works at ${f('derek.employer')} · Lives in ${f('derek.city')} · 87 friends. Join Fakebook to connect with Derek. He will not post anything.`,
+    keywords: ['derek', 'pollard', 'fakebook', 'portland', 'quillbyte'],
+    target: { kind: 'profile', site: 'fakebook', personId: 'derek' },
+  }),
+  doc({
     id: 'sn-derek-meetup',
     title: 'Portland folks: anyone doing the winter group buy meetup? : t/ClackHeads',
     url: 'threddit.com › t › ClackHeads › comments',
@@ -96,6 +104,22 @@ export const DEREK_SNOOGLE: SnoogleDocPage[] = [
     snippet: txt`Mom of 3. PTA treasurer. Lemon bar enthusiast. Portland.`,
     keywords: ['karen', 'pollard', 'instabrag', 'portland'],
     target: { kind: 'profile', site: 'instabrag', personId: 'karen' },
+  }),
+  doc({
+    id: 'sn-karen-fakebook',
+    title: 'Karen Pollard | Fakebook',
+    url: 'fakebook.com › karen.pollard.pta',
+    snippet: txt`Karen Pollard is on Fakebook. Treasurer at Lincoln Park Elementary PTA · Lives in Portland, Oregon · 1,184 friends. “BAKE SALE SATURDAY 9 AM. Lemon bars are $2…”`,
+    keywords: ['karen', 'pollard', 'fakebook', 'portland', 'pta', 'bake sale'],
+    target: { kind: 'profile', site: 'fakebook', personId: 'karen' },
+  }),
+  doc({
+    id: 'sn-linda-fakebook',
+    title: 'Linda Pollard | Fakebook',
+    url: 'fakebook.com › linda.pollard.1955',
+    snippet: txt`Linda Pollard is on Fakebook. Retired after 33 years teaching third grade!! · Lives in Beaverton, Oregon. “Type AMEN if you love your children…”`,
+    keywords: ['linda', 'pollard', 'fakebook', 'beaverton', 'cruise'],
+    target: { kind: 'profile', site: 'fakebook', personId: 'linda' },
   }),
   doc({
     id: 'sn-karen-pta',

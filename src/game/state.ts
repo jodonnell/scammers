@@ -30,7 +30,21 @@ import {
   type InstaBragView,
 } from './instabrag'
 import {
+  FAKEBOOK_ACTIONS,
+  emptyFakebook,
+  factsOnFakebookPosts,
+  fakebookPersonas,
+  fakebookSessionFacts,
+  reduceFakebook,
+  tickFakebook,
+  viewFakebook,
+  type FakebookAction,
+  type FakebookState,
+  type FakebookView,
+} from './fakebook'
+import {
   emptyPeeks,
+  peekedFakebookPosts,
   peekedPaidRows,
   peekedPosts,
   peeksLeft,
@@ -124,13 +138,13 @@ export const ROLE_INFO: Record<Role, { title: string; perk: string; youPerk: str
     title: 'Player A',
     perk: 'Has the paid CreepCheck account',
     youPerk:
-      'You have the paid CreepCheck account: full reports with addresses, relatives and salaries. Private messages to the account land in its Messages. You can log into the personas on InstaBrag too, but from this computer it looks like a strange device.',
+      'You have the paid CreepCheck account: full reports with addresses, relatives and salaries. Private messages to the account land in its Messages. You can log into the personas on InstaBrag and Fakebook too, but from this computer it looks like a strange device.',
   },
   B: {
     title: 'Player B',
     perk: 'Runs the fake social media profiles',
     youPerk:
-      'You run the fake social media profiles. Your burner phone is logged into them: on InstaBrag, switch user to a persona to see her friends’ private posts.',
+      'You run the fake social media profiles. Your burner phone is logged into them: on InstaBrag and Fakebook, switch user to a persona to see her friends’ private posts.',
   },
 }
 
@@ -154,6 +168,8 @@ export interface GameState {
   creepcheck: CreepCheckState
   /** InstaBrag sessions (switch user), follow-backs and the hidden suspicious-login meters. */
   instabrag: InstaBragState
+  /** Fakebook sessions and friend requests accepted in play (the meter is InstaBrag's, shared). */
+  fakebook: FakebookState
   /** Free peeks into the partner's tool: per-player counts and the log of every peek. */
   peeks: PeekState
   /** Wells Fargone: the shared pot, each player's personal account, every transaction. */
@@ -181,6 +197,8 @@ export interface GameView {
   creepcheck: CreepCheckView
   /** Who this player is browsing InstaBrag as, and the friends-only posts that session shows. */
   instabrag: InstaBragView
+  /** Who this player is browsing Fakebook as, and the friends-only posts that session shows. */
+  fakebook: FakebookView
   /** This player's free peeks left today, and the log of every peek (both players see it). */
   peeks: PeeksView
   /** The pot (shared), this player's own account balance, and the transactions they may see. */
@@ -214,6 +232,7 @@ export type GameAction =
   | MailAction
   | CreepCheckAction
   | InstaBragAction
+  | FakebookAction
   | PeekAction
   | BankAction
   /** Player A only: a fake fraud alert from CreepCheck Outreach. */
@@ -232,6 +251,7 @@ export const initialGameState: GameState = {
   leads: initialLeads(),
   creepcheck: emptyCreepCheck,
   instabrag: emptyInstaBrag,
+  fakebook: emptyFakebook,
   peeks: emptyPeeks,
   bank: emptyBank,
   cheats: emptyCheats,
@@ -280,9 +300,11 @@ export function hasBurnerPhone(role: Role | null | undefined): boolean {
 export function canFileFact(state: GameState, playerId: string, fact: Fact): boolean {
   const tiers = accessForRole(state.roles[playerId] ?? null).filter((a) => a !== 'friends')
   if (canSeeFact(fact, tiers) || sessionFacts(state, playerId).has(fact.id)) return true
+  if (fakebookSessionFacts(state, playerId).has(fact.id)) return true
   return (
     factsOnPaidRows(paidRevealFor(state, playerId)).has(fact.id) ||
-    factsOnPosts(peekedPosts(state.peeks, playerId)).has(fact.id)
+    factsOnPosts(peekedPosts(state.peeks, playerId)).has(fact.id) ||
+    factsOnFakebookPosts(peekedFakebookPosts(state.peeks, playerId)).has(fact.id)
   )
 }
 
@@ -290,19 +312,25 @@ function instaBragHost(state: GameState): InstaBragHost {
   return {
     recognized: (playerId) => hasBurnerPhone(state.roles[playerId]),
     instabrag: state.instabrag,
+    fakebook: state.fakebook,
     work: state.work,
     mail: state.mail,
   }
 }
 
 function withInstaBrag(state: GameState, host: InstaBragHost): GameState {
-  if (host.instabrag === state.instabrag && host.work === state.work && host.mail === state.mail) {
+  if (
+    host.instabrag === state.instabrag &&
+    host.fakebook === state.fakebook &&
+    host.work === state.work &&
+    host.mail === state.mail
+  ) {
     return state
   }
   // A lock delivers what the mark was still typing: those lines get their notification too.
   const mail =
     host.work === state.work ? host.mail : notifyNewMessages(state.work, host.work, host.mail)
-  return { ...state, instabrag: host.instabrag, work: host.work, mail }
+  return { ...state, instabrag: host.instabrag, fakebook: host.fakebook, work: host.work, mail }
 }
 
 export function bothRolesTaken(roles: Record<string, Role>): boolean {
@@ -351,15 +379,27 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         leads.rng
       )
       const creepcheck = arriveTips(started.creepcheck, started.work)
-      // Player B's burner phone starts logged into the first persona.
+      // Player B's burner phone starts logged into the first persona, on both sites.
       const sessions: Record<string, PersonId> = {}
+      const fbSessions: Record<string, PersonId> = {}
       const first = switchablePersonas()[0]
+      const fbFirst = fakebookPersonas()[0]
       for (const [id, role] of Object.entries(started.roles)) {
         if (first && hasBurnerPhone(role)) sessions[id] = first.id
+        if (fbFirst && hasBurnerPhone(role)) fbSessions[id] = fbFirst.id
       }
       const instabrag = { ...started.instabrag, sessions }
+      const fakebook = { ...started.fakebook, sessions: fbSessions }
       const gameId = gameIdFor(leads.rng)
-      return { ...started, creepcheck, instabrag, gameId, day: emptyDay, phase: 'playing' }
+      return {
+        ...started,
+        creepcheck,
+        instabrag,
+        fakebook,
+        gameId,
+        day: emptyDay,
+        phase: 'playing',
+      }
     }
     case 'setDebug': {
       if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
@@ -417,7 +457,7 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       const online = validOnline(action.online)
       const done = withInstaBrag(
         withTips,
-        tickInstaBrag(instaBragHost(withTips), state.work.now, online)
+        tickFakebook(tickInstaBrag(instaBragHost(withTips), state.work.now, online))
       )
       const synced = {
         ...done,
@@ -487,6 +527,11 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       if (INSTABRAG_ACTIONS.has(action?.type)) {
         if (state.phase !== 'playing' || !state.roles[playerId]) return state
         const host = reduceInstaBrag(instaBragHost(state), action as InstaBragAction, playerId)
+        return withInstaBrag(state, host)
+      }
+      if (FAKEBOOK_ACTIONS.has(action?.type)) {
+        if (state.phase !== 'playing' || !state.roles[playerId]) return state
+        const host = reduceFakebook(instaBragHost(state), action as FakebookAction, playerId)
         return withInstaBrag(state, host)
       }
       if (MAIL_ACTIONS.has(action?.type)) {
@@ -705,6 +750,11 @@ export function viewGame(state: GameState, playerId: string): GameView {
       state.work
     ),
     instabrag: viewInstaBrag(instaBragHost(state), playerId, peekedPosts(state.peeks, playerId)),
+    fakebook: viewFakebook(
+      instaBragHost(state),
+      playerId,
+      peekedFakebookPosts(state.peeks, playerId)
+    ),
     peeks: viewPeeks(state.peeks, playerId, {
       paidSeat: hasPaidAccount(state.roles[playerId]),
       burnerPhone: hasBurnerPhone(state.roles[playerId]),

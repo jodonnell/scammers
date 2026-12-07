@@ -100,11 +100,12 @@ describe('friends-only posts', () => {
     expect(s.instabrag.follows).toEqual([
       expect.objectContaining({ personaId: 'mila', markId: 'derek' }),
     ])
-    const social = s.mail.emails.filter((e) => e.kind === 'social')
-    expect(social).toHaveLength(1)
-    expect(social[0]!.subject).toBe('Derek Pollard accepted Mila Reyes’s follow request')
+    const follows = (st: GameState) =>
+      st.mail.emails.filter((e) => e.kind === 'social' && e.from.name === 'InstaBrag')
+    expect(follows(s)).toHaveLength(1)
+    expect(follows(s)[0]!.subject).toBe('Derek Pollard accepted Mila Reyes’s follow request')
     // Only once.
-    expect(tick(s, MIN).mail.emails.filter((e) => e.kind === 'social')).toHaveLength(1)
+    expect(follows(tick(s, MIN))).toHaveLength(1)
   })
 
   it("shows Derek's private posts to B as Mila only after the follow-back", () => {

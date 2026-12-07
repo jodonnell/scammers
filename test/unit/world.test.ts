@@ -189,7 +189,9 @@ describe('world data: the Derek job', () => {
   it('keeps paid facts on paid CreepCheck pages and friends facts on friends-only posts', () => {
     for (const page of PAGES) {
       if (page.access === 'paid') expect(page.kind, page.id).toBe('creepcheck')
-      if (page.access === 'friends') expect(page.kind, page.id).toBe('instabragPost')
+      if (page.access === 'friends') {
+        expect(['instabragPost', 'fakebookPost'], page.id).toContain(page.kind)
+      }
       if (page.kind === 'creepcheck')
         expect(page.access).toBe(page.tier === 'paid' ? 'paid' : 'public')
     }

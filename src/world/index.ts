@@ -3,6 +3,7 @@
 
 import { DEREK_CREEPCHECK } from './derek/creepcheck'
 import { DEREK_FACTS } from './derek/facts'
+import { DEREK_FAKEBOOK_POSTS, DEREK_FAKEBOOK_PROFILES } from './derek/fakebook'
 import { DEREK_INSTABRAG_POSTS, DEREK_INSTABRAG_PROFILES } from './derek/instabrag'
 import { DEREK_JOB, DEREK_PEOPLE } from './derek/people'
 import { DEREK_SNOOGLE } from './derek/snoogle'
@@ -21,6 +22,8 @@ import {
   type CreepCheckRecordPage,
   type Fact,
   type FactDef,
+  type FakebookPostPage,
+  type FakebookProfilePage,
   type FactId,
   type InstaBragPostPage,
   type InstaBragProfilePage,
@@ -44,6 +47,8 @@ export const PAGES: Page[] = [
   ...DEREK_WORKEDUP,
   ...DEREK_INSTABRAG_PROFILES,
   ...DEREK_INSTABRAG_POSTS,
+  ...DEREK_FAKEBOOK_PROFILES,
+  ...DEREK_FAKEBOOK_POSTS,
   ...DEREK_THREDDIT_THREADS,
   ...DEREK_CREEPCHECK,
   ...DEREK_SNOOGLE,
@@ -73,6 +78,10 @@ export function pageTexts(page: Page): Text[] {
       return [page.bio]
     case 'instabragPost':
       return [page.caption, ...page.comments.map((c) => c.text)]
+    case 'fakebookProfile':
+      return [...page.intro, page.bio]
+    case 'fakebookPost':
+      return [page.text, ...page.comments.map((c) => c.text)]
     case 'threddit':
       return [page.body, ...page.comments.map((c) => c.text)]
     case 'creepcheck':
@@ -164,6 +173,27 @@ export function instaBragPosts(personId: PersonId): InstaBragPostPage[] {
 /** Every InstaBrag post, newest first. Includes friends-only posts: filter by access. */
 export function instaBragAllPosts(): InstaBragPostPage[] {
   return newestFirst(PAGES.filter((p): p is InstaBragPostPage => p.kind === 'instabragPost'))
+}
+
+export function fakebookProfile(personId: PersonId): FakebookProfilePage | undefined {
+  return PAGES.find(
+    (p): p is FakebookProfilePage => p.kind === 'fakebookProfile' && p.personId === personId
+  )
+}
+
+/** Whose timeline a Fakebook post is on: its wall owner, or else its author. */
+export function fakebookWallOf(post: Pick<FakebookPostPage, 'authorId' | 'wallId'>): PersonId {
+  return post.wallId ?? post.authorId
+}
+
+/** Every Fakebook post, newest first. Includes friends-only posts: filter by access. */
+export function fakebookAllPosts(): FakebookPostPage[] {
+  return newestFirst(PAGES.filter((p): p is FakebookPostPage => p.kind === 'fakebookPost'))
+}
+
+/** The posts on a person's Fakebook timeline, newest first. Includes friends-only posts. */
+export function fakebookTimeline(personId: PersonId): FakebookPostPage[] {
+  return fakebookAllPosts().filter((p) => fakebookWallOf(p) === personId)
 }
 
 /** A person's Threddit threads, newest first. */
