@@ -1,7 +1,7 @@
 // Private messages in the paid CreepCheck account (Player A's): the account's welcome, billing
 // notices and tip-offs, like the offer to buy Derek's file (scams/01-catfish-derek.md, "Selling
-// Derek's file"). Each arrives once, on the host, when its trigger first holds on a tick.
-// Accepting an offer comes with the money chunks (4.3); for now they're just messages.
+// Derek's file"). Each arrives once, on the host, when its trigger first holds on a tick. An
+// offer can be accepted from the message (src/game/cheats/sale.ts).
 
 import type { WorkState } from '../jobs'
 
@@ -10,8 +10,13 @@ export interface TipDef {
   from: string
   subject: string
   body: string[]
-  /** True once it should arrive. `arrived` maps tips that already came in to their arrival time. */
-  due: (work: WorkState, arrived: ReadonlyMap<string, number>) => boolean
+  /**
+   * True once it should arrive. `arrived` maps tips that already came in to their arrival time;
+   * `sold` lists the job definitions whose mark's file has been sold.
+   */
+  due: (work: WorkState, arrived: ReadonlyMap<string, number>, sold: readonly string[]) => boolean
+  /** An offer to buy this job's mark's file: the message gets an Accept button. */
+  offer?: { jobDefId: string }
 }
 
 const MINUTE = 60_000
@@ -48,6 +53,7 @@ export const TIPS: TipDef[] = [
       'Your partner never has to know. That’s sort of the whole product.',
       '— V.',
     ],
+    offer: { jobDefId: 'derek' },
     due: (work) => {
       const job = derekJob(work)
       if (!job || job.status !== 'active') return false
@@ -63,11 +69,25 @@ export const TIPS: TipDef[] = [
       'My buyer only calls him once or twice. Pretends to be his bank. Barely counts.',
       'Offer’s good until he wises up. Or until your partner does.',
     ],
-    due: (work, arrived) => {
+    offer: { jobDefId: 'derek' },
+    due: (work, arrived, sold) => {
       const offer = arrived.get('derek-offer')
       if (offer === undefined || work.now - offer < FOLLOW_UP_AFTER_MS) return false
-      return derekJob(work)?.status === 'active'
+      return derekJob(work)?.status === 'active' && !sold.includes('derek')
     },
+  },
+  {
+    // Sent by the sale itself (src/game/cheats/sale.ts), never by a trigger.
+    id: 'derek-offer-paid',
+    from: 'Vic at QuietLedger Data',
+    subject: 'Re: Your guy Derek (paid)',
+    body: [
+      'Pleasure doing business. $800 is in your personal account. The memo says “consulting.” You consulted.',
+      'My buyer will give him a little call in a bit. Nothing personal. Well. Extremely personal, technically.',
+      'This message will not self-destruct. We keep everything. That’s the whole business model.',
+      '— V.',
+    ],
+    due: () => false,
   },
   {
     id: 'renewal',

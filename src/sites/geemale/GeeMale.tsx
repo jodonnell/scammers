@@ -86,7 +86,11 @@ export function GeeMale({ site }: { site: SiteInfo }) {
           ) : emailId ? (
             <EmailView emailId={emailId} />
           ) : (
-            <EmailList emails={folder === 'archive' ? archive : inbox} folder={folder} />
+            <EmailList
+              emails={folder === 'archive' ? archive : inbox}
+              gaps={state.mail.deleted.filter((d) => d.archived === (folder === 'archive'))}
+              folder={folder}
+            />
           )}
         </main>
       </div>

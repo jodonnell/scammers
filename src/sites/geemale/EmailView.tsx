@@ -75,6 +75,12 @@ export function EmailView({ emailId }: { emailId: string }) {
               {email.openedAt !== null && ` at ${formatGameTime(email.openedAt)}`}
             </div>
           )}
+          {email.archived && email.archivedBy && (
+            <div className="gm-opened">
+              Archived by {playerName(players, selfId, email.archivedBy)}
+              {email.archivedAt !== undefined && ` at ${formatGameTime(email.archivedAt)}`}
+            </div>
+          )}
         </div>
       </div>
       <FactText as="div" className="gm-message-body" text={email.body} />

@@ -46,6 +46,11 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           Operation account yourself. At 5 PM the Broker takes his quota from Operation and the rest
           splits 50/50. SalesFarce keeps score: the quota, the pipeline, who's pulling their weight.
         </li>
+        <li>
+          <strong>Trust, but peek.</strong> Whoever collects can move less than they got, slip a
+          side request into an ask, or work the mark on the side. Every cheat leaves traces: what
+          the mark says, alerts in GeeMale, a free peek at your partner's Wells Fargone.
+        </li>
       </ol>
       <p className="muted">
         Talk over voice chat the whole time. {keepOpenLine(isHost, isMainTab)}

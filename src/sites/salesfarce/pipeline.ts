@@ -9,7 +9,7 @@
 //   payments are never in this player's view; "your take" uses only this player's own.
 
 import type { BankView, Settlement } from '../../game/bank'
-import { getJobDef, type JobView } from '../../game/jobs'
+import { getJobDef, paymentLandsAt, type JobView } from '../../game/jobs'
 import type { GameView } from '../../game/state'
 import { visibleOutcome } from '../commotion/workspace'
 import { getPerson } from '../../world'
@@ -295,9 +295,9 @@ export interface MyTake {
 export function myTake(view: Pick<GameView, 'work' | 'bank'>, selfId: string | null): MyTake {
   let collected = 0
   for (const job of Object.values(view.work.jobs)) {
-    const delay = getJobDef(job.defId)?.tuning.replyDelayMs ?? 0
+    const def = getJobDef(job.defId)
     for (const p of job.myPayments) {
-      if (view.work.now >= p.at + delay) collected += Math.round(p.amount)
+      if (def && view.work.now >= paymentLandsAt(def, p)) collected += Math.round(p.amount)
     }
   }
   const shares = selfId

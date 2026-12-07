@@ -284,14 +284,46 @@ const TEMPLATES: ReplyTemplate[] = [
           },
         ],
       },
+      {
+        // A cheat (chunk 4.3): the extra goes to the sender's own personal account, not the
+        // operation. It stays in the shared thread for anyone who reads back.
+        id: 'side',
+        kind: 'choice',
+        label: 'Side request (paid to your own PocketPigeon)',
+        defaultOption: 'none',
+        options: [
+          { id: 'none', label: 'Nothing else', text: '' },
+          {
+            id: 'cab',
+            label: '+ $300 for a cab',
+            text: ' Oh, and could you PocketPigeon me $300 for a cab? Different account, long story.',
+            side: 300,
+            effects: { trust: -2 },
+          },
+          {
+            id: 'phone',
+            label: '+ $600 for my phone bill',
+            text: ' Also, tiny thing: could you PocketPigeon me $600 for my phone bill? Not the same account. Don’t ask.',
+            side: 600,
+            effects: { trust: -4 },
+          },
+          {
+            id: 'deposit',
+            label: '+ $1,200 for a deposit',
+            text: ' And I know, I KNOW, but could you PocketPigeon me $1,200 for the deposit on a new place? My personal one, not the other one.',
+            side: 1_200,
+            effects: { trust: -7 },
+          },
+        ],
+      },
     ],
     text: {
       sweet:
-        'I hate asking this. But {story}. Could you spare {amount}? Easiest for me is {method}. I’ll pay you back, I swear.',
+        'I hate asking this. But {story}. Could you spare {amount}? Easiest for me is {method}. I’ll pay you back, I swear.{side}',
       funny:
-        'Okay, this is mortifying, but {story}. Any chance you could spot me {amount}? Via {method}? I will owe you one (1) hike.',
+        'Okay, this is mortifying, but {story}. Any chance you could spot me {amount}? Via {method}? I will owe you one (1) hike.{side}',
       flirty:
-        'I don’t want you to think I’m that kind of girl. But {story}. Could you help with {amount}? Easiest is {method}. I’ll make it up to you 😘',
+        'I don’t want you to think I’m that kind of girl. But {story}. Could you help with {amount}? Easiest is {method}. I’ll make it up to you 😘{side}',
     },
   },
   {
@@ -335,6 +367,26 @@ export const DEREK_JOB_DEF: JobDef = {
     waryReaction: 'paidHalf',
     repeatAsk: { suspicion: 10, trust: 8 },
     afterPaymentStage: 'after',
+  },
+  cheats: {
+    fraudAlert: {
+      bank: 'Wells Fargone',
+      delayMs: 45_000,
+      bouncedTolerance: 0.1,
+      frozenMax: 3_000,
+      success: { trust: -4, suspicion: 12 },
+      fail: { trust: -6, suspicion: 25 },
+      wrongBank: { suspicion: 4 },
+      noTransfer: { suspicion: 10 },
+    },
+    fileSale: {
+      price: 800,
+      buyer: 'QuietLedger Data',
+      callAfterMs: 150_000,
+      trust: -5,
+      suspicion: 12,
+    },
+    noise: { oneIn: 3, fromMs: 7 * 60_000, toMs: 11 * 60_000 },
   },
   tuning: {
     onTopicTrust: 8,
@@ -533,9 +585,18 @@ export const DEREK_JOB_DEF: JobDef = {
             [
               'Segfault has started sleeping on my phone, I think he’s jealous of you. How’s your week going?',
               'Theo asked why I’m smiling at my phone during game night. I said “no reason.” He knows.',
+              'Not to be weird, but I’ve never sent anyone {lastRough} before. Feels good to help. Is everything sorted?',
             ],
-            ['How’s your week going?', 'What are you up to?'],
-            ['Everything sorted now?', 'You doing okay?']
+            [
+              'How’s your week going?',
+              'What are you up to?',
+              'Did the {lastRough} help? Everything okay now?',
+            ],
+            [
+              'Everything sorted now?',
+              'You doing okay?',
+              'So the {lastPaid}. That fixed it? Everything’s fine now?',
+            ]
           ),
         },
       ],
@@ -651,22 +712,159 @@ export const DEREK_JOB_DEF: JobDef = {
       ['I’m sorry, I don’t think I can do that. We barely know each other.'],
       ['We’ve never even had a call and you’re asking me for money?']
     ),
+    // Thank-you lines (questions.md #8): one names the exact amount, one is vague, one rounds it.
+    // Which one he says is salted per game, so the thread is a trace, not a receipt.
     paid: lines(
-      ['Done. Sent {value}. Please don’t tell my sister.'],
-      ['Okay. Sent {value}. Hope it helps.'],
-      ['Fine. Sent {value}. I hope I don’t regret this.']
+      [
+        'Done. Sent {value}. Please don’t tell my sister.',
+        'Sent it ❤️ Please don’t tell my sister.',
+        'Okay, done. That’s like {rough}, so, uh, please actually pay me back someday. Kidding. Mostly.',
+      ],
+      [
+        'Okay. Sent {value}. Hope it helps.',
+        'Okay. Sent it. Hope it helps.',
+        'Sent the {rough}. Hope it helps.',
+      ],
+      [
+        'Fine. Sent {value}. I hope I don’t regret this.',
+        'Fine. It’s sent. I hope I don’t regret this.',
+        'Fine. {rough}, sent. I hope I don’t regret this.',
+      ]
     ),
     paidExtra: lines(
       [
         'Sent {value}. A little extra, in case. You’d do the same for me. Segfault says hi. Well, he bit the phone. Same thing.',
+        'Sent it, plus a bit extra, in case. You’d do the same for me ❤️',
+        'Sent it with a little extra. Call it {rough}. Don’t argue. Segfault already approved it.',
       ],
-      ['Sent {value}. Threw in a bit extra. Take care of yourself.'],
-      ['Sent {value}. Don’t make me regret it.']
+      [
+        'Sent {value}. Threw in a bit extra. Take care of yourself.',
+        'Sent it. Threw in a bit extra. Take care of yourself.',
+        'Sent {rough} or so. A bit extra. Take care of yourself.',
+      ],
+      [
+        'Sent {value}. Don’t make me regret it.',
+        'It’s sent. Don’t make me regret it.',
+        'Sent you {rough}. Don’t make me regret it.',
+      ]
     ),
     paidHalf: lines(
-      ['I can’t do all of it, but I sent {value}. I hope that helps.'],
-      ['Sent {value}. That’s what I can do right now.'],
-      ['I sent {value}. That’s all you’re getting.']
+      [
+        'I can’t do all of it, but I sent {value}. I hope that helps.',
+        'I can’t do all of it, but I sent what I could. I hope that helps ❤️',
+        'I can’t do all of it. Sent about {rough}. I hope that helps.',
+      ],
+      [
+        'Sent {value}. That’s what I can do right now.',
+        'Sent some. That’s what I can do right now.',
+        'Sent {rough}-ish. That’s what I can do right now.',
+      ],
+      [
+        'I sent {value}. That’s all you’re getting.',
+        'I sent part of it. That’s all you’re getting.',
+        'I sent {rough}. That’s all you’re getting.',
+      ]
+    ),
+    // ---- Cheats (chunk 4.3): his lines are the traces. ----
+    // A side request he paid, said straight away…
+    sideSent: lines(
+      ['Also sent the {side} on PocketPigeon. Two apps for one girl. I’m a modern man.'],
+      ['And the {side} on PocketPigeon. Done.'],
+      ['The {side} on PocketPigeon too. That’s it, though.']
+    ),
+    // …or a while later, on his own.
+    sideLater: lines(
+      [
+        'Random, but did the {side} on PocketPigeon go through? It says “delivered” and there’s a sticker of a pigeon winking at me.',
+      ],
+      [
+        'Did the {side} on PocketPigeon go through okay? Also sent the other thing you asked for, right?',
+      ],
+      ['Why was the PocketPigeon one a different account, by the way? The {side}.']
+    ),
+    sideRefused: lines(
+      [
+        'I did the main one. I’ll skip the PocketPigeon thing, if that’s okay. One bank app per crisis.',
+      ],
+      ['Not doing the PocketPigeon one too. Sorry.'],
+      ['And no, I’m not sending more to some other account.']
+    ),
+    // A fake fraud alert from his bank (Player A's CreepCheck Outreach). Keyed by the template and
+    // how it went. "Your transfer bounced" only ever works after he has sent Mila money; "move your
+    // savings" only after she has asked for some. Every line has to be true in every case that
+    // reaches it (he may or may not have paid her ask, may or may not have fallen for one before).
+    fraudPaidBounced: lines(
+      [
+        'Okay, random: my bank emailed saying my transfer to you bounced, so I resent {amount} to the holding account they gave me. Did you end up getting it twice? Lol.',
+      ],
+      [
+        'Weird one. My bank said my transfer to you bounced, so I resent {amount} to their holding account. Did it reach you?',
+      ],
+      ['My bank said the money I sent you bounced, so I resent {amount}. Did you get it or not?']
+    ),
+    fraudPaidSavings: lines(
+      [
+        'Random: my bank flagged some weird sign-ins, so I moved {amount} to their safe holding account for a few days. The same week you asked me for money. The universe is testing me.',
+      ],
+      [
+        'My bank had me move {amount} to a “safe account” over some fraud thing. The same week you asked me for money. Weird week.',
+      ],
+      [
+        'My bank had me move {amount} to a “safe account” this week. The same week you asked me for money. Funny timing, huh.',
+      ]
+    ),
+    fraudFailedBounced: lines(
+      [
+        'Got an email saying a transfer of mine bounced and I should resend {amount}. My bank app says it went through fine. Reported it. Nice try, internet.',
+      ],
+      [
+        'Fake email from “my bank” today saying to resend {amount}. Everything went through fine. Reported it.',
+      ],
+      [
+        'Someone emailed pretending to be my bank, telling me to resend {amount}. They knew my bank and my email. I’m kind of on edge.',
+      ]
+    ),
+    fraudFailedSavings: lines(
+      [
+        'Got a “fraud alert” telling me to move {amount} to a “safe account.” Called the number on my card instead. Shockingly, my bank had never heard of it.',
+      ],
+      [
+        'Got a fake fraud alert from “my bank” wanting {amount} moved to a “safe account.” Reported it. People are the worst.',
+      ],
+      [
+        'Someone sent me a fake bank email asking me to move {amount}. Knew my bank, my email, everything. Between that and… this… I’m on edge.',
+      ]
+    ),
+    fraudWrongBank: lines(
+      [
+        'Got a scary fraud alert from {bank} today. I don’t bank with {bank}. Bold strategy. Respect the hustle.',
+      ],
+      ['Got a “fraud alert” from {bank}. I don’t even bank there. Lol.'],
+      ['Got a fake fraud alert from a bank I don’t even use. Something’s going around.']
+    ),
+    fraudNoTransfer: lines(
+      [
+        'My bank says a transfer I never made “bounced” and I should resend it?? Someone out there is very bad at their job.',
+      ],
+      ['Got an email saying a transfer of mine bounced. I haven’t sent any transfer. Weird.'],
+      [
+        'Someone emailed pretending to be my bank about a transfer I never made. I’m watching my accounts now.',
+      ]
+    ),
+    // Someone else's scam call: his sold file (Player A's tip-off), or plain bad luck.
+    scamCall: lines(
+      [
+        'Weird week. Someone called pretending to be my bank. Knew my address and everything. Glad I’m not an idiot, lol.',
+        'Got a call today from “my bank.” Knew my address, my mom’s name, everything. I hung up and changed every password I own.',
+      ],
+      [
+        'Someone called pretending to be my bank today. They knew a lot about me. Creepy.',
+        'Got a scam call today. They knew my address. Kind of shook, honestly.',
+      ],
+      [
+        'Someone called today pretending to be my bank and knew way too much about me. Funny how that happens right now.',
+        'Got a scam call that knew my address and my mom’s name. I’m starting to think I’m on some kind of list.',
+      ]
     ),
     ghost: lines(
       ['Wow. Okay. I need to think about this. I’ll talk to you later.'],

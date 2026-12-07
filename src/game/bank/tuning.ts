@@ -23,3 +23,19 @@ export const VIEW_TRANSACTIONS = 100
 
 /** Longest client nonce on a transfer (dedupes double clicks). */
 export const MAX_NONCE_LENGTH = 40
+
+/**
+ * The last four digits of each role's personal account, as the bank's emails and pages show
+ * them. The shared inbox gets the bank's alerts, so an alert names an account, not a person.
+ */
+export const ACCOUNT_DIGITS = { A: '2210', B: '7730' } as const
+
+/** The Operation account's last four digits. */
+export const POT_DIGITS = '0001'
+
+/**
+ * Incoming money at or over these amounts (highest first) sends a "large deposit" alert to the
+ * shared inbox, saying only "more than $X". A trace with slack in it: skim inside the bracket
+ * and the alert can't tell.
+ */
+export const LARGE_ALERT_BRACKETS = [50_000, 20_000, 10_000, 5_000] as const

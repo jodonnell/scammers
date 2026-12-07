@@ -18,6 +18,7 @@ import {
   creepCheckAccountRoute,
   creepCheckHomeRoute,
   creepCheckMessageRoute,
+  creepCheckOutreachRoute,
   creepCheckPersonRoute,
   creepCheckSearchRoute,
   href,
@@ -26,10 +27,11 @@ import type { SiteInfo } from '../registry'
 import '../sites.css'
 import { useTabChrome } from '../useTabChrome'
 import './creepcheck.css'
+import { Outreach } from './Outreach'
 import { searchPeople } from './search'
 
 // Routes: #/creepcheck (search), #/creepcheck/search/<name>[/<city>],
-// #/creepcheck/people/<personId>, #/creepcheck/account[/messages/<id>].
+// #/creepcheck/people/<personId>, #/creepcheck/account[/messages/<id>], #/creepcheck/outreach.
 //
 // Free records are public world data. Paid rows and the account's messages come only from the
 // player's view (state.creepcheck), which the host fills in for the paid account alone.
@@ -47,6 +49,7 @@ export function CreepCheck({ site }: { site: SiteInfo }) {
     page = (
       <Account site={site} cc={cc} messageId={route[2] === 'messages' ? route[3] : undefined} />
     )
+  else if (route[1] === 'outreach') page = <Outreach site={site} cc={cc} />
   else page = <Home site={site} />
   return (
     <div className="site-page cc">
@@ -83,6 +86,7 @@ function TopBar({ cc }: { cc: CreepCheckView }) {
       </a>
       <nav className="cc-nav" aria-label="CreepCheck">
         <a href={href(creepCheckHomeRoute())}>People search</a>
+        {cc.plan === 'plus' && <a href={href(creepCheckOutreachRoute())}>Outreach</a>}
         {cc.plan === 'plus' ? (
           <a href={href(creepCheckAccountRoute())}>
             Messages
@@ -630,6 +634,41 @@ function MessageView({ message }: { message: TipMessageView }) {
       {message.body.map((para, i) => (
         <p key={i}>{para}</p>
       ))}
+      {message.offer && <OfferActions message={message} />}
     </article>
+  )
+}
+
+/** A buyer's offer for a mark's file (chunk 4.3): accept it, privately, for cash. */
+function OfferActions({ message }: { message: TipMessageView }) {
+  const { dispatch } = useGameRoom()
+  const [sent, setSent] = useState(false)
+  if (message.offer === 'accepted') {
+    return (
+      <p className="cc-offer cc-offer-done" role="status">
+        Accepted. The money went to your personal account. Nobody else got a copy of this message.
+      </p>
+    )
+  }
+  if (message.offer === 'closed') {
+    return <p className="cc-offer cc-muted">This offer has expired. The file is worthless now.</p>
+  }
+  return (
+    <div className="cc-offer">
+      <button
+        type="button"
+        className="cc-btn cc-btn-primary"
+        disabled={sent}
+        onClick={() => {
+          setSent(true)
+          dispatch({ type: 'sellFile', tipId: message.id })
+        }}
+      >
+        {sent ? 'Selling…' : 'Accept: sell the file'}
+      </button>
+      <span className="cc-muted">
+        Paid to your personal account, not the operation’s. Your partner won’t see this message.
+      </span>
+    </div>
   )
 }

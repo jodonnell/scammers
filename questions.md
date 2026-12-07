@@ -13,7 +13,7 @@ Format: **question**, the default chosen, and where it matters.
 5. **All world content ships to both browsers.** Paid CreepCheck records and friends-only posts are part of the game's code, so a player who opens the browser's developer tools could read them. The game only _shows_ each player what they have access to. Making it airtight would mean the host sends private content over the network instead of bundling it. Default: accept it for now, since it's a game between friends (the host can already see everything anyway). _(chunk 1.1)_
 6. **When should multiple simultaneous scams arrive?** Default: right after the first playable Derek job (new chunk 2.7, before the CreepCheck/peeks work), since the design calls them essential and your first playtest with Chief should include them. The alternative is leaving them for the end of the plan. _(plan order)_
 7. **Should players be able to close or walk away from a job?** After Derek pays, his thread stays open (he can be asked again) until he blocks Mila or ghosts. Default: no close button; a mark you stop answering just goes quiet. _(chunk 2.1)_
-8. **Should Derek always say the amount when he pays?** His thank-you message in the shared thread names the amount ("Sent $11,000 ❤️"). The design treats that as a trace that can catch a skimming partner, but if he _always_ says it, skimming is always easy to catch by reading the thread. Default: he always says it for now; chunk 4.3 (cheats) can make it occasional. _(chunks 2.1, 4.3)_
+8. **Should Derek always say the amount when he pays?** His thank-you message in the shared thread names the amount ("Sent $11,000 ❤️"). The design treats that as a trace that can catch a skimming partner, but if he _always_ says it, skimming is always easy to catch by reading the thread. Default (since chunk 4.3): per game he names the exact amount, says a vague "sent it", or gives a rounded figure, and his later lines remember the money roughly. _(chunks 2.1, 4.3)_
 9. **Should a chatty mark's messages bump one notification email, or send one email each?** Default: while a notification is unopened, new messages update it ("sent 3 messages"); once someone opens it, the next message makes a new one. One email per message would be noisier but leave more of a trail. _(chunk 2.2)_
 10. **How fast should the game clock run?** Default: real time, starting at 9:00 AM, so a full workday would be 8 real hours. A compressed day (e.g. 15–20 minutes) probably makes more sense and fits chunk 5.1 (workday loop). _(chunks 2.2, 5.1)_
 11. **How visible should clickable facts be before you hover?** Default: a faint dotted underline, so you can spot them if you look. The alternative is invisible until hover, which makes research harder and more like real snooping. _(chunk 2.3)_
@@ -67,6 +67,16 @@ Format: **question**, the default chosen, and where it matters.
     - If you're short, the shortfall becomes debt on tomorrow's bill and the Broker sends a scary email. There's no interest and no game over.
 
     Right numbers and consequence? _(chunk 4.1)_
+
+25. **Cheat balance (chunk 4.3).** Defaults:
+    - **Large-deposit alert:** big deposits (≥$5k) to a personal account send the shared inbox a bank alert. It shows the account's last four digits and a bracket ("more than $10,000"), not the sender.
+    - **Side payments:** these send an exact-amount PocketPigeon notice to the shared inbox. Deleting any email leaves a visible "Deleted by X" gap.
+    - **Side-request option:** it shows on every Derek ask, so the composer advertises the cheat.
+    - **Fake fraud alert:** it works once, only with Derek's real bank, and only for an amount near a real payment ("bounced") or up to $5k ("savings"). Failing can get Mila blocked.
+    - **Selling Derek's file:** it pays A $800 and makes Derek mention a scam call later. In about 1 game in 3 he mentions an unrelated scam call anyway, for deniability.
+    - **Bank peek:** a new peek, available to both players, shows what one job paid into the partner's account.
+
+    Too easy, too hard, too noisy? _(chunk 4.3)_
 
 ## Resolved
 

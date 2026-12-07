@@ -2,7 +2,7 @@
 // viewGame, so anything private to one player must be left out of the other's view.
 
 import { SYSTEM_PLAYER_ID } from '../net/protocol'
-import { canSeeFact, type Access, type Fact, type PersonId } from '../world'
+import { canSeeFact, getPerson, type Access, type Fact, type PersonId } from '../world'
 import {
   CREEPCHECK_ACTIONS,
   arriveTips,
@@ -54,7 +54,11 @@ import {
   type BankState,
   type BankView,
 } from './bank'
-import { settlementEmail } from './bank/emails'
+import { incomingEmails, settlementEmail } from './bank/emails'
+import { ACCOUNT_DIGITS } from './bank/tuning'
+import { emptyCheats, judgeSkims, syncCheats, type CheatRecord, type CheatState } from './cheats'
+import { sendOutreach, type CheatHost, type OutreachAction } from './cheats/fraud'
+import { sellFile, type SaleAction } from './cheats/sale'
 import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
@@ -120,6 +124,8 @@ export interface GameState {
   peeks: PeekState
   /** Wells Fargone: the shared pot, each player's personal account, every transaction. */
   bank: BankState
+  /** Every cheat and its evidence, for checking accusations (4.4). Never in a view (debug only). */
+  cheats: CheatState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -148,6 +154,8 @@ export interface GameView {
   debugPeeks: Record<string, number> | null
   /** Both players' balances and the pot. Null unless debug is on (dev builds only). */
   debugBank: BankDebug | null
+  /** The cheat ledger. Null unless debug is on (dev builds only). */
+  debugCheats: CheatRecord[] | null
 }
 
 export type GameAction =
@@ -163,6 +171,10 @@ export type GameAction =
   | InstaBragAction
   | PeekAction
   | BankAction
+  /** Player A only: a fake fraud alert from CreepCheck Outreach. */
+  | OutreachAction
+  /** Player A only: accept a CreepCheck tip-off's offer to buy a mark's file. */
+  | SaleAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
@@ -174,6 +186,7 @@ export const initialGameState: GameState = {
   instabrag: emptyInstaBrag,
   peeks: emptyPeeks,
   bank: emptyBank,
+  cheats: emptyCheats,
   debugPlayers: [],
 }
 
@@ -273,8 +286,12 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
     case 'start': {
       if (state.phase !== 'lobby' || !bothRolesTaken(state.roles)) return state
       // The Broker's big lead arrives as soon as the game starts; the rest trickle in on ticks.
-      const seeded = { ...state, leads: initialLeads(validSeed(action.seed) ?? undefined) }
-      const started = STARTING_JOBS.reduce((s, def) => startJobWithLead(s, def.id, def.id), seeded)
+      const leads = initialLeads(validSeed(action.seed) ?? undefined)
+      const seeded = { ...state, leads }
+      const started = seedJobs(
+        STARTING_JOBS.reduce((s, def) => startJobWithLead(s, def.id, def.id), seeded),
+        leads.rng
+      )
       const creepcheck = arriveTips(started.creepcheck, started.work)
       // Player B's burner phone starts logged into the first persona.
       const sessions: Record<string, PersonId> = {}
@@ -304,12 +321,12 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       if (state.phase !== 'playing') return state
       const work = reduceWork(state.work, action, playerId, () => false)
       if (work === state.work) return state
-      const ticked = {
+      const ticked = paymentNotices(state, {
         ...state,
         work,
         mail: notifyNewMessages(state.work, work, state.mail),
         bank: creditPayments(state.bank, work),
-      }
+      })
       const withLeads = arriveLeads(ticked, startJobWithLead)
       const creepcheck = arriveTips(withLeads.creepcheck, withLeads.work)
       const withTips =
@@ -319,7 +336,11 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         withTips,
         tickInstaBrag(instaBragHost(withTips), state.work.now, online)
       )
-      return booksDue(done.bank, done.work.now) ? closeBooks(done) : done
+      const closed = booksDue(done.bank, done.work.now) ? closeBooks(done) : done
+      return {
+        ...closed,
+        cheats: syncCheats(closed.cheats, closed.work, closed.bank, closed.peeks.log),
+      }
     }
     default: {
       if (CREEPCHECK_ACTIONS.has(action?.type)) {
@@ -331,18 +352,50 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       if (BANK_ACTIONS.has(action?.type)) {
         if (state.phase !== 'playing' || !state.roles[playerId]) return state
         const bank = reduceBank(state.bank, action as BankAction, playerId, state.work.now)
-        return bank === state.bank ? state : { ...state, bank }
+        if (bank === state.bank) return state
+        return {
+          ...state,
+          bank,
+          cheats: syncCheats(state.cheats, state.work, bank, state.peeks.log),
+        }
+      }
+      if (action?.type === 'outreachSend' || action?.type === 'sellFile') {
+        if (state.phase !== 'playing' || !hasPaidAccount(state.roles[playerId])) return state
+        const host: CheatHost = {
+          work: state.work,
+          bank: state.bank,
+          creepcheck: state.creepcheck,
+          cheats: state.cheats,
+        }
+        const next =
+          action.type === 'outreachSend'
+            ? sendOutreach(host, action, playerId)
+            : sellFile(host, action, playerId)
+        if (next === host) return state
+        return {
+          ...state,
+          ...next,
+          cheats: syncCheats(next.cheats, next.work, next.bank, state.peeks.log),
+        }
       }
       if (action?.type === 'peek') {
         const role = state.roles[playerId]
         if (state.phase !== 'playing' || !role) return state
+        const partner = partnerOf(state, playerId)
         const peeks = reducePeek(state.peeks, action, playerId, {
           paidSeat: hasPaidAccount(role),
           burnerPhone: hasBurnerPhone(role),
           ib: state,
           now: state.work.now,
+          bank: state.bank,
+          partner,
         })
-        return peeks === state.peeks ? state : { ...state, peeks }
+        if (peeks === state.peeks) return state
+        return {
+          ...state,
+          peeks,
+          cheats: syncCheats(state.cheats, state.work, state.bank, peeks.log),
+        }
       }
       if (INSTABRAG_ACTIONS.has(action?.type)) {
         if (state.phase !== 'playing' || !state.roles[playerId]) return state
@@ -360,7 +413,12 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       const work = reduceWork(state.work, action as WorkAction, playerId, (fact) =>
         canFileFact(state, playerId, fact)
       )
-      return work === state.work ? state : { ...state, work }
+      if (work === state.work) return state
+      const cheats =
+        action.type === 'sendReply'
+          ? syncCheats(state.cheats, work, state.bank, state.peeks.log)
+          : state.cheats
+      return { ...state, work, cheats }
     }
   }
 }
@@ -380,8 +438,65 @@ export function closeBooks(state: GameState): GameState {
   const players = Object.keys(state.roles).sort(
     (a, b) => order.indexOf(state.roles[a]!) - order.indexOf(state.roles[b]!)
   )
+  // Money still not in Operation when the books close was skimmed.
+  const judged = judgeSkims(state.cheats, state.bank)
   const { bank, settlement } = settleDay(state.bank, players, state.work.now)
-  return { ...state, bank, mail: addEmail(state.mail, settlementEmail(settlement), state.work.now) }
+  return {
+    ...state,
+    bank,
+    mail: addEmail(state.mail, settlementEmail(settlement), state.work.now),
+    cheats: syncCheats(judged, state.work, bank, state.peeks.log),
+  }
+}
+
+/** The other player with a role, if there is one (whose account a bank peek looks into). */
+export function partnerOf(state: Pick<GameState, 'roles'>, playerId: string): string | null {
+  return Object.keys(state.roles).find((id) => id !== playerId) ?? null
+}
+
+/**
+ * Per-game randomness for the starting jobs (from the game seed): which version of his money
+ * lines a mark uses, and whether he gets an unrelated scam call (JobDef.cheats.noise), so a mark
+ * mentioning one isn't proof anyone sold him out.
+ */
+function seedJobs(state: GameState, seed: number): GameState {
+  const jobs = { ...state.work.jobs }
+  for (const job of Object.values(jobs)) {
+    const def = getJobDef(job.defId)
+    const noise = def?.cheats?.noise
+    const salt = (seed >>> 0) % 997
+    let mentions = job.mentions
+    if (noise && ((seed >>> 4) + 1) % noise.oneIn === 0) {
+      const at = noise.fromMs + ((seed >>> 8) % Math.max(1, noise.toMs - noise.fromMs))
+      mentions = [...(mentions ?? []), { key: 'scamCall', notBefore: at, trace: 'noise' }]
+    }
+    jobs[job.id] = { ...job, salt, ...(mentions ? { mentions } : {}) }
+  }
+  return { ...state, work: { ...state.work, jobs } }
+}
+
+/**
+ * Money that just landed in personal accounts: PocketPigeon notices and large-deposit alerts in
+ * the shared inbox (src/game/bank/emails.ts), noted in the cheat ledger by transaction.
+ */
+function paymentNotices(before: GameState, after: GameState): GameState {
+  const fresh = after.bank.transactions.slice(before.bank.transactions.length)
+  let { mail, cheats } = after
+  for (const tx of fresh) {
+    if (tx.kind !== 'payment' || tx.to.kind !== 'wallet' || tx.from.kind !== 'mark') continue
+    const role = after.roles[tx.to.playerId]
+    const digits = role ? ACCOUNT_DIGITS[role] : '0000'
+    const sender = getPerson(tx.from.personId)?.name ?? 'Someone'
+    const emailIds: string[] = []
+    for (const email of incomingEmails(tx, digits, sender)) {
+      mail = addEmail(mail, email, tx.at)
+      emailIds.push(`mail${mail.seq}`)
+    }
+    if (emailIds.length) {
+      cheats = { ...cheats, paymentEmails: { ...cheats.paymentEmails, [tx.id]: emailIds } }
+    }
+  }
+  return mail === after.mail ? after : { ...after, mail, cheats }
 }
 
 /** Starts a job and drops the Broker's lead email in the shared inbox. */
@@ -422,7 +537,8 @@ export function viewGame(state: GameState, playerId: string): GameView {
     creepcheck: viewCreepCheck(
       state.creepcheck,
       hasPaidAccount(state.roles[playerId]),
-      paidRevealFor(state, playerId)
+      paidRevealFor(state, playerId),
+      state.work
     ),
     instabrag: viewInstaBrag(instaBragHost(state), playerId, peekedPosts(state.peeks, playerId)),
     peeks: viewPeeks(state.peeks, playerId, {
@@ -435,6 +551,7 @@ export function viewGame(state: GameState, playerId: string): GameView {
     debugLogins: state.debugPlayers.includes(playerId) ? { ...state.instabrag.meters } : null,
     debugPeeks: state.debugPlayers.includes(playerId) ? debugPeeks(state) : null,
     debugBank: state.debugPlayers.includes(playerId) ? debugBank(state.bank) : null,
+    debugCheats: state.debugPlayers.includes(playerId) ? state.cheats.records : null,
   }
 }
 

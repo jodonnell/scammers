@@ -1,7 +1,9 @@
 // Free peeks (chunk 3.3): each player gets a few looks a day into their partner's tool, without
 // asking the partner. Player B (no paid seat) peeks one locked row of a CreepCheck report;
-// Player A (no burner phone) peeks one friends-only InstaBrag post. A peek is permanent for the
-// game and only ever reveals to the player who spent it.
+// Player A (no burner phone) peeks one friends-only InstaBrag post. Either can also peek into the
+// partner's Wells Fargone account (chunk 4.3): what one job's mark (or anyone else) paid into it
+// so far, the skimming check. A peek is permanent for the game and only ever reveals to the
+// player who spent it.
 //
 // Reveals flow through the same per-player structures as the tools themselves: CreepCheck's
 // paid-row reveal list (paidRevealFor) and the player's InstaBrag posts (viewInstaBrag), both
@@ -16,6 +18,7 @@ import {
   type InstaBragPostPage,
   type PersonId,
 } from '../world'
+import type { BankState, Transaction } from './bank'
 import { isLockedField, peekedRowIds } from './creepcheck/records'
 import {
   friendsPostsFor,
@@ -28,9 +31,33 @@ import {
 /** Peeks per player per workday. Until the workday loop (5.1), the whole game is one day. */
 export const PEEKS_PER_DAY = 3
 
+/** What a bank peek showed: one deposit into the partner's account. */
+export interface BankPeekRow {
+  at: number
+  amount: number
+  /** The bank's description ("Incoming wire from DEREK POLLARD", "PocketPigeon from…"). */
+  memo: string
+}
+
 export type PeekEntry =
   | {
+      tool: 'bank'
+      /** `pk<n>`: for the cheat ledger's evidence. */
+      id?: string
+      by: string
+      /** Whose personal account. */
+      target: string
+      jobId: string
+      at: number
+      /**
+       * Money into that account from this job, as it stood at the peek. Only the peeker and the
+       * account's owner get this in their view.
+       */
+      found?: BankPeekRow[]
+    }
+  | {
       tool: 'creepcheck'
+      id?: string
       /** The player who peeked. */
       by: string
       personId: PersonId
@@ -40,6 +67,7 @@ export type PeekEntry =
     }
   | {
       tool: 'instabrag'
+      id?: string
       by: string
       /** Whose profile they peeked at. */
       personId: PersonId
@@ -68,6 +96,8 @@ export type PeekAction =
   | { type: 'peek'; tool: 'creepcheck'; personId: PersonId; field: string; used: number }
   /** The newest friends-only post on this profile that the player can't see yet. */
   | { type: 'peek'; tool: 'instabrag'; personId: PersonId; used: number }
+  /** What one job has paid into the partner's personal account so far. */
+  | { type: 'peek'; tool: 'bank'; jobId: string; used: number }
 
 export interface PeeksView {
   perDay: number
@@ -93,6 +123,20 @@ export interface PeekHost {
   burnerPhone: boolean
   ib: Pick<InstaBragHost, 'instabrag' | 'work'>
   now: number
+  /** For bank peeks: the bank, and the partner whose account a peek looks into (if any). */
+  bank?: BankState
+  partner?: string | null
+}
+
+/** Money into `playerId`'s personal account from one job (mark payments, side money, sales). */
+export function bankPeekTxs(bank: BankState, playerId: string, jobId: string): Transaction[] {
+  return bank.transactions.filter(
+    (t) =>
+      (t.kind === 'payment' || t.kind === 'sale') &&
+      t.to.kind === 'wallet' &&
+      t.to.playerId === playerId &&
+      t.jobId === jobId
+  )
 }
 
 /** Row ids a player's CreepCheck peeks unlocked (for paidRevealFor). */
@@ -154,8 +198,22 @@ export function reducePeek(
   if (action?.used !== (peeks.used[playerId] ?? 0)) return peeks
   const spend = (entry: PeekEntry): PeekState => ({
     used: { ...peeks.used, [playerId]: (peeks.used[playerId] ?? 0) + 1 },
-    log: [...peeks.log, entry],
+    log: [...peeks.log, { ...entry, id: `pk${peeks.log.length + 1}` }],
   })
+
+  if (action?.tool === 'bank') {
+    const { jobId } = action
+    const { bank, partner } = host
+    if (!bank || !partner || partner === playerId) return peeks
+    if (typeof jobId !== 'string' || !Object.hasOwn(host.ib.work.jobs, jobId)) return peeks
+    const found = bankPeekTxs(bank, partner, jobId).map((t) => ({
+      at: t.at,
+      amount: t.amount,
+      memo: t.memo,
+    }))
+    return spend({ tool: 'bank', by: playerId, target: partner, jobId, at: host.now, found })
+  }
+
   const { personId } = action ?? {}
   if (typeof personId !== 'string') return peeks
 
@@ -206,6 +264,13 @@ export function viewPeeks(
     left: into ? peeksLeft(peeks, playerId) : 0,
     used: peeks.used[playerId] ?? 0,
     into,
-    log: [...peeks.log].reverse(),
+    // A bank peek's findings are the partner's private money: only the peeker and the owner.
+    log: [...peeks.log]
+      .reverse()
+      .map((p) =>
+        p.tool === 'bank' && p.by !== playerId && p.target !== playerId
+          ? { ...p, found: undefined }
+          : p
+      ),
   }
 }

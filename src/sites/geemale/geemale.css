@@ -226,6 +226,13 @@
   color: #202124;
 }
 
+.gm-row-archived {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--gm-muted);
+  font-style: italic;
+}
+
 .gm-row-actions {
   display: none;
   gap: 0.25rem;
@@ -539,4 +546,17 @@
   font-size: 13px;
   font-style: italic;
   border-bottom: 1px solid #eceef3;
+}
+
+/* A deleted email's gap (chunk 4.3): who deleted something, and when. Nothing else. */
+.gm-row.gm-gap {
+  padding: 6px 14px 6px 52px;
+  background: repeating-linear-gradient(-45deg, #fafafa, #fafafa 8px, #f1f1f1 8px, #f1f1f1 16px);
+  color: #80868b;
+  font-style: italic;
+  font-size: 0.8125rem;
+}
+
+.gm-gap-text {
+  flex: 1;
 }

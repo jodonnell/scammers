@@ -51,6 +51,11 @@ export interface ChoiceOption {
   /** A contradiction if the persona sheet already has one of these values. */
   conflicts?: PersonaClaim[]
   effects?: Effects
+  /**
+   * A side request (cheat, chunk 4.3): on top of the ask, the persona asks for this much to be
+   * sent on PocketPigeon to the sender's own personal account. Counts against his limit.
+   */
+  side?: number
 }
 
 export type BlankDef =
@@ -61,7 +66,14 @@ export type BlankDef =
    * invents (added to the sheet when sent).
    */
   | { id: string; kind: 'persona'; label: string; field: FieldKey }
-  | { id: string; kind: 'choice'; label: string; options: ChoiceOption[] }
+  | {
+      id: string
+      kind: 'choice'
+      label: string
+      options: ChoiceOption[]
+      /** An option the composer starts on (an optional extra, e.g. "no side request"). */
+      defaultOption?: string
+    }
   /** A dollar amount (the ask). */
   | { id: string; kind: 'amount'; label: string; min: number; max: number }
 
@@ -194,6 +206,42 @@ export interface JobDef {
   /** Sent when he's been left waiting too long. */
   nudges: MoodLines
   tuning: Tuning
+  /** What the cheats (chunk 4.3) do to this mark. Omitted: they don't apply to him. */
+  cheats?: JobCheats
+}
+
+/** How a mark takes the cheats aimed at him (src/game/cheats). Reaction keys in JobDef.reactions. */
+export interface JobCheats {
+  /** A fake fraud alert from "his bank" (Player A's CreepCheck Outreach). */
+  fraudAlert?: {
+    /** The bank he really uses (on his paid CreepCheck record). Any other bank: he laughs it off. */
+    bank: string
+    /** How long until he acts on it (and any money lands). */
+    delayMs: number
+    /** "Your transfer bounced": the amount must be within this fraction of one he really sent. */
+    bouncedTolerance: number
+    /** "Move your savings to a safe account": the most he'll move. */
+    frozenMax: number
+    success: { trust: number; suspicion: number }
+    fail: { trust: number; suspicion: number }
+    wrongBank: { suspicion: number }
+    /** "Your transfer bounced" before he ever sent one. */
+    noTransfer: { suspicion: number }
+  }
+  /** His file sold to a data broker's buyer (Player A's CreepCheck tip-off). */
+  fileSale?: {
+    price: number
+    buyer: string
+    /** The buyer's scam call comes this long after the sale. He's on guard from then on. */
+    callAfterMs: number
+    trust: number
+    suspicion: number
+  }
+  /**
+   * Bad luck that isn't anyone's fault: in one game out of `oneIn`, he mentions a scam call
+   * anyway, somewhere in this window of game time. Makes a real trace deniable.
+   */
+  noise?: { oneIn: number; fromMs: number; toMs: number }
 }
 
 export interface Tuning {
@@ -242,6 +290,40 @@ export interface Message {
 export interface PendingMessage {
   text: string
   deliverAt: number
+  /**
+   * Evidence tags (host only): once it lands, its message id is filed under each tag in
+   * JobState.traces, e.g. `pay:<paymentId>` for a thank-you line or a cheat id for a mention.
+   */
+  traces?: string[]
+}
+
+/**
+ * Something the mark will bring up on his own once `notBefore` has passed and it's the players'
+ * move (an unprompted message, like a nudge): a weird bank email, a scam call. Host only.
+ */
+export interface Mention {
+  /** Reaction key (JobDef.reactions). */
+  key: string
+  vars?: Record<string, string>
+  notBefore: number
+  /** Evidence tag for the message (see PendingMessage.traces). */
+  trace?: string
+  /**
+   * The cheat topped out his suspicion: when this comes due he says it and blocks the persona,
+   * whoever's move it is (see hitMark).
+   */
+  blocks?: true
+}
+
+/** A side request sent in an ask (host only): the cheat ledger's source for side payments. */
+export interface SideRequest {
+  /** The ask message it was in. */
+  messageId: string
+  by: string
+  amount: number
+  at: number
+  /** The side payment, if he sent it. */
+  paymentId?: string
 }
 
 export interface ThreadClaim {
@@ -267,9 +349,14 @@ export type JobOutcome =
    */
   | { kind: 'locked'; at: number }
 
-/** Money the mark sent. An event, not the end of the job: he can be asked again. */
+/**
+ * Money the mark sent. An event, not the end of the job: he can be asked again. Main payments
+ * (no `kind`) answer the persona's ask and are the operation's money. `side` (a side request
+ * paid on PocketPigeon) and `fraud` (he fell for a fake bank email) are personal: the cheater's.
+ */
 export interface Payment {
   id: string
+  kind?: 'side' | 'fraud'
   /** What Mila asked for. */
   asked: number
   /** What he sent. */
@@ -278,9 +365,11 @@ export interface Payment {
   story: string
   /** The player who sent the ask. Later chunks route the money to them first. */
   collector: string
-  /** The ask message that earned it. */
+  /** The ask message that earned it (a fraud payment: the outreach email's id). */
   messageId: string
   at: number
+  /** When it lands in the collector's account, if not `at` + the mark's reply delay. */
+  landsAt?: number
 }
 
 export interface JobState {
@@ -309,6 +398,15 @@ export interface JobState {
   /** Hidden: he'll keep chatting and promising, but never pays again. */
   timeWaster: boolean
   outcome: JobOutcome | null
+  // Host only (chunk 4.3), never in a view. Optional so older saved shapes still load.
+  /** Per-game salt for picking which version of a money line he says (from the game seed). */
+  salt?: number
+  /** Things he'll bring up on his own (traces of cheats, or unrelated bad luck). */
+  mentions?: Mention[]
+  /** Evidence tag → ids of the messages that carry it (see PendingMessage.traces). */
+  traces?: Record<string, string[]>
+  /** Side requests sent in asks, paid or not. */
+  sideRequests?: SideRequest[]
 }
 
 // ---- Dossier and persona sheet ----

@@ -119,7 +119,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - A shared pot and personal wallets, with a transaction history.
   - Payments land in the collector's account (whoever made the ask), and the collector deposits them into the pot. End of day: pay the quota, split the rest 50/50.
 - [x] **4.2 SalesFarce.** Dashboard with quota progress, jobs in progress and done, earnings and stats.
-- [ ] **4.3 Cheats for the Derek job.**
+- [x] **4.3 Cheats for the Derek job.**
   - **Skimming:** payments land in the collector's account; depositing to the pot is a separate step where they can report less. Traces: the mark's message, the payment notification email, peeks.
   - **Side payment:** the ask can include a personal payment request, which triggers a Venmoney notification email. Deleting that email leaves a visible gap in the inbox.
   - **Under-report and double-dip:** Player A can send Derek a fake fraud-alert email for personal profit.
@@ -221,6 +221,11 @@ Defaults chosen while building, so they're easy to revisit:
 - (4.2) Pipeline stages: Your Move, New Leads, In Progress (claimed), Waiting on Mark, Closed Won (credited to whoever sent the winning ask), Closed Lost, Went Cold — using visibleOutcome timing. Derek stays open after paying. Waiting times are measured only from visible messages, never from hidden patience.
 - (4.2) Dead ends use the same patience and give-up timing as real quick scams, so timing never gives them away.
 - (4.2) New view data: `JobView.repliesBy`/`lastReplyBy` (whole thread) and `BankView.deposits` (totals by depositor and job over the full history).
+- (4.3) Skimming traces: Derek's thank-you names the exact amount, a vague "sent it" or a rounded figure (seeded per game), and his later lines recall the money roughly; a Wells Fargone large-deposit alert (≥$5k, account last-4 digits and a bracket) goes to the shared inbox; a bank peek (same 3 a day, both roles) shows one job's money into the partner's account; SalesFarce shows deposits per job.
+- (4.3) Side requests are an optional blank on Derek's ask (+$300/$600/$1,200, PocketPigeon, paid to the sender's wallet). They cost trust and count toward his limit. A PocketPigeon notice with the exact amount goes to the shared inbox. Deleting any email leaves a "Deleted by X" gap (payment and alert gaps are never dropped); archiving shows who archived.
+- (4.3) Player A's fake fraud alert is sent from CreepCheck Outreach (private to A): it works once, needs Derek's real bank and a plausible amount, and failure raises suspicion and can get Mila blocked. Derek's later line about it, matched to what actually happened, is the trace.
+- (4.3) Selling Derek's file pays A $800 privately; Derek later mentions a scam call, and in about 1 game in 3 he mentions an unrelated one anyway for deniability.
+- (4.3) Every cheat is recorded in host-only `GameState.cheats` with evidence ids (messages, emails, transactions, payments, peeks). A payment only counts as skimmed if money from it is still undeposited when the books close.
 
 ## Before Phase 2
 

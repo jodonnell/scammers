@@ -110,6 +110,11 @@ export function creepCheckMessageRoute(id: string): Route {
   return ['creepcheck', 'account', 'messages', id]
 }
 
+/** CreepCheck Outreach (Plus only): email anyone in the database, as anyone. */
+export function creepCheckOutreachRoute(): Route {
+  return ['creepcheck', 'outreach']
+}
+
 export function snoogleSearchRoute(query: string): Route {
   return ['snoogle', 'search', query]
 }

@@ -13,9 +13,11 @@ import { getJobDef, type JobDef, type JobView, type Message } from './jobs'
 /**
  * What an email is about: a DM job's Broker lead, an InstaBrag notification, an email job's
  * conversation thread, an InstaBrag follow-back (`social`) or login warning (`security`, 3.2),
- * or the Broker's close-of-business note (`statement`, 4.1). Later chunks add kinds (payments).
+ * the Broker's close-of-business note (`statement`, 4.1), or a bank or PocketPigeon notice of
+ * money arriving in someone's personal account (`payment`, 4.3).
  */
-export type EmailKind = 'lead' | 'notification' | 'thread' | 'social' | 'security' | 'statement'
+export type EmailKind =
+  'lead' | 'notification' | 'thread' | 'social' | 'security' | 'statement' | 'payment'
 
 export interface EmailAddress {
   name: string
@@ -316,13 +318,55 @@ export function notifyMarkMessages(
 
 // ---- Views and UI helpers ----
 
-/** Both players see the same inbox, minus deleted emails (those stay in host state only). */
+/**
+ * A deleted email as both players see it: a gap in the inbox saying who deleted something and
+ * when, and nothing about what it was (not even the sender or kind).
+ */
+export interface DeletedEmailView {
+  id: string
+  /** When it arrived (where the gap sits in the list). */
+  at: number
+  deletedBy: string
+  deletedAt: number
+  /** Which folder it was deleted from. */
+  archived: boolean
+}
+
+/**
+ * Gaps sent in the view for ordinary emails, newest deletions first (the host keeps every
+ * record). Gaps left by money emails (payment notices, bank alerts and statements) are always
+ * sent: a deleted one is the trace of a cheat.
+ */
+export const VIEW_DELETED = 40
+
+const keepsGap = (e: Email) => e.kind === 'payment' || e.kind === 'statement'
+
+/** Both players see the same inbox. Deleted emails leave only a gap (the record stays on the host). */
 export interface MailView {
   emails: Email[]
+  deleted: DeletedEmailView[]
 }
 
 export function viewMail(mail: MailState): MailView {
-  return { emails: mail.emails.filter((e) => !e.deletedBy) }
+  const emails: Email[] = []
+  const deleted: DeletedEmailView[] = []
+  const kept = new Set<string>()
+  for (const e of mail.emails) {
+    if (!e.deletedBy) emails.push(e)
+    else {
+      if (keepsGap(e)) kept.add(e.id)
+      deleted.push({
+        id: e.id,
+        at: e.at,
+        deletedBy: e.deletedBy,
+        deletedAt: e.deletedAt ?? e.at,
+        archived: e.archived,
+      })
+    }
+  }
+  deleted.sort((a, b) => b.deletedAt - a.deletedAt || b.id.localeCompare(a.id))
+  let others = 0
+  return { emails, deleted: deleted.filter((d) => kept.has(d.id) || others++ < VIEW_DELETED) }
 }
 
 const newestFirst = (a: Email, b: Email) => b.at - a.at || b.id.localeCompare(a.id)

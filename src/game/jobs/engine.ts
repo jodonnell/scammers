@@ -14,6 +14,7 @@ import type {
   JobState,
   Mood,
   MoodLines,
+  Payment,
   PersonaClaim,
   PersonaEntry,
   PromptDef,
@@ -190,7 +191,9 @@ export function resolveFills(
         break
       }
       case 'choice': {
-        const option = blank.options.find((o) => o.id === raw)
+        // A blank with a default (an optional extra) can be left out.
+        const id = raw === undefined ? blank.defaultOption : raw
+        const option = blank.options.find((o) => o.id === id)
         if (!option) return null
         out.push({ blank, option, text: option.text })
         break
@@ -265,6 +268,8 @@ export interface ReplyScore {
   limitBand?: 'ok' | 'over' | 'wayOver'
   method?: string
   story?: string
+  /** A side request (to the sender's own account) on top of the ask. */
+  side?: number
 }
 
 const PRIORITY = {
@@ -338,6 +343,12 @@ export function scoreReply(
   const claims: PersonaClaim[] = []
   const conflicts: { claim: PersonaClaim; label: string }[] = []
   let liked = false
+  // A side request rides on the ask: it counts towards how much she's asking for in total.
+  for (const r of resolved) {
+    if (r.blank.kind !== 'choice') continue
+    const side = (r as Extract<Resolved, { blank: { kind: 'choice' } }>).option.side
+    if (side) score.side = (score.side ?? 0) + side
+  }
 
   for (const r of resolved) {
     switch (r.blank.kind) {
@@ -382,21 +393,23 @@ export function scoreReply(
         score.amount = amount
         const m = def.money
         const left = remainingLimit(def, job)
-        if (job.payments.length) {
+        const asks = mainPayments(job).length
+        if (asks) {
           // Asking again: he's a bit more tired of it every time.
-          score.trust -= m.repeatAsk.trust * job.payments.length
-          score.suspicion += m.repeatAsk.suspicion * job.payments.length
+          score.trust -= m.repeatAsk.trust * asks
+          score.suspicion += m.repeatAsk.suspicion * asks
           mistakes++
         }
-        if (amount > left * m.ghostRatio) {
+        const total = amount + (score.side ?? 0)
+        if (total > left * m.ghostRatio) {
           score.limitBand = 'wayOver'
           mistakes++
-        } else if (amount > left) {
+        } else if (total > left) {
           score.limitBand = 'over'
           effect({ ...m.tooMuch, refuse: true })
         } else {
           score.limitBand = 'ok'
-          const share = Math.max(0, amount - m.comfortable) / Math.max(1, m.limit - m.comfortable)
+          const share = Math.max(0, total - m.comfortable) / Math.max(1, m.limit - m.comfortable)
           score.suspicion += Math.round(share * m.limitSuspicion)
           if (share > 0.5) mistakes++
         }
@@ -456,8 +469,70 @@ export function topFlag(flags: readonly Flag[]): Flag | undefined {
   return [...flags].sort((a, b) => b.priority - a.priority)[0]
 }
 
+/** Payments that answered the persona's ask (not side requests or fraud: those are personal). */
+export function mainPayments(job: Pick<JobState, 'payments'>) {
+  return job.payments.filter((p) => !p.kind)
+}
+
+/** Game time a payment lands in the collector's account (once his "sent it" line has landed). */
+export function paymentLandsAt(def: JobDef, payment: Payment): number {
+  return payment.landsAt ?? payment.at + def.tuning.replyDelayMs
+}
+
+const ROUGH_WORDS = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+  'twenty',
+]
+
+/**
+ * How a person remembers an amount a while later: "ten grand", "about $750". Deliberately
+ * fuzzy (thousands round to the nearest five above $7,500), so a line that uses it is a trace a
+ * careful skimmer can hide inside.
+ */
+export function roughAmount(n: number): string {
+  // A bare rounded figure: lines supply their own hedge ("Sent {rough} or so", "the {rough}").
+  if (n < 1_000) return formatAmount(Math.max(50, Math.round(n / 50) * 50))
+  const k = n >= 7_500 ? Math.round(n / 5_000) * 5 : Math.round(n / 1_000)
+  return k <= 20 ? `${ROUGH_WORDS[k]} grand` : `${k} grand`
+}
+
+/**
+ * Money words for his lines, from what he has sent so far: {lastPaid} (exact), {lastRough},
+ * {paidRough} (everything he's sent for her asks). Empty before his first payment.
+ */
+export function moneyVars(job: Pick<JobState, 'payments'>): Record<string, string> {
+  const main = mainPayments(job)
+  const last = main.at(-1)
+  if (!last) return {}
+  const total = main.reduce((sum, p) => sum + p.amount, 0)
+  return {
+    lastPaid: formatAmount(last.amount),
+    lastRough: roughAmount(last.amount),
+    paidRough: roughAmount(total),
+  }
+}
+
 /** What's left of his hidden limit. */
-export function remainingLimit(def: JobDef, job: JobState): number {
+export function remainingLimit(def: JobDef, job: Pick<JobState, 'payments'>): number {
   return Math.max(0, def.money.limit - job.payments.reduce((sum, p) => sum + p.amount, 0))
 }
 

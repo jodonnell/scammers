@@ -12,7 +12,7 @@
 // pot or their own account. The partner's balance and incoming payments never leave the host.
 
 import { getPerson, type PersonId } from '../../world'
-import { getJobDef, type WorkState } from '../jobs'
+import { getJobDef, paymentLandsAt, type WorkState } from '../jobs'
 import {
   CLOSE_OF_BUSINESS_MS,
   DAILY_QUOTA,
@@ -33,12 +33,17 @@ export type Account =
   /** A mark paying in. `via` is how the bank labels it ("QuickBuck", "Wire"…). */
   | { kind: 'mark'; personId: PersonId; via: string }
   | { kind: 'broker' }
+  /** Anyone outside the operation who pays a player (a data broker buying a file). */
+  | { kind: 'outside'; name: string }
 
 export interface Transaction {
   id: string
   at: number
-  /** payment: mark → collector. deposit: player → pot. quota: pot → Broker. split: pot → player. */
-  kind: 'payment' | 'deposit' | 'quota' | 'split'
+  /**
+   * payment: mark → collector. deposit: player → pot. quota: pot → Broker. split: pot → player.
+   * sale: an outside buyer → player (selling a mark's file).
+   */
+  kind: 'payment' | 'deposit' | 'quota' | 'split' | 'sale'
   from: Account
   to: Account
   /** Whole dollars, always positive. */
@@ -48,6 +53,11 @@ export interface Transaction {
   jobId?: string
   /** payment: the job's Payment record it credits. */
   paymentId?: string
+  /**
+   * Personal money (a side request, a fraud payment, a sale): the player's own, not owed to the
+   * operation, so it isn't listed as waiting to move. Only ever in its owner's view.
+   */
+  personal?: true
   /** deposit: the incoming payment transaction it's for, if the player picked one. */
   ref?: string
   /** deposit: who sent it. */
@@ -151,7 +161,8 @@ export function creditPayments(bank: BankState, work: WorkState): BankState {
     const def = getJobDef(job.defId)
     if (!def) continue
     for (const payment of job.payments) {
-      if (work.now < payment.at + def.tuning.replyDelayMs) continue
+      const landsAt = paymentLandsAt(def, payment)
+      if (work.now < landsAt) continue
       credited ??= new Set(bank.transactions.flatMap((t) => (t.paymentId ? [t.paymentId] : [])))
       if (credited.has(payment.id)) continue
       credited.add(payment.id)
@@ -162,19 +173,49 @@ export function creditPayments(bank: BankState, work: WorkState): BankState {
         next,
         {
           kind: 'payment',
-          at: payment.at + def.tuning.replyDelayMs,
+          at: landsAt,
           from: { kind: 'mark', personId: def.markId, via: viaFor(payment.method) },
           to: { kind: 'wallet', playerId: payment.collector },
           amount,
           memo: `${viaFor(payment.method)} from ${name.toUpperCase()}`,
           jobId,
           paymentId: payment.id,
+          ...(payment.kind ? { personal: true as const } : {}),
         },
         { [payment.collector]: amount }
       )
     }
   }
   return next
+}
+
+/**
+ * Money from outside the operation straight into a player's personal account (a buyer paying
+ * for a mark's file). Private: only that player's view shows it.
+ */
+export function creditOutside(
+  bank: BankState,
+  playerId: string,
+  amount: number,
+  from: string,
+  memo: string,
+  jobId: string,
+  now: number
+): BankState {
+  return addTx(
+    bank,
+    {
+      kind: 'sale',
+      at: now,
+      from: { kind: 'outside', name: from },
+      to: { kind: 'wallet', playerId },
+      amount,
+      memo,
+      jobId,
+      personal: true,
+    },
+    { [playerId]: amount }
+  )
 }
 
 /** Appends a transaction and applies balance changes (`wallets` deltas, `pot` delta). */
@@ -438,7 +479,7 @@ export function viewBank(bank: BankState, playerId: string, hasRole: boolean): B
   const visible: Transaction[] = []
   const waiting: { tx: Transaction; left: number }[] = []
   for (const tx of bank.transactions) {
-    if (tx.kind === 'payment' && isWallet(tx.to, playerId)) {
+    if (tx.kind === 'payment' && !tx.personal && isWallet(tx.to, playerId)) {
       const left = tx.amount - namedDeposits(bank.transactions, tx.id)
       if (left > 0) waiting.push({ tx, left })
     }

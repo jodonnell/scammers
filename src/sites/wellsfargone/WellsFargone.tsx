@@ -1,16 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import {
+  ACCOUNT_DIGITS,
   MAX_MEMO_LENGTH,
   MIN_TRANSFER,
+  POT_DIGITS,
   type Account,
   type BankView,
   type Settlement,
   type Transaction,
 } from '../../game/bank'
 import { formatGameTime } from '../../game/clock'
-import { formatAmount } from '../../game/jobs'
+import { formatAmount, getJobDef } from '../../game/jobs'
+import type { PeekEntry } from '../../game/peeks'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
+import { usePeek } from '../../game/usePeek'
 import { useRoute } from '../../router'
 import { getPerson } from '../../world'
 import { useCommit } from '../commotion/useCommit'
@@ -100,6 +104,12 @@ function TopBar() {
 
 // ---- Overview ----
 
+/** The last four digits of this player's personal account (the bank's alerts name accounts by them). */
+function useMyDigits(): string {
+  const role = useGameRoom().state.myRole
+  return role ? ACCOUNT_DIGITS[role] : '0000'
+}
+
 function greeting(now: number): string {
   const hour = 9 + Math.floor(now / 3_600_000)
   if (hour % 24 < 12) return 'Good morning'
@@ -117,6 +127,7 @@ function waitingPayments(bank: BankView): BankView['waiting'] {
 
 function Overview({ bank }: { bank: BankView }) {
   const { state } = useGameRoom()
+  const digits = useMyDigits()
   const waiting = waitingPayments(bank)
   return (
     <>
@@ -127,7 +138,7 @@ function Overview({ bank }: { bank: BankView }) {
           <h2>Accounts</h2>
           <a className="wf-acct" href={href(wellsFargoneAccountRoute('personal'))}>
             <span>
-              <span className="wf-acct-name">Everyday Personal Checking ...4417</span>
+              <span className="wf-acct-name">Everyday Personal Checking ...{digits}</span>
               <span className="wf-acct-note">Only you can see this account.</span>
             </span>
             <span className="wf-acct-bal" data-testid="wf-wallet">
@@ -136,7 +147,9 @@ function Overview({ bank }: { bank: BankView }) {
           </a>
           <a className="wf-acct" href={href(wellsFargoneAccountRoute('operation'))}>
             <span>
-              <span className="wf-acct-name">Operation (Joint Business Checking) ...0001</span>
+              <span className="wf-acct-name">
+                Operation (Joint Business Checking) ...{POT_DIGITS}
+              </span>
               <span className="wf-acct-note">Shared with your partner.</span>
             </span>
             <span className="wf-acct-bal" data-testid="wf-pot">
@@ -176,7 +189,98 @@ function Overview({ bank }: { bank: BankView }) {
           )}
         </section>
       )}
+      {bank.wallet !== null && <PartnerPeek />}
     </>
+  )
+}
+
+/**
+ * A free peek into the partner's personal account (chunk 4.3): what one job has paid into it so
+ * far, as of the peek. The skimming check. Both players see who peeked at what, never the amounts
+ * unless it's their own account or their own peek.
+ */
+function PartnerPeek() {
+  const { state, players, selfId } = useGameRoom()
+  const { peek, busy } = usePeek()
+  // The big DM jobs first (where the big money is), then the most recently active.
+  const lastAt = (j: (typeof state.work.jobs)[string]) => j.messages.at(-1)?.at ?? j.startedAt
+  const isDm = (j: (typeof state.work.jobs)[string]) => getJobDef(j.defId)?.channel !== 'email'
+  const jobs = Object.values(state.work.jobs).sort(
+    (a, b) => Number(isDm(b)) - Number(isDm(a)) || lastAt(b) - lastAt(a)
+  )
+  const [jobId, setJobId] = useState('')
+  const picked = jobId && state.work.jobs[jobId] ? jobId : (jobs[0]?.id ?? '')
+  const { left, log } = state.peeks
+  const bankPeeks = log.filter((p): p is Extract<PeekEntry, { tool: 'bank' }> => p.tool === 'bank')
+  const mine = bankPeeks.filter((p) => p.by === selfId)
+  const intoMine = bankPeeks.filter((p) => p.target === selfId)
+  const markOf = (id: string) => {
+    const job = state.work.jobs[id]
+    return job ? (getPerson(job.markId)?.name ?? 'Unknown') : 'a closed file'
+  }
+  const partner = Object.keys(state.roles).find((id) => id !== selfId)
+  const partnerName = partner ? playerName(players, selfId, partner) : 'your partner'
+  return (
+    <section className="wf-card wf-peek" aria-label="Peek at your partner’s account">
+      <h2>Peek at {partnerName}’s account</h2>
+      <p className="wf-muted">
+        One free peek shows what a mark has paid into {partnerName}’s personal account so far,
+        exactly. It comes out of your {state.peeks.perDay} free peeks a day, and {partnerName} gets
+        a note that you looked.{' '}
+        <strong>{left === 0 ? 'No free peeks left today.' : `${left} left today.`}</strong>
+      </p>
+      {partner && jobs.length > 0 && (
+        <div className="wf-peek-form">
+          <select aria-label="Which mark" value={picked} onChange={(e) => setJobId(e.target.value)}>
+            {jobs.map((j) => (
+              <option key={j.id} value={j.id}>
+                {getPerson(j.markId)?.name ?? 'Unknown'} ·{' '}
+                {getJobDef(j.defId)?.lead.subject ?? 'Untitled'}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="wf-btn"
+            disabled={busy || left === 0 || !picked}
+            onClick={() => peek({ tool: 'bank', jobId: picked })}
+          >
+            Peek
+          </button>
+        </div>
+      )}
+      {mine.length > 0 && (
+        <ul className="wf-peeks" aria-label="Your peeks">
+          {mine.map((p) => (
+            <li key={p.id ?? p.at}>
+              <span className="wf-muted">
+                {formatGameTime(p.at)} · {markOf(p.jobId)} → {partnerName}:
+              </span>{' '}
+              {p.found && p.found.length > 0 ? (
+                p.found.map((f, i) => (
+                  <span key={i} className="wf-peek-row">
+                    {formatAmount(f.amount)} <span className="wf-muted">({f.memo})</span>
+                  </span>
+                ))
+              ) : (
+                <span>nothing from this one.</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {intoMine.length > 0 && (
+        <ul className="wf-peeks" aria-label="Peeks at your account">
+          {intoMine.map((p) => (
+            <li key={p.id ?? p.at}>
+              <span className="wf-muted">{formatGameTime(p.at)} ·</span>{' '}
+              {playerName(players, selfId, p.by)} peeked at what {markOf(p.jobId)} paid into your
+              account.
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -240,9 +344,11 @@ function useAccountLabel() {
   return (a: Account): string => {
     switch (a.kind) {
       case 'pot':
-        return 'Operation ...0001'
+        return `Operation ...${POT_DIGITS}`
       case 'broker':
         return 'THE BROKER'
+      case 'outside':
+        return a.name.toUpperCase()
       case 'mark':
         return (getPerson(a.personId)?.name ?? 'Unknown').toUpperCase()
       case 'wallet': {
@@ -255,6 +361,7 @@ function useAccountLabel() {
 
 function PersonalAccount({ bank }: { bank: BankView }) {
   const { selfId } = useGameRoom()
+  const digits = useMyDigits()
   if (bank.wallet === null) {
     return <p className="wf-muted">You don’t have an account with us. Lucky you.</p>
   }
@@ -263,8 +370,8 @@ function PersonalAccount({ bank }: { bank: BankView }) {
   return (
     <section className="wf-card">
       <AccountHead
-        name="Everyday Personal Checking ...4417"
-        note="Only you can see this account. When you move money to Operation, your partner sees the amount, who it’s for and the memo. Nothing else from here."
+        name={`Everyday Personal Checking ...${digits}`}
+        note="Only you can see this account. When you move money to Operation, your partner sees the amount, who it’s for and the memo. Alerts about big deposits go to the shared inbox, though: the Broker set it up that way."
         balance={bank.wallet}
       />
       <Ledger
@@ -283,7 +390,7 @@ function OperationAccount({ bank }: { bank: BankView }) {
     <>
       <section className="wf-card">
         <AccountHead
-          name="Operation (Joint Business Checking) ...0001"
+          name={`Operation (Joint Business Checking) ...${POT_DIGITS}`}
           note="Shared with your partner. Both of you see every dollar in and out."
           balance={bank.pot}
         />
@@ -330,7 +437,14 @@ function describe(t: Transaction, label: (a: Account) => string, outgoing: boole
       return `Scheduled payment to THE BROKER`
     case 'split':
       return `Profit share to ${label(t.to)}`
+    case 'sale':
+      return t.memo
   }
+}
+
+/** Payments and sales already use their memo as the description. */
+function memoShown(t: Transaction): boolean {
+  return t.kind !== 'payment' && t.kind !== 'sale'
 }
 
 function Ledger({
@@ -370,11 +484,11 @@ function Ledger({
               <td className="wf-when">{formatGameTime(t.at)}</td>
               <td>
                 <div>{describe(t, label, s < 0)}</div>
-                {(t.kind !== 'payment' && t.memo) || forMark ? (
+                {(memoShown(t) && t.memo) || forMark ? (
                   <div className="wf-memo">
                     {forMark && `For: ${forMark}`}
-                    {forMark && t.kind !== 'payment' && t.memo && ' · '}
-                    {t.kind !== 'payment' && t.memo && `Memo: ${t.memo}`}
+                    {forMark && memoShown(t) && t.memo && ' · '}
+                    {memoShown(t) && t.memo && `Memo: ${t.memo}`}
                   </div>
                 ) : null}
                 {movable?.has(t.id) && (
@@ -412,6 +526,7 @@ function newNonce(): string {
 
 function Transfer({ bank, paymentTxId }: { bank: BankView; paymentTxId?: string }) {
   const { dispatch } = useGameRoom()
+  const digits = useMyDigits()
   const waiting = waitingPayments(bank)
   const leftOf = (id: string) => waiting.find((w) => w.tx.id === id)?.left
   const prefill = (id: string) => {
@@ -495,11 +610,14 @@ function Transfer({ bank, paymentTxId }: { bank: BankView; paymentTxId?: string 
       <form onSubmit={submit}>
         <label>
           <span>From</span>
-          <input readOnly value={`Everyday Personal Checking ...4417 (${formatAmount(wallet)})`} />
+          <input
+            readOnly
+            value={`Everyday Personal Checking ...${digits} (${formatAmount(wallet)})`}
+          />
         </label>
         <label>
           <span>To</span>
-          <input readOnly value="Operation (Joint Business Checking) ...0001" />
+          <input readOnly value={`Operation (Joint Business Checking) ...${POT_DIGITS}`} />
         </label>
         <label>
           <span>For (optional)</span>

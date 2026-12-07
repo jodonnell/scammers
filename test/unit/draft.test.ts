@@ -57,7 +57,13 @@ describe('composer drafts', () => {
     expect(blankProblem(amount, '100.5')).toBe('Whole dollars only')
     const draft = { story: 'vet', amount: '$8,000', method: 'wire' }
     expect(draftProblems(ask, draft)).toEqual([])
-    expect(toFills(ask, draft)).toEqual({ story: 'vet', amount: 8000, method: 'wire' })
+    // The side request is optional: left alone, it's “nothing else”.
+    expect(toFills(ask, draft)).toEqual({
+      story: 'vet',
+      amount: 8000,
+      method: 'wire',
+      side: 'none',
+    })
     expect(partialPreview(ask, 'sweet', { amount: '8000' })).toBe(
       'I hate asking this. But [The story]. Could you spare $8,000? Easiest for me is [How he pays]. I’ll pay you back, I swear.'
     )

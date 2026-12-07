@@ -12,6 +12,8 @@ import {
   formatAmount,
   getStage,
   getTemplate,
+  mainPayments,
+  moneyVars,
   moodOf,
   newJobState,
   patienceFor,
@@ -21,6 +23,7 @@ import {
   remainingLimit,
   renderReply,
   resolveFills,
+  roughAmount,
   scoreReply,
   startingPersonaSheet,
   topFlag,
@@ -39,13 +42,26 @@ import {
   type Mood,
   type MoodLines,
   type JobOutcome,
+  type Mention,
   type Payment,
   type PendingMessage,
   type PersonaEntry,
   type ReplyTemplate,
+  type SideRequest,
   type ThreadClaim,
   type Tone,
 } from './types'
+
+/** A line he'll send: plain text, or text with evidence tags (PendingMessage.traces). */
+type Line = string | { text: string; traces?: string[] }
+
+/** A side request he paid but didn't mention brings it up on his own about this much later. */
+export const SIDE_MENTION_AFTER_MS = 2 * 60_000
+
+/** The cheat ledger's id for a side request (src/game/cheats): the ask message it was in. */
+export function sideCheatId(messageId: string): string {
+  return `side:${messageId}`
+}
 
 /** A claim lapses after this long without a refresh (so a player who leaves can't block it). */
 export const CLAIM_TTL_MS = 45_000
@@ -336,8 +352,18 @@ function sendReply(
   const say = (flag: Flag): string =>
     fillVars(pickLine(reactionLines(def, job.stage, flag.key), mood, lineSeed), flag.vars)
   const delay = def.tuning.replyDelayMs
-  const queue = (texts: string[]): PendingMessage[] =>
-    texts.map((t, i) => ({ text: t, deliverAt: now + delay * (1 + i / 2) }))
+  const queue = (texts: Line[]): PendingMessage[] =>
+    texts.map((t, i) => {
+      const deliverAt = now + delay * (1 + i / 2)
+      return typeof t === 'string'
+        ? { text: t, deliverAt }
+        : { text: t.text, deliverAt, ...(t.traces?.length ? { traces: t.traces } : {}) }
+    })
+  // A side request in the ask (paid or not, it's on record for the cheat ledger).
+  const sideRequest: SideRequest | null =
+    template.completes && score.side
+      ? { messageId: message.id, by: playerId, amount: score.side, at: now }
+      : null
 
   let next: JobState = {
     ...job,
@@ -411,17 +437,58 @@ function sendReply(
           messageId: message.id,
           at: now,
         }
-        const line = fillVars(pickLine(def.reactions[paid.reaction]!, mood, lineSeed), {
-          value: formatAmount(paid.payout),
+        // Which version of the thank-you he sends (the exact amount, a rough one, or none) is
+        // salted per game, so players can't learn which line always names the money.
+        const salt = job.salt ?? 0
+        const lead: Line[] = [
+          {
+            text: fillVars(pickLine(def.reactions[paid.reaction]!, mood, lineSeed + salt), {
+              value: formatAmount(paid.payout),
+              rough: roughAmount(paid.payout),
+            }),
+            traces: [`pay:${payment.id}`],
+          },
+        ]
+        const payments = [...next.payments, payment]
+        let mentions = next.mentions
+        if (sideRequest) {
+          const tag = sideCheatId(message.id)
+          const vars = { side: formatAmount(sideRequest.amount) }
+          const sideLine = (key: string): Line => ({
+            text: fillVars(pickLine(reactionLines(def, job.stage, key), mood, lineSeed), vars),
+            traces: [tag],
+          })
+          // He'll do the extra too if he isn't wary and it still fits under his limit.
+          if (mood !== 'wary' && sideRequest.amount <= remainingLimit(def, { payments })) {
+            const side: Payment = {
+              // Not from the shared counter: a gap in visible ids mustn't say he paid it.
+              id: `${payment.id}-side`,
+              kind: 'side',
+              asked: sideRequest.amount,
+              amount: sideRequest.amount,
+              method: 'pigeon',
+              story: score.story ?? '',
+              collector: playerId,
+              messageId: message.id,
+              at: now,
+            }
+            payments.push(side)
+            sideRequest.paymentId = side.id
+            // Does he bring it up? Right away, a while later, or never.
+            const when = (lineSeed + salt + sideRequest.amount) % 3
+            if (when === 0) lead.push(sideLine('sideSent'))
+            else if (when === 1) {
+              mentions = [
+                ...(mentions ?? []),
+                { key: 'sideLater', vars, notBefore: now + SIDE_MENTION_AFTER_MS, trace: tag },
+              ]
+            }
+          } else lead.push(sideLine('sideRefused'))
+        }
+        next = continueStage(def, { ...next, payments, mentions }, [], say, queue, {
+          toStage: def.money.afterPaymentStage,
+          lead,
         })
-        next = continueStage(
-          def,
-          { ...next, payments: [...next.payments, payment] },
-          [],
-          say,
-          queue,
-          { toStage: def.money.afterPaymentStage, lead: line }
-        )
       } else {
         next = continueStage(def, next, [...score.flags, NOT_YET_FLAG], say, queue)
       }
@@ -429,6 +496,8 @@ function sendReply(
   } else {
     next = continueStage(def, next, score.flags, say, queue)
   }
+
+  if (sideRequest) next = { ...next, sideRequests: [...(next.sideRequests ?? []), sideRequest] }
 
   return {
     ...work,
@@ -451,14 +520,15 @@ export function lockPersonaJobs(work: WorkState, personaId: PersonId): WorkState
   let seq = work.seq
   for (const [id, job] of Object.entries(work.jobs)) {
     if (job.status !== 'active' || getJobDef(job.defId)?.personaId !== personaId) continue
-    const landed: Message[] = job.thread.pending.map((p) => ({
-      id: `${job.id}:m${++seq}`,
-      from: 'mark',
-      text: p.text,
-      at: work.now,
-    }))
+    let traces = job.traces
+    const landed: Message[] = job.thread.pending.map((p) => {
+      const messageId = `${job.id}:m${++seq}`
+      if (p.traces) traces = addTraces(traces, p.traces, messageId)
+      return { id: messageId, from: 'mark', text: p.text, at: work.now }
+    })
     jobs[id] = {
       ...job,
+      ...(traces ? { traces } : {}),
       status: 'failed',
       turn: 'done',
       waitingSince: null,
@@ -486,9 +556,9 @@ function continueStage(
   job: JobState,
   flags: Flag[],
   say: (flag: Flag) => string,
-  queue: (texts: string[]) => PendingMessage[],
-  /** Jump to a stage (after a payment), leading with this line instead of a reaction. */
-  jump?: { toStage: string; lead: string }
+  queue: (texts: Line[]) => PendingMessage[],
+  /** Jump to a stage (after a payment), leading with these lines instead of a reaction. */
+  jump?: { toStage: string; lead: Line[] }
 ): JobState {
   const stageIndex = def.stages.findIndex((s) => s.id === job.stage)
   const stage = def.stages[stageIndex]!
@@ -500,11 +570,21 @@ function continueStage(
   const [stageId, stageReplies] = advance && nextStage ? [nextStage.id, 0] : [stage.id, replies]
   const prompt = promptForReplies(advance && nextStage ? nextStage : stage, stageReplies)
   const mood = moodOf(def, job.trust, job.suspicion)
-  const texts: string[] = []
+  const texts: Line[] = []
   const top = topFlag(flags)
-  if (jump) texts.push(jump.lead)
+  if (jump) texts.push(...jump.lead)
   else if (top) texts.push(say(top))
-  if (prompt.lines) texts.push(pickLine(prompt.lines, mood, job.thread.messages.length + 2))
+  if (prompt.lines) {
+    // Prompt lines may remember the money ({lastRough}…): evidence of what he really sent, for
+    // whoever reads back (tagged with his last payment, like his thank-you).
+    // Seeded with the stage's reply count too, so a filler prompt doesn't repeat one line forever
+    // (each round adds the same number of messages).
+    const line = pickLine(prompt.lines, mood, job.thread.messages.length + 2 + stageReplies)
+    const text = fillVars(line, moneyVars(job))
+    const last = mainPayments(job).at(-1)
+    const recalls = !!last && /\{(lastPaid|lastRough|paidRough)\}/.test(line)
+    texts.push(recalls ? { text, traces: [`pay:${last.id}`] } : text)
+  }
   const ends = advance && nextStage ? nextStage.ends : undefined
   const pending = queue(texts)
   if (ends) {
@@ -540,16 +620,34 @@ function tick(work: WorkState, ms: unknown): WorkState {
   const now = work.now + Math.min(ms, MAX_TICK_MS)
   let seq = work.seq
   const jobs: Record<string, JobState> = {}
+  let burned = work.burnedPersonas
   for (const [id, job] of Object.entries(work.jobs)) {
     const def = getJobDef(job.defId)
-    jobs[id] = def ? tickJob(def, job, now, () => ++seq) : job
+    const next = def ? tickJob(def, job, now, () => ++seq) : job
+    jobs[id] = next
+    // A cheat's block coming due (see hitMark) burns the persona, like any block.
+    if (
+      def &&
+      job.status === 'active' &&
+      next.outcome?.kind === 'blocked' &&
+      burnsPersona(def) &&
+      !burned.includes(def.personaId)
+    ) {
+      burned = [...burned, def.personaId]
+    }
   }
-  return { ...work, now, seq, jobs }
+  return {
+    ...work,
+    now,
+    seq,
+    jobs,
+    ...(burned !== work.burnedPersonas ? { burnedPersonas: burned } : {}),
+  }
 }
 
 function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number): JobState {
   let { messages, pending, claim } = job.thread
-  let { turn, waitingSince, nudges, trust } = job
+  let { turn, waitingSince, nudges, trust, traces, mentions } = job
   let changed = false
 
   // Deliver what he's finished typing.
@@ -558,12 +656,11 @@ function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number)
     changed = true
     messages = [
       ...messages,
-      ...due.map((p): Message => ({
-        id: `${job.id}:m${nextSeq()}`,
-        from: 'mark',
-        text: p.text,
-        at: p.deliverAt,
-      })),
+      ...due.map((p): Message => {
+        const id = `${job.id}:m${nextSeq()}`
+        if (p.traces) traces = addTraces(traces, p.traces, id)
+        return { id, from: 'mark', text: p.text, at: p.deliverAt }
+      }),
     ]
     pending = pending.filter((p) => p.deliverAt > now)
     if (!pending.length && turn === 'mark') {
@@ -620,6 +717,54 @@ function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number)
     }
   }
 
+  // A cheat that topped out his suspicion comes due: he says why and blocks the persona, whatever
+  // else is going on.
+  const block = status === 'active' ? mentions?.find((m) => m.blocks && m.notBefore <= now) : null
+  if (block) {
+    const blocked = blockJob(
+      def,
+      { ...job, trust, thread: { messages, pending, claim } },
+      now,
+      block
+    )
+    return {
+      ...blocked,
+      waitingSince: null,
+      nudges,
+      ...(traces ? { traces } : {}),
+      mentions: (mentions ?? []).filter((m) => m !== block),
+    }
+  }
+
+  // Something he brings up on his own (a cheat's trace, or plain bad luck): one at a time, only
+  // while it's the players' move and a moment after his last message, like a second thought.
+  const last = messages.at(-1)
+  if (
+    status === 'active' &&
+    turn === 'persona' &&
+    !pending.length &&
+    mentions?.length &&
+    // Only once they're talking: he doesn't confide in a stranger who hasn't written yet.
+    messages.some((m) => m.from === 'persona') &&
+    !!last &&
+    now - last.at >= def.tuning.replyDelayMs
+  ) {
+    const mention = mentions.find((m) => !m.blocks && m.notBefore <= now)
+    const lines = mention && def.reactions[mention.key]
+    if (mention) {
+      changed = true
+      mentions = mentions.filter((m) => m !== mention)
+    }
+    if (mention && lines) {
+      const id = `${job.id}:m${nextSeq()}`
+      const mood = moodOf(def, trust, job.suspicion)
+      const vars = { ...moneyVars(job), ...mention.vars }
+      const text = fillVars(pickLine(lines, mood, messages.length + (job.salt ?? 0)), vars)
+      messages = [...messages, { id, from: 'mark', text, at: now, unprompted: true }]
+      if (mention.trace) traces = addTraces(traces, [mention.trace], id)
+    }
+  }
+
   if (claim && !claimActive(claim, now)) {
     claim = null
     changed = true
@@ -634,6 +779,97 @@ function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number)
     nudges,
     trust,
     thread: { messages, pending, claim },
+    ...(traces ? { traces } : {}),
+    ...(mentions ? { mentions } : {}),
+  }
+}
+
+function addTraces(
+  traces: JobState['traces'],
+  tags: readonly string[],
+  messageId: string
+): Record<string, string[]> {
+  const next = { ...traces }
+  for (const tag of tags) next[tag] = [...(next[tag] ?? []), messageId]
+  return next
+}
+
+/**
+ * He blocks the persona because of a cheat: says the cheat's line (if it has one), then the
+ * blocked line, after anything he's still typing. The caller burns the persona.
+ */
+function blockJob(def: JobDef, job: JobState, now: number, why: Mention): JobState {
+  const mood = moodOf(def, job.trust, job.suspicion)
+  const seed = job.thread.messages.length + (job.salt ?? 0)
+  const start = Math.max(now, ...job.thread.pending.map((p) => p.deliverAt))
+  const lines: PendingMessage[] = []
+  const said = def.reactions[why.key]
+  if (said) {
+    lines.push({
+      text: fillVars(pickLine(said, mood, seed), { ...moneyVars(job), ...why.vars }),
+      deliverAt: start + def.tuning.replyDelayMs,
+      ...(why.trace ? { traces: [why.trace] } : {}),
+    })
+  }
+  lines.push({
+    text: pickLine(reactionLines(def, job.stage, 'blocked'), mood, seed),
+    deliverAt: start + def.tuning.replyDelayMs * (lines.length ? 1.5 : 1),
+  })
+  return {
+    ...job,
+    status: 'failed',
+    turn: 'done',
+    waitingSince: null,
+    outcome: { kind: 'blocked', at: now },
+    thread: { ...job.thread, pending: [...job.thread.pending, ...lines], claim: null },
+  }
+}
+
+/** What a cheat does to a mark (src/game/cheats), applied on the host. */
+export interface MarkHit {
+  trust?: number
+  suspicion?: number
+  /** Something he'll bring up on his own later (the cheat's trace in the shared thread). */
+  mention?: Mention
+  /**
+   * Money he sends because of it (a personal payment: `kind` side or fraud). Its id must not
+   * come from the shared counter, or a gap in visible ids would give the cheat away.
+   */
+  payment?: Payment
+}
+
+/**
+ * A cheat reaches a mark outside the conversation (a fake bank email, a scam call from whoever
+ * bought his file). Moves his hidden meters, may queue a mention and record a payment. If it
+ * pushes his suspicion to the top, the mention becomes a block: when it comes due (the time he'd
+ * have read the email or taken the call) he says it, then his block line (see tickJob).
+ */
+export function hitMark(
+  work: WorkState,
+  jobId: string,
+  hit: MarkHit
+): { work: WorkState; paymentId?: string } {
+  const job = activeJob(work, jobId)
+  const def = job && getJobDef(job.defId)
+  if (!job || !def) return { work }
+  const trust = clampMeter(job.trust + (hit.trust ?? 0))
+  const suspicion = clampMeter(job.suspicion + (hit.suspicion ?? 0))
+  let next: JobState = { ...job, trust, suspicion }
+  const paymentId = hit.payment?.id
+  if (hit.payment) next = { ...next, payments: [...next.payments, hit.payment] }
+  if (suspicion >= 100) {
+    // He blocks her, but not before the cheat could have reached him: when he'd have read the
+    // email or taken the call (the mention's time). Until then, nothing shows.
+    const block: Mention = hit.mention
+      ? { ...hit.mention, blocks: true }
+      : { key: '', notBefore: work.now, blocks: true }
+    next = { ...next, mentions: [...(next.mentions ?? []), block] }
+  } else if (hit.mention) {
+    next = { ...next, mentions: [...(next.mentions ?? []), hit.mention] }
+  }
+  return {
+    work: { ...work, jobs: { ...work.jobs, [jobId]: next } },
+    paymentId,
   }
 }
 

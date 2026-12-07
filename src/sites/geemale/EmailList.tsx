@@ -1,7 +1,7 @@
 import { firstName, statusText, threadStatus } from '../../components/composer/threadStatus'
 import { Photo } from '../../components/Photo'
 import { formatGameTime } from '../../game/clock'
-import { emailSnippet, threadRoute, type Email } from '../../game/mail'
+import { emailSnippet, threadRoute, type DeletedEmailView, type Email } from '../../game/mail'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { routeHref } from '../../router'
@@ -11,14 +11,47 @@ const EMPTY = {
   archive: 'Nothing archived. Every crime is still front and center.',
 }
 
-export function EmailList({ emails, folder }: { emails: Email[]; folder: 'inbox' | 'archive' }) {
+/**
+ * The inbox (or archive), newest first. A deleted email leaves a gap where it was, saying who
+ * deleted something and when, and nothing about what it was. Archived emails say who archived
+ * them: archiving hides nothing from a partner who looks.
+ */
+export function EmailList({
+  emails,
+  gaps = [],
+  folder,
+}: {
+  emails: Email[]
+  gaps?: DeletedEmailView[]
+  folder: 'inbox' | 'archive'
+}) {
   const { state, dispatch, players, selfId } = useGameRoom()
 
-  if (!emails.length) return <p className="gm-empty">{EMPTY[folder]}</p>
+  if (!emails.length && !gaps.length) return <p className="gm-empty">{EMPTY[folder]}</p>
+
+  const rows: ({ gap: false; email: Email } | { gap: true; d: DeletedEmailView })[] = [
+    ...emails.map((email) => ({ gap: false as const, email })),
+    ...gaps.map((d) => ({ gap: true as const, d })),
+  ]
+  // Emails come sorted newest first; slot each gap in by when its email arrived.
+  rows.sort((a, b) => (b.gap ? b.d.at : b.email.at) - (a.gap ? a.d.at : a.email.at))
 
   return (
     <ul className="gm-list" aria-label={folder === 'archive' ? 'Archive' : 'Inbox'}>
-      {emails.map((email) => {
+      {rows.map((row) => {
+        if (row.gap) {
+          const { d } = row
+          return (
+            <li key={d.id} className="gm-row gm-gap" data-testid="gm-gap">
+              <span className="gm-gap-text">
+                🗑 Deleted by {playerName(players, selfId, d.deletedBy)} at{' '}
+                {formatGameTime(d.deletedAt)}
+              </span>
+              <span className="gm-row-time">{formatGameTime(d.at)}</span>
+            </li>
+          )
+        }
+        const { email } = row
         const job =
           email.kind === 'thread' && email.jobId ? state.work.jobs[email.jobId] : undefined
         const status = job ? threadStatus(job, selfId) : null
@@ -50,6 +83,11 @@ export function EmailList({ emails, folder }: { emails: Email[]; folder: 'inbox'
                 <span className="gm-row-subject">{email.subject}</span>
                 <span className="gm-row-snippet"> — {emailSnippet(email, job)}</span>
               </span>
+              {email.archived && email.archivedBy && (
+                <span className="gm-row-archived">
+                  Archived by {playerName(players, selfId, email.archivedBy)}
+                </span>
+              )}
               <span className="gm-row-time">{formatGameTime(email.at)}</span>
             </a>
             <span className="gm-row-actions">

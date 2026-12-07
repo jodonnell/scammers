@@ -73,7 +73,8 @@ export function blankProblem(choice: BlankChoices, raw: string | undefined): str
     }
     case 'choice': {
       const { options } = choice as Extract<BlankChoices, { blank: { kind: 'choice' } }>
-      return options.some((o) => o.id === value) ? null : `Pick ${choice.blank.label.toLowerCase()}`
+      const id = raw === undefined ? choice.blank.defaultOption : raw
+      return options.some((o) => o.id === id) ? null : `Pick ${choice.blank.label.toLowerCase()}`
     }
     case 'amount': {
       const { min, max } = choice as Extract<BlankChoices, { blank: { kind: 'amount' } }>
@@ -100,7 +101,9 @@ export function toFills(option: ReplyOption, draft: Draft): Fills {
     const raw = draft[blank.id] ?? ''
     if (blank.kind === 'amount') fills[blank.id] = parseAmount(raw) ?? NaN
     else if (blank.kind === 'persona') fills[blank.id] = cleanValue(raw)
-    else fills[blank.id] = raw
+    else if (blank.kind === 'choice' && draft[blank.id] === undefined && blank.defaultOption) {
+      fills[blank.id] = blank.defaultOption
+    } else fills[blank.id] = raw
   }
   return fills
 }
@@ -135,6 +138,8 @@ export function defaultDraft(option: ReplyOption): Draft {
     if (choice.blank.kind === 'persona') {
       const values = sheetValues(choice)
       if (values.length) draft[choice.blank.id] = values[values.length - 1]!
+    } else if (choice.blank.kind === 'choice' && choice.blank.defaultOption) {
+      draft[choice.blank.id] = choice.blank.defaultOption
     } else if (choice.blank.kind === 'mark') {
       const { entries } = choice as Extract<BlankChoices, { blank: { kind: 'mark' } }>
       if (entries.length === 1) draft[choice.blank.id] = entries[0]!.id
@@ -162,12 +167,10 @@ function blankText(choice: BlankChoices, raw: string | undefined): string | null
       )
     case 'persona':
       return cleanValue(value)
-    case 'choice':
-      return (
-        (choice as Extract<BlankChoices, { blank: { kind: 'choice' } }>).options.find(
-          (o) => o.id === value
-        )?.text ?? null
-      )
+    case 'choice': {
+      const c = choice as Extract<BlankChoices, { blank: { kind: 'choice' } }>
+      return c.options.find((o) => o.id === (raw ?? c.blank.defaultOption))?.text ?? null
+    }
     case 'amount':
       return formatAmount(parseAmount(value)!)
   }

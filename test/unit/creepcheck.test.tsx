@@ -60,7 +60,7 @@ describe('CreepCheck views', () => {
     s = minutes(s, 13) // every tip has arrived by now
     expect(inboxIds(s)).toEqual(['welcome', 'derek-offer', 'derek-offer-2', 'renewal'])
     const view = viewGame(s, B)
-    expect(view.creepcheck).toEqual({ plan: 'free', records: {}, messages: [] })
+    expect(view.creepcheck).toEqual({ plan: 'free', records: {}, messages: [], outreach: [] })
     const json = JSON.stringify(view)
     for (const secret of PAID_ONLY) expect(json, secret).not.toContain(secret)
     // ...while Player A's view has them.

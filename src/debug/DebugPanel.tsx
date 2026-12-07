@@ -153,6 +153,25 @@ export default function DebugPanel() {
               )}
             </div>
           )}
+          {state.debugCheats && state.debugCheats.length > 0 && (
+            <div className="debug-cheats" title="The cheat ledger (host only), for 4.4">
+              <p className="debug-muted">Cheats</p>
+              <ul>
+                {state.debugCheats.map((c) => (
+                  <li key={c.id}>
+                    {state.roles[c.by] ?? '?'} {c.kind} {formatAmount(c.amount)}
+                    {c.asked !== c.amount && ` of ${formatAmount(c.asked)}`}
+                    {c.outcome && ` · ${c.outcome}`} · {formatGameTime(c.at)}
+                    <span className="debug-muted">
+                      {' '}
+                      · msgs {c.evidence.messageIds.length} · mail {c.evidence.emailIds.length} · tx{' '}
+                      {c.evidence.txIds.length} · peeks {c.evidence.peekIds.length}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {role === 'host' && (
             <div className="debug-skip" title="Sent as host system ticks from the main tab">
               <span>Fast-forward</span>

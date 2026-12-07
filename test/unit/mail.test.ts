@@ -2,7 +2,9 @@ import { DEREK_JOB_DEF } from '../../src/game/jobs'
 import {
   MAX_DELETED_EMAILS,
   MAX_EMAILS,
+  VIEW_DELETED,
   addEmail,
+  viewMail,
   reduceMail,
   archivedEmails,
   emailSnippet,
@@ -215,5 +217,27 @@ describe('GeeMale: the shared inbox', () => {
     expect(mail.emails.filter((e) => e.deletedBy)).toHaveLength(MAX_DELETED_EMAILS)
     expect(mail.emails.some((e) => e.id === 'mail1')).toBe(false)
     expect(mail.emails.filter((e) => !e.deletedBy)).toHaveLength(MAX_EMAILS)
+  })
+})
+
+describe('deleted-email gaps in the view', () => {
+  it('always sends the gaps money emails leave; ordinary gaps only the newest', () => {
+    const note = (kind: 'payment' | 'notification', i: number) => ({
+      kind,
+      from: { name: 'X', address: 'x@x.example' },
+      subject: `s${i}`,
+      body: ['b'],
+      links: [],
+    })
+    let mail = addEmail(emptyMail, note('payment', 0), 0)
+    mail = reduceMail(mail, { type: 'deleteEmail', emailId: 'mail1' }, 'p', 1)
+    for (let i = 1; i <= VIEW_DELETED + 5; i++) {
+      mail = addEmail(mail, note('notification', i), i)
+      mail = reduceMail(mail, { type: 'deleteEmail', emailId: `mail${i + 1}` }, 'p', i + 1)
+    }
+    const gaps = viewMail(mail).deleted
+    expect(gaps).toHaveLength(VIEW_DELETED + 1)
+    expect(gaps.some((g) => g.id === 'mail1')).toBe(true)
+    expect(gaps.some((g) => g.id === 'mail2')).toBe(false) // the oldest ordinary gap
   })
 })

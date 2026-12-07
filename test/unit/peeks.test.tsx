@@ -174,6 +174,7 @@ describe('CreepCheck peeks (Player B)', () => {
     s = ccPeek(s, 'derek', 'Salary estimate')
     const entry = {
       tool: 'creepcheck',
+      id: 'pk1',
       by: B,
       personId: 'derek',
       field: 'Salary estimate',
