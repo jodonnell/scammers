@@ -14,6 +14,8 @@ Format: **question**, the default chosen, and where it matters.
 6. **When should multiple simultaneous scams arrive?** Default: right after the first playable Derek job (new chunk 2.7, before the CreepCheck/peeks work), since the design calls them essential and your first playtest with Chief should include them. The alternative is leaving them for the end of the plan. _(plan order)_
 7. **Should players be able to close or walk away from a job?** After Derek pays, his thread stays open (he can be asked again) until he blocks Mila or ghosts. Default: no close button; a mark you stop answering just goes quiet. _(chunk 2.1)_
 8. **Should Derek always say the amount when he pays?** His thank-you message in the shared thread names the amount ("Sent $11,000 ❤️"). The design treats that as a trace that can catch a skimming partner, but if he _always_ says it, skimming is always easy to catch by reading the thread. Default: he always says it for now; chunk 4.3 (cheats) can make it occasional. _(chunks 2.1, 4.3)_
+9. **Should a chatty mark's messages bump one notification email, or send one email each?** Default: while a notification is unopened, new messages update it ("sent 3 messages"); once someone opens it, the next message makes a new one. One email per message would be noisier but leave more of a trail. _(chunk 2.2)_
+10. **How fast should the game clock run?** Default: real time, starting at 9:00 AM, so a full workday would be 8 real hours. A compressed day (e.g. 15–20 minutes) probably makes more sense and fits chunk 5.1 (workday loop). _(chunks 2.2, 5.1)_
 
 ## Resolved
 

@@ -75,6 +75,11 @@ describe('SharedRoom', () => {
     expect(main.getSnapshot().state.mySecretClicks).toBe(1)
     expect(second.getSnapshot().state.mySecretClicks).toBe(1)
     expect(net.peers.size).toBe(1) // only the main tab is on the network
+    // Only the main tab runs things like the host's clock.
+    expect(main.isMainTab()).toBe(true)
+    expect(second.isMainTab()).toBe(false)
+    main.leave()
+    expect(main.isMainTab()).toBe(false)
   })
 
   it('returns other tabs to the lobby when the main tab closes', async () => {

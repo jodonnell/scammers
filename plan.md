@@ -72,7 +72,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - **Outcomes:** suspicion reaching 100 blocks Mila and fails the job. A successful ask records a payment (with its collector) and the job continues, so the mark can be asked again; pushing past his hidden limit makes him ghost or become a time-waster. Money UI comes later.
   - **Actions:** file fact, edit fact, claim thread, release thread, send reply, plus a time tick for patience.
   - **Done when:** tests cover a full successful playthrough, a failure from wrong facts, a persona contradiction, and the crypto trap.
-- [ ] **2.2 GeeMale.** Gmail-parody inbox.
+- [x] **2.2 GeeMale.** Gmail-parody inbox.
   - The shared inbox: opening an email marks it read for both players.
   - The Broker's lead email, and notification emails whenever Derek messages Mila ("Derek Pollard sent Mila Reyes a message"), with a link to the InstaBrag thread.
   - Email view, read/unread state, archive/delete.
@@ -90,6 +90,7 @@ Work through these in order. Each chunk is small enough for one focused session 
 - [ ] **2.5 Commotion.** Notion-parody pages for Derek's dossier and Mila's persona sheet. Shows who filed each fact and how (clicked or typed). Players can type in or edit facts by hand.
 - [ ] **2.6 Debug panel and full playthrough.**
   - A dev-only panel (shown with `?debug` in the URL) with Derek's hidden meters and job stage.
+  - Check the game clock keeps running when the host's main tab sits in the background for 5+ minutes (Chrome timer throttling).
   - Play the Derek job end to end in two real browsers (e.g. puppeteer-core in the scratchpad driving system Chrome) and fix whatever breaks or reads badly.
   - Add a short "How to play" section to the home screen.
 
@@ -156,6 +157,14 @@ Defaults chosen while building, so they're easy to revisit:
 - (2.1) Derek: comfortable up to $12k, hidden limit $30k total. Crypto: +75 suspicion and refused; gift cards +5. Over-limit asks ghost him if he was wary, or turn him into a time-waster if he was warm. Payout ×1.1 at trust ≥85, ×1 at ≥60, ×0.5 at ≥40.
 - (2.1) Payments don't end a job (Derek moves to an "after" stage and can be asked again). Each player's view only lists payments they collected; Derek's thank-you line names the amount.
 - (2.1) Naming the sister in the sister reply (+12 trust) beats generic charm (+2); a wrong name is a wrong fact.
+- (2.2) The inbox is a `mail` slice in `GameState`, generated in `reduceGame`: lead emails via `startJobWithLead`, notifications from new mark messages after each tick. Email subject and body are copied into state (fine for now; revisit with 2.7's lead volume, since every tick rebroadcasts state).
+- (2.2) Opening an email records the first opener, shown to both players as "Opened by X". No mark-as-unread.
+- (2.2) Deleting keeps a record in host state (`deletedBy`, `deletedAt`) and removes the email from both views. The 300-email cap can drop old deletion records; revisit in 2.7.
+- (2.2) Notifications bump: new messages update the job's latest notification while nobody has opened, archived or deleted it; otherwise a new one is added.
+- (2.2) InstaBrag DM route: `#/instabrag/dm/<jobId>` (`dmRoute` in `src/game/mail.ts`).
+- (2.2) Game time 0 is 9:00 AM and runs at real speed. The host's main tab ticks once a second from real elapsed time (`useHostClock`, `SharedRoom.isMainTab()`).
+- (2.2) Site pages call `useTabChrome` themselves.
+- (2.2) All emails are shared; a future private email type (e.g. tip-offs) needs a recipient and per-player filtering in `viewMail`.
 
 ## Before Phase 2
 

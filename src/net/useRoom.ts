@@ -28,5 +28,7 @@ export function useRoom<S, A, V = S>(options: RoomOptions<S, A, V>) {
     dispatch: room.dispatch,
     /** Host's main tab only; a no-op elsewhere. For system actions like clock ticks. */
     dispatchSystem: room.dispatchSystem,
+    /** This tab owns the connection (re-read on every snapshot change). */
+    isMainTab: room.isMainTab(),
   }
 }

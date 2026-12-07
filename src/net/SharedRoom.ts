@@ -83,6 +83,9 @@ export class SharedRoom<S, A, V> {
     if (this.isMain) this.client.dispatchSystem(action)
   }
 
+  /** True if this tab owns the connection (it hosted or joined), not a mirror of another tab. */
+  isMainTab = (): boolean => this.isMain
+
   /** Call when the tab closes or the component unmounts. Leaves the game if this is the main tab. */
   dispose = () => {
     if (this.isMain) this.client.leave()

@@ -4,7 +4,20 @@
 import { SYSTEM_PLAYER_ID } from '../net/protocol'
 import type { Access } from '../world'
 import {
+  MAIL_ACTIONS,
+  addEmail,
+  emptyMail,
+  leadEmail,
+  notifyMarkMessages,
+  reduceMail,
+  viewMail,
+  type MailAction,
+  type MailState,
+  type MailView,
+} from './mail'
+import {
   JOB_DEFS,
+  getJobDef,
   WORK_ACTIONS,
   debugWork,
   emptyWork,
@@ -39,6 +52,8 @@ export interface GameState {
   roles: Record<string, Role>
   /** Jobs, dossiers, persona sheets and the game clock. */
   work: WorkState
+  /** The shared GeeMale inbox. */
+  mail: MailState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -49,6 +64,8 @@ export interface GameView {
   roles: Record<string, Role>
   myRole: Role | null
   work: WorkView
+  /** The shared inbox: the same for both players. */
+  mail: MailView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
 }
@@ -58,11 +75,13 @@ export type GameAction =
   | { type: 'start' }
   | { type: 'setDebug'; on: boolean }
   | WorkAction
+  | MailAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
   roles: {},
   work: emptyWork,
+  mail: emptyMail,
   debugPlayers: [],
 }
 
@@ -85,7 +104,7 @@ const DEBUG_ALLOWED = import.meta.env.DEV
  * Runs on the host only. Guest actions arrive over the network, so validate their shape.
  * `playerId` is SYSTEM_PLAYER_ID for the host's own system actions (RoomClient.dispatchSystem):
  * only those may tick the clock. The host's UI is responsible for sending system ticks from
- * real elapsed time (a ticker arrives in 2.2+); players can't, so nobody can speed the game up.
+ * real elapsed time (useHostClock in App); players can't, so nobody can speed the game up.
  */
 export function reduceGame(state: GameState, action: GameAction, playerId: string): GameState {
   if ((playerId === SYSTEM_PLAYER_ID) !== (action?.type === 'tick')) return state
@@ -104,8 +123,8 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
     case 'start': {
       if (state.phase !== 'lobby' || !bothRolesTaken(state.roles)) return state
       // The Broker's leads arrive as soon as the game starts.
-      const work = JOB_DEFS.reduce((w, def) => startJob(w, def.id, def.id), state.work)
-      return { ...state, phase: 'playing', work }
+      const started = JOB_DEFS.reduce((s, def) => startJobWithLead(s, def.id, def.id), state)
+      return { ...started, phase: 'playing' }
     }
     case 'setDebug': {
       if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
@@ -119,9 +138,15 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
     case 'tick': {
       if (state.phase !== 'playing') return state
       const work = reduceWork(state.work, action, playerId, [])
-      return work === state.work ? state : { ...state, work }
+      if (work === state.work) return state
+      return { ...state, work, mail: notifyNewMessages(state.work, work, state.mail) }
     }
     default: {
+      if (MAIL_ACTIONS.has(action?.type)) {
+        if (state.phase !== 'playing' || !state.roles[playerId]) return state
+        const mail = reduceMail(state.mail, action as MailAction, playerId, state.work.now)
+        return mail === state.mail ? state : { ...state, mail }
+      }
       if (!WORK_ACTIONS.has(action?.type) || state.phase !== 'playing') return state
       const role = state.roles[playerId]
       if (!role) return state
@@ -131,6 +156,25 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
   }
 }
 
+/** Starts a job and drops the Broker's lead email in the shared inbox. */
+export function startJobWithLead(state: GameState, defId: string, jobId: string): GameState {
+  const def = getJobDef(defId)
+  const work = startJob(state.work, defId, jobId)
+  if (!def || work === state.work) return state
+  return { ...state, work, mail: addEmail(state.mail, leadEmail(def, jobId), work.now) }
+}
+
+/** A notification email for every job whose mark said something new during a tick. */
+function notifyNewMessages(before: WorkState, after: WorkState, mail: MailState): MailState {
+  for (const [jobId, job] of Object.entries(after.jobs)) {
+    const def = getJobDef(job.defId)
+    const old = before.jobs[jobId]?.thread.messages.length ?? 0
+    const fresh = job.thread.messages.slice(old).filter((m) => m.from === 'mark')
+    if (def && fresh.length) mail = notifyMarkMessages(mail, def, jobId, fresh, after.now)
+  }
+  return mail
+}
+
 /** Runs on the host. Anything not copied here never leaves the host's browser. */
 export function viewGame(state: GameState, playerId: string): GameView {
   return {
@@ -138,6 +182,7 @@ export function viewGame(state: GameState, playerId: string): GameView {
     roles: state.roles,
     myRole: state.roles[playerId] ?? null,
     work: viewWork(state.work, playerId),
+    mail: viewMail(state.mail),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
   }
 }

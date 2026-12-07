@@ -1,3 +1,5 @@
+import { useCallback } from 'react'
+import { useHostClock } from './game/clock'
 import { GameRoomContext, useGameRoom, type GameRoom } from './game/room'
 import { initialGameState, reduceGame, viewGame } from './game/state'
 import { useRoom } from './net/useRoom'
@@ -7,6 +9,7 @@ import { Lobby } from './screens/Lobby'
 import { WaitingRoom } from './screens/WaitingRoom'
 import './screens/shell.css'
 import { ComingSoon } from './sites/ComingSoon'
+import { GeeMale } from './sites/geemale/GeeMale'
 import { findSite, type SiteInfo } from './sites/registry'
 import { useTabChrome } from './sites/useTabChrome'
 
@@ -21,7 +24,10 @@ function App() {
   const playing = room.status === 'connected' && room.state.phase === 'playing'
   const showSite = site && playing ? site : undefined
 
-  useTabChrome(showSite)
+  // Only the host's main tab moves the game clock.
+  const { dispatchSystem } = room
+  const tick = useCallback((ms: number) => dispatchSystem({ type: 'tick', ms }), [dispatchSystem])
+  useHostClock({ enabled: playing && room.role === 'host' && room.isMainTab, tick })
 
   return (
     <GameRoomContext.Provider value={room}>
@@ -30,15 +36,25 @@ function App() {
   )
 }
 
-/** Picks the page component for a site. Sites are added here as they're built. */
+/**
+ * Picks the page component for a site. Sites are added here as they're built. Each site page
+ * calls useTabChrome itself.
+ */
 function SitePage({ site }: { site: SiteInfo }) {
-  return <ComingSoon site={site} />
+  switch (site.id) {
+    case 'geemale':
+      return <GeeMale site={site} />
+    default:
+      return <ComingSoon site={site} />
+  }
 }
 
 /** Lobby, waiting room and home screen. */
 function Shell({ blockedSite }: { blockedSite?: SiteInfo }) {
   const room = useGameRoom()
   const connected = room.status === 'connected'
+  // Site pages set their own tab title and icon (they can add a subtitle, e.g. "Inbox (3)").
+  useTabChrome(undefined)
 
   return (
     <div className="app-shell">
