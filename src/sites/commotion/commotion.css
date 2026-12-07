@@ -119,6 +119,27 @@
   padding: 0;
 }
 
+.cm-tree-closed summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cm-muted);
+  margin: 0.6rem 0.5rem 0.2rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.cm-tree-closed summary::before {
+  content: '▸ ';
+}
+
+.cm-tree-closed[open] summary::before {
+  content: '▾ ';
+}
+
+.cm-tree-closed .cm-side-item {
+  color: var(--cm-muted);
+}
+
 .cm-tree-empty {
   margin: 0 0.5rem;
   font-size: 12px;
@@ -340,6 +361,11 @@
 .cm-tag-green {
   background: var(--cm-green-soft);
   color: var(--cm-green);
+}
+
+.cm-tag-gray {
+  background: rgba(55, 53, 47, 0.08);
+  color: #5f5e5b;
 }
 
 .cm-tag-unverified {

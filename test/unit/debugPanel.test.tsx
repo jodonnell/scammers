@@ -95,3 +95,26 @@ describe('DebugPanel', () => {
     expect(screen.queryByRole('button', { name: '+1m' })).not.toBeInTheDocument()
   })
 })
+
+describe('DebugPanel with many jobs', () => {
+  it('lists every job as one compact line, active first', () => {
+    let state = startedGame()
+    for (let i = 0; i < 6; i++) state = reduceGame(state, { type: 'tick', ms: 60_000 }, '')
+    state = reduceGame(state, { type: 'setDebug', on: true }, B)
+    render(
+      <GameRoomContext.Provider value={fakeRoom(state, B)}>
+        <DebugPanel />
+      </GameRoomContext.Provider>
+    )
+    const jobs = Object.keys(state.work.jobs)
+    expect(jobs.length).toBeGreaterThan(6)
+    const panel = screen.getByRole('complementary', { name: 'Debug panel' })
+    const rows = panel.querySelectorAll('details.debug-job')
+    expect(rows).toHaveLength(jobs.length)
+    // Collapsed by default: one summary line each.
+    expect([...rows].every((r) => !(r as HTMLDetailsElement).open)).toBe(true)
+    const active = Object.values(state.work.jobs).filter((j) => j.status === 'active').length
+    expect(panel).toHaveTextContent(`${active} active · ${jobs.length} jobs`)
+    expect(rows[rows.length - 1]).toHaveClass(active < jobs.length ? 'debug-job-over' : 'debug-job')
+  })
+})

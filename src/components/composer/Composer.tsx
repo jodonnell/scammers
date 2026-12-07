@@ -24,9 +24,10 @@ import {
   toFills,
   type Draft,
 } from './draft'
-import { commotionMarkRoute, linkProps } from '../links'
+import { commotionMarkRoute, linkProps } from '../../sites/links'
 import { loadDraft, saveDraft } from './draftStore'
-import { firstName } from './threads'
+import { firstName } from './threadStatus'
+import './composer.css'
 
 /** How long to wait for the host to take a reply before saying it didn't go through. */
 const SEND_TIMEOUT_MS = 2_000
@@ -40,12 +41,16 @@ type ChoiceOf<K extends BlankChoices['blank']['kind']> = Extract<
 
 /**
  * The reply composer: reply type → line → blanks → tone → preview → Send. Built on the
- * engine's replyOptions/previewReply, so it only offers what the engine will accept.
+ * engine's replyOptions/previewReply, so it only offers what the engine will accept. Shared by
+ * InstaBrag DMs and GeeMale threads (see useReplySession for the claim/turn flow around it).
  * Keyboard: arrows move within each group, Tab between them, Ctrl/⌘+Enter sends, Esc closes.
  */
 export function Composer({
   job,
   options,
+  site,
+  personaName = firstName(job.personaId),
+  alias = false,
   partnerName,
   burned,
   turn,
@@ -55,6 +60,15 @@ export function Composer({
 }: {
   job: JobView
   options: ReplyOption[]
+  /** The site it's shown on (links to other sites open in a new tab). */
+  site: string
+  /** Who the players write as: the persona's first name, or an email alias. */
+  personaName?: string
+  /**
+   * The players write as a business or a made-up sender (an email alias), not a person with a
+   * life story: persona blanks are worded as "your" cover story rather than "{name}'s".
+   */
+  alias?: boolean
   /** Who holds the thread, if it's the partner. */
   partnerName: string
   burned: boolean
@@ -103,7 +117,6 @@ export function Composer({
 
   const option = options.find((o) => o.template.id === templateId)
   const markName = firstName(job.markId)
-  const personaName = firstName(job.personaId)
   const partnerHolds = !!job.claim && job.claim.playerId !== selfId
   const send = sendState({ job, selfId, burned, markName, partnerName, option, draft })
   const complete = !!option && send.ok
@@ -147,7 +160,7 @@ export function Composer({
 
   return (
     <form
-      className="ib-composer"
+      className="rc-composer"
       aria-label={`Reply as ${personaName}`}
       onSubmit={(e) => {
         e.preventDefault()
@@ -167,23 +180,23 @@ export function Composer({
       }}
     >
       {partnerHolds && (
-        <div className="ib-c-takeover" role="status">
+        <div className="rc-c-takeover" role="status">
           <span>
             <Dots /> {partnerName} is typing… They have the thread right now.
           </span>
-          <button type="button" className="ib-btn" onClick={onTakeOver}>
+          <button type="button" className="rc-btn" onClick={onTakeOver}>
             Take over
           </button>
         </div>
       )}
 
-      <fieldset className="ib-c-step">
+      <fieldset className="rc-c-step">
         <legend>
-          <span className="ib-c-num">1</span> Reply type
+          <span className="rc-c-num">1</span> Reply type
         </legend>
-        <div className="ib-chips" role="radiogroup" aria-label="Reply type">
+        <div className="rc-chips" role="radiogroup" aria-label="Reply type">
           {types.map((t, i) => (
-            <label key={t} className="ib-chip">
+            <label key={t} className="rc-chip">
               <input
                 type="radio"
                 name={name('type')}
@@ -199,13 +212,13 @@ export function Composer({
       </fieldset>
 
       {type && (
-        <fieldset className="ib-c-step">
+        <fieldset className="rc-c-step">
           <legend>
-            <span className="ib-c-num">2</span> Line
+            <span className="rc-c-num">2</span> Line
           </legend>
-          <div className="ib-lines" role="radiogroup" aria-label="Line">
+          <div className="rc-lines" role="radiogroup" aria-label="Line">
             {optionsOf(type).map((o) => (
-              <label key={o.template.id} className="ib-line">
+              <label key={o.template.id} className="rc-line">
                 <input
                   type="radio"
                   name={name('template')}
@@ -221,11 +234,11 @@ export function Composer({
       )}
 
       {option && option.blanks.length > 0 && (
-        <fieldset className="ib-c-step">
+        <fieldset className="rc-c-step">
           <legend>
-            <span className="ib-c-num">3</span> Fill in the blanks
+            <span className="rc-c-num">3</span> Fill in the blanks
           </legend>
-          <div className="ib-blanks">
+          <div className="rc-blanks">
             {option.blanks.map((choice) => (
               <BlankPicker
                 key={choice.blank.id}
@@ -234,21 +247,23 @@ export function Composer({
                 onChange={(v) => setBlank(choice.blank.id, v)}
                 name={name(`blank-${choice.blank.id}`)}
                 personaName={personaName}
+                alias={alias}
                 markName={markName}
                 markId={job.markId}
+                site={site}
               />
             ))}
           </div>
         </fieldset>
       )}
 
-      <fieldset className="ib-c-step">
+      <fieldset className="rc-c-step">
         <legend>
-          <span className="ib-c-num">{option && option.blanks.length ? 4 : 3}</span> Tone
+          <span className="rc-c-num">{option && option.blanks.length ? 4 : 3}</span> Tone
         </legend>
-        <div className="ib-chips" role="radiogroup" aria-label="Tone">
+        <div className="rc-chips" role="radiogroup" aria-label="Tone">
           {TONES.map((t) => (
-            <label key={t} className={`ib-chip ib-tone-${t}`}>
+            <label key={t} className={`rc-chip rc-tone-${t}`}>
               <input
                 type="radio"
                 name={name('tone')}
@@ -262,16 +277,16 @@ export function Composer({
         </div>
       </fieldset>
 
-      <div className={`ib-c-preview ${complete ? 'ready' : ''}`} aria-live="polite">
-        <span className="ib-c-preview-label">
+      <div className={`rc-c-preview ${complete ? 'ready' : ''}`} aria-live="polite">
+        <span className="rc-c-preview-label">
           {complete ? `Exactly what ${markName} will see` : 'Preview'}
         </span>
         <p data-testid="reply-preview">{preview ?? 'Pick a reply type and a line.'}</p>
       </div>
 
-      <div className="ib-c-actions">
+      <div className="rc-c-actions">
         <span
-          className={`ib-c-reason ${notice ? 'ib-c-problem' : ''}`}
+          className={`rc-c-reason ${notice ? 'rc-c-problem' : ''}`}
           role={notice ? 'alert' : send.ok ? undefined : 'note'}
         >
           {sending
@@ -280,12 +295,12 @@ export function Composer({
               send.reason ??
               `Sending as ${personaName}. ${markName} replies in a few seconds.`)}
         </span>
-        <button type="button" className="ib-btn" onClick={onClose} title="Esc. The draft is kept.">
+        <button type="button" className="rc-btn" onClick={onClose} title="Esc. The draft is kept.">
           Close
         </button>
         <button
           type="submit"
-          className="ib-btn ib-btn-primary"
+          className="rc-btn rc-btn-primary"
           disabled={!send.ok || sending}
           title="Ctrl/⌘ + Enter"
         >
@@ -302,16 +317,20 @@ function BlankPicker({
   onChange,
   name,
   personaName,
+  alias,
   markName,
   markId,
+  site,
 }: {
   choice: BlankChoices
   value: string | undefined
   onChange: (v: string) => void
   name: string
   personaName: string
+  alias: boolean
   markName: string
   markId: string
+  site: string
 }) {
   const problem = blankProblem(choice, value)
   const { blank } = choice
@@ -319,20 +338,18 @@ function BlankPicker({
     case 'mark': {
       const { entries } = choice as ChoiceOf<'mark'>
       return (
-        <div className="ib-blank">
-          <span className="ib-blank-label">{blank.label}</span>
-          <span className="ib-blank-source">from {markName}’s dossier</span>
+        <div className="rc-blank">
+          <span className="rc-blank-label">{blank.label}</span>
+          <span className="rc-blank-source">from {markName}’s dossier</span>
           {entries.length === 0 ? (
-            <p className="ib-c-problem">
+            <p className="rc-c-problem">
               {problem}{' '}
-              <a {...linkProps(commotionMarkRoute(markId), 'instabrag')}>
-                Or type one into the dossier.
-              </a>
+              <a {...linkProps(commotionMarkRoute(markId), site)}>Or type one into the dossier.</a>
             </p>
           ) : (
-            <div className="ib-entries" role="radiogroup" aria-label={blank.label}>
+            <div className="rc-entries" role="radiogroup" aria-label={blank.label}>
               {entries.map((entry) => (
-                <label key={entry.id} className="ib-entry">
+                <label key={entry.id} className="rc-entry">
                   <input
                     type="radio"
                     name={name}
@@ -340,7 +357,7 @@ function BlankPicker({
                     checked={value === entry.id}
                     onChange={() => onChange(entry.id)}
                   />
-                  <span className="ib-entry-value">{entry.value}</span>
+                  <span className="rc-entry-value">{entry.value}</span>
                   <EntryMeta entry={entry} />
                 </label>
               ))}
@@ -353,25 +370,29 @@ function BlankPicker({
       const current = sheetValues(choice)
       const differs = differsFromSheet(choice, value)
       return (
-        <div className="ib-blank">
-          <label className="ib-blank-label" htmlFor={name}>
+        <div className="rc-blank">
+          <label className="rc-blank-label" htmlFor={name}>
             {blank.label}
           </label>
-          <span className="ib-blank-source">from {personaName}’s sheet, or make it up</span>
-          <div className="ib-persona-row">
+          <span className="rc-blank-source">from {personaName}’s sheet, or make it up</span>
+          <div className="rc-persona-row">
             <input
               id={name}
-              className="ib-input"
+              className="rc-input"
               value={value ?? ''}
               maxLength={120}
-              placeholder={`Say something new about ${personaName}`}
+              placeholder={
+                alias
+                  ? 'Make something up (it goes on the sheet)'
+                  : `Say something new about ${personaName}`
+              }
               onChange={(e) => onChange(e.target.value)}
             />
             {current.map((v) => (
               <button
                 key={v}
                 type="button"
-                className={`ib-sheet-chip ${value === v ? 'on' : ''}`}
+                className={`rc-sheet-chip ${value === v ? 'on' : ''}`}
                 onClick={() => onChange(v)}
                 title={`Use ${personaName}’s sheet value`}
               >
@@ -380,18 +401,18 @@ function BlankPicker({
             ))}
           </div>
           {current.length === 0 && (
-            <p className="ib-blank-hint">
-              Not on {personaName}’s sheet yet. Whatever you send becomes her story, for both of
-              you.
+            <p className="rc-blank-hint">
+              Not on {personaName}’s sheet yet. Whatever you send becomes{' '}
+              {alias ? 'your cover story' : `${personaName}’s story`}, for both of you.
             </p>
           )}
           {differs && (
-            <p className="ib-blank-warn">
+            <p className="rc-blank-warn">
               {personaName}’s sheet says “{current[current.length - 1]}”. {markName} might notice.
             </p>
           )}
           {problem && value !== undefined && value.trim() !== '' && (
-            <p className="ib-c-problem">{problem}</p>
+            <p className="rc-c-problem">{problem}</p>
           )}
         </div>
       )
@@ -399,11 +420,11 @@ function BlankPicker({
     case 'choice': {
       const { options } = choice as ChoiceOf<'choice'>
       return (
-        <div className="ib-blank">
-          <span className="ib-blank-label">{blank.label}</span>
-          <div className="ib-chips" role="radiogroup" aria-label={blank.label}>
+        <div className="rc-blank">
+          <span className="rc-blank-label">{blank.label}</span>
+          <div className="rc-chips" role="radiogroup" aria-label={blank.label}>
             {options.map((o) => (
-              <label key={o.id} className="ib-chip">
+              <label key={o.id} className="rc-chip">
                 <input
                   type="radio"
                   name={name}
@@ -421,18 +442,18 @@ function BlankPicker({
     case 'amount': {
       const { min, max } = choice as ChoiceOf<'amount'>
       return (
-        <div className="ib-blank">
-          <label className="ib-blank-label" htmlFor={name}>
+        <div className="rc-blank">
+          <label className="rc-blank-label" htmlFor={name}>
             {blank.label}
           </label>
-          <span className="ib-blank-source">
+          <span className="rc-blank-source">
             ${min.toLocaleString('en-US')} to ${max.toLocaleString('en-US')}
           </span>
-          <div className="ib-amount">
+          <div className="rc-amount">
             <span aria-hidden="true">$</span>
             <input
               id={name}
-              className="ib-input"
+              className="rc-input"
               inputMode="numeric"
               value={value ?? ''}
               placeholder="5,000"
@@ -440,7 +461,7 @@ function BlankPicker({
             />
           </div>
           {problem && value !== undefined && value.trim() !== '' && (
-            <p className="ib-c-problem">{problem}</p>
+            <p className="rc-c-problem">{problem}</p>
           )}
         </div>
       )
@@ -453,7 +474,7 @@ function EntryMeta({ entry }: { entry: ChoiceOf<'mark'>['entries'][number] }) {
   const who = playerName(players, selfId, entry.editedBy ?? entry.filedBy)
   const how = entry.editedBy ? 'edited' : entry.source === 'clicked' ? 'clicked' : 'typed'
   return (
-    <span className="ib-entry-meta">
+    <span className="rc-entry-meta">
       {fieldLabel(entry.field)} · {how} by {who}
     </span>
   )
@@ -461,7 +482,7 @@ function EntryMeta({ entry }: { entry: ChoiceOf<'mark'>['entries'][number] }) {
 
 export function Dots() {
   return (
-    <span className="ib-dots" aria-hidden="true">
+    <span className="rc-dots" aria-hidden="true">
       <i />
       <i />
       <i />

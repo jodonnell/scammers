@@ -4,7 +4,7 @@ import type { PersonaEntry } from '../../game/jobs'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { FIELDS, getPerson, type PersonId } from '../../world'
-import { commotionMarkRoute, href, instaBragDmRoute, linkProps, profileRoute } from '../links'
+import { commotionMarkRoute, href, jobThreadRoute, linkProps, profileRoute } from '../links'
 import type { SiteInfo } from '../registry'
 import { useTabChrome } from '../useTabChrome'
 import { SourceLinks } from './SourceLinks'
@@ -160,7 +160,7 @@ function PersonaRow({ entry }: { entry: PersonaEntry }) {
             {job && (
               <>
                 {' · to '}
-                <a {...linkProps(instaBragDmRoute(job.id), 'commotion')}>
+                <a {...linkProps(jobThreadRoute(job), 'commotion')}>
                   {getPerson(job.markId)?.name}
                 </a>
               </>

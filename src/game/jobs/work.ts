@@ -6,6 +6,7 @@ import {
   NOT_YET_FLAG,
   availableTemplates,
   blankChoices,
+  burnsPersona,
   clampMeter,
   fillVars,
   formatAmount,
@@ -13,6 +14,7 @@ import {
   getTemplate,
   moodOf,
   newJobState,
+  patienceFor,
   payoutFor,
   pickLine,
   promptForReplies,
@@ -352,7 +354,7 @@ function sendReply(
         pending: queue([...reason, say({ key: 'blocked', priority: 999 })]),
       },
     }
-    if (!burned.includes(def.personaId)) burned = [...burned, def.personaId]
+    if (burnsPersona(def) && !burned.includes(def.personaId)) burned = [...burned, def.personaId]
   } else if (template.completes && score.amount !== undefined) {
     const ghost = (): JobState => ({
       ...next,
@@ -364,7 +366,9 @@ function sendReply(
     const promise = { key: 'promise', priority: 999 }
     // How he takes an over-the-limit ask depends on how he felt before it.
     const before = moodOf(def, job.trust, job.suspicion)
-    if (score.limitBand === 'wayOver') {
+    // A dead end only gives himself away (by promising anything) after the first stage.
+    const stringsAlong = def.money.neverPays && job.stage !== def.stages[0]!.id
+    if (score.limitBand === 'wayOver' && !stringsAlong) {
       // Way past what he has left: a warm mark strings her along, anyone else vanishes.
       next =
         before === 'warm'
@@ -372,13 +376,20 @@ function sendReply(
           : ghost()
     } else if (score.limitBand === 'over' && before === 'wary') {
       next = ghost()
+    } else if (stringsAlong) {
+      // A dead end: always happy to, never actually does. Players can't tell from one reply.
+      // At the first stage he answers an early ask like any real mark ("not yet", below), so a
+      // cheap first-reply ask can't tell a dead end from a real one.
+      next = continueStage(def, next, [promise], say, queue)
     } else if (score.refuse) {
       next = continueStage(def, next, score.flags, say, queue)
     } else if (next.timeWaster) {
       next = continueStage(def, next, [promise], say, queue)
     } else {
       const paid =
-        trust >= def.money.payTrust ? payoutFor(def, job, score.amount, trust, mood) : null
+        trust >= def.money.payTrust && !def.money.neverPays
+          ? payoutFor(def, job, score.amount, trust, mood)
+          : null
       if (paid && paid.payout > 0) {
         const payment: Payment = {
           id: `pay${++seq}`,
@@ -453,6 +464,22 @@ function continueStage(
   if (jump) texts.push(jump.lead)
   else if (top) texts.push(say(top))
   if (prompt.lines) texts.push(pickLine(prompt.lines, mood, job.thread.messages.length + 2))
+  const ends = advance && nextStage ? nextStage.ends : undefined
+  const pending = queue(texts)
+  if (ends) {
+    // A stage that closes the job: he says his piece, and that's the end of it.
+    const at = pending[pending.length - 1]?.deliverAt ?? 0
+    return {
+      ...job,
+      stage: stageId,
+      stageReplies,
+      promptId: prompt.id,
+      status: ends === 'finished' ? 'done' : 'ghosted',
+      turn: 'done',
+      outcome: ends === 'finished' ? { kind: 'finished', at } : { kind: 'ghosted', at },
+      thread: { ...job.thread, pending },
+    }
+  }
   return {
     ...job,
     stage: stageId,
@@ -460,7 +487,7 @@ function continueStage(
     promptId: prompt.id,
     // If he has nothing to say (a data gap), hand the turn straight back rather than freeze.
     turn: texts.length ? 'mark' : 'persona',
-    thread: { ...job.thread, pending: queue(texts) },
+    thread: { ...job.thread, pending },
   }
 }
 
@@ -505,14 +532,37 @@ function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number)
     }
   }
 
-  // Patience: left waiting too long, trust drops (and he says so, once).
+  // Patience: left waiting too long, trust drops (and he says so, once). Some marks give up.
+  let { status, outcome } = job
   if (job.status === 'active' && turn === 'persona' && waitingSince !== null) {
-    const patience = getStage(def, job.stage)?.patienceMs ?? def.tuning.patienceMs
+    const { ms: patience, giveUpAfter } = patienceFor(def, job.stage)
     for (let i = 0; i < 20 && now - waitingSince >= patience; i++) {
       changed = true
       waitingSince += patience
       trust = clampMeter(trust - def.tuning.patienceTrust)
       nudges++
+      if (giveUpAfter !== undefined && nudges >= giveUpAfter) {
+        // Gone cold: nobody answered in time.
+        const lines = def.reactions[`${job.stage}:gaveUp`] ?? def.reactions.gaveUp
+        if (lines) {
+          const mood = moodOf(def, trust, job.suspicion)
+          messages = [
+            ...messages,
+            {
+              id: `${job.id}:m${nextSeq()}`,
+              from: 'mark',
+              text: pickLine(lines, mood, messages.length),
+              at: waitingSince,
+              unprompted: true,
+            },
+          ]
+        }
+        status = 'ghosted'
+        outcome = { kind: 'ghosted', at: waitingSince, cold: true }
+        turn = 'done'
+        claim = null
+        break
+      }
       if (nudges === 1) {
         const mood = moodOf(def, trust, job.suspicion)
         messages = [
@@ -522,6 +572,7 @@ function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number)
             from: 'mark',
             text: pickLine(def.nudges, mood, messages.length),
             at: waitingSince,
+            unprompted: true,
           },
         ]
       }
@@ -533,7 +584,16 @@ function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number)
     changed = true
   }
   if (!changed) return job
-  return { ...job, turn, waitingSince, nudges, trust, thread: { messages, pending, claim } }
+  return {
+    ...job,
+    status,
+    outcome,
+    turn,
+    waitingSince,
+    nudges,
+    trust,
+    thread: { messages, pending, claim },
+  }
 }
 
 // ---- Views ----
@@ -556,6 +616,11 @@ export interface JobView {
   /** When he started waiting on a reply, or null. */
   waitingSince: number | null
   messages: Message[]
+  /**
+   * Messages left out of `messages` (the oldest ones) because the job closed a while ago: see
+   * viewWork. 0 for a job sent in full.
+   */
+  hiddenMessages: number
   /** Who's drafting a reply, if anyone. */
   claim: ThreadClaim | null
   /**
@@ -595,8 +660,10 @@ export interface JobDebug {
   outcome: JobOutcome | null
 }
 
-export function viewJob(job: JobState, now: number, playerId: string): JobView {
+export function viewJob(job: JobState, now: number, playerId: string, summary = false): JobView {
   const def = getJobDef(job.defId)
+  const all = job.thread.messages
+  const messages = summary ? all.slice(-1) : all
   return {
     id: job.id,
     defId: job.defId,
@@ -609,16 +676,43 @@ export function viewJob(job: JobState, now: number, playerId: string): JobView {
     turn: job.turn,
     markTyping: job.thread.pending.length > 0,
     waitingSince: job.waitingSince,
-    messages: job.thread.messages,
+    messages,
+    hiddenMessages: all.length - messages.length,
     claim: claimActive(job.thread.claim, now) ? job.thread.claim : null,
     myPayments: job.payments.filter((p) => p.collector === playerId),
     outcome: job.outcome,
   }
 }
 
+/** Closed email jobs keep their full history in the view for this long after they end… */
+export const CLOSED_HISTORY_MS = 5 * 60_000
+/** …and only the newest this many of them. */
+export const CLOSED_HISTORY_MAX = 10
+
+/**
+ * Email jobs whose thread is sent as a summary (the last message only): closed ones that ended
+ * over CLOSED_HISTORY_MS ago, or past the newest CLOSED_HISTORY_MAX. Leads keep coming, and the
+ * view is rebroadcast every tick, so old threads mustn't grow it forever. The host keeps every
+ * message (evidence for later). DM jobs (Derek) are few and always sent in full.
+ */
+export function summarizedJobs(work: WorkState): Set<string> {
+  const closed = Object.values(work.jobs)
+    .filter((j) => j.status !== 'active' && getJobDef(j.defId)?.channel === 'email')
+    .map((j) => ({ id: j.id, at: j.outcome?.at ?? j.startedAt }))
+    .sort((a, b) => b.at - a.at)
+  return new Set(
+    closed
+      .filter((j, i) => i >= CLOSED_HISTORY_MAX || work.now - j.at > CLOSED_HISTORY_MS)
+      .map((j) => j.id)
+  )
+}
+
 export function viewWork(work: WorkState, playerId: string): WorkView {
   const jobs: Record<string, JobView> = {}
-  for (const [id, job] of Object.entries(work.jobs)) jobs[id] = viewJob(job, work.now, playerId)
+  const summary = summarizedJobs(work)
+  for (const [id, job] of Object.entries(work.jobs)) {
+    jobs[id] = viewJob(job, work.now, playerId, summary.has(id))
+  }
   return {
     now: work.now,
     jobs,
@@ -644,7 +738,7 @@ export function debugWork(work: WorkState): Record<string, JobDebug> {
   for (const [id, job] of Object.entries(work.jobs)) {
     const def = getJobDef(job.defId)
     if (!def) continue
-    const patience = getStage(def, job.stage)?.patienceMs ?? def.tuning.patienceMs
+    const patience = patienceFor(def, job.stage).ms
     out[id] = {
       trust: job.trust,
       suspicion: job.suspicion,

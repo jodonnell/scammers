@@ -5,7 +5,7 @@
   right: 0.75rem;
   bottom: 0.75rem;
   z-index: 2000;
-  width: 270px;
+  width: 290px;
   max-height: calc(100vh - 1.5rem);
   overflow: auto;
   background: rgb(17 24 39 / 94%);
@@ -56,12 +56,29 @@
   margin-top: 0.2rem;
 }
 
-.debug-job h4 {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 0.3rem;
-  font-size: 12px;
+.debug-job summary {
+  cursor: pointer;
+  list-style: none;
+  margin-bottom: 0.2rem;
+}
+
+.debug-job summary::-webkit-details-marker {
+  display: none;
+}
+
+.debug-job-name {
   color: #f9fafb;
+  font-weight: 700;
+}
+
+.debug-job-line {
+  display: block;
+  color: #9ca3af;
+}
+
+.debug-job-over .debug-job-name {
+  color: #9ca3af;
+  font-weight: 400;
 }
 
 .debug-mood {

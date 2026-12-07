@@ -1,7 +1,9 @@
 import { DEREK_JOB_DEF } from '../../src/game/jobs'
 import {
+  MAX_DELETED_EMAILS,
   MAX_EMAILS,
   addEmail,
+  reduceMail,
   archivedEmails,
   emailSnippet,
   emptyMail,
@@ -188,5 +190,30 @@ describe('GeeMale: the shared inbox', () => {
     for (let i = 0; i < MAX_EMAILS + 5; i++) mail = addEmail(mail, leadEmail(DEREK_JOB_DEF, 'x'), i)
     expect(mail.emails).toHaveLength(MAX_EMAILS)
     expect(mail.emails[0]!.id).toBe('mail6')
+  })
+
+  it('caps live and deleted emails separately, so new mail never pushes out a deletion record', () => {
+    let mail = emptyMail
+    for (let i = 0; i < 10; i++) mail = addEmail(mail, leadEmail(DEREK_JOB_DEF, 'x'), i)
+    // Somebody deletes the first three (the evidence).
+    for (const id of ['mail1', 'mail2', 'mail3']) {
+      mail = reduceMail(mail, { type: 'deleteEmail', emailId: id }, B, 10)
+    }
+    // A flood of leads afterwards.
+    for (let i = 0; i < MAX_EMAILS * 2; i++) mail = addEmail(mail, leadEmail(DEREK_JOB_DEF, 'x'), i)
+    const deleted = mail.emails.filter((e) => e.deletedBy)
+    expect(deleted.map((e) => e.id)).toEqual(['mail1', 'mail2', 'mail3'])
+    expect(deleted.every((e) => e.deletedBy === B)).toBe(true)
+    expect(mail.emails.filter((e) => !e.deletedBy)).toHaveLength(MAX_EMAILS)
+
+    // Deleted records have their own cap: the oldest go first.
+    for (let i = 0; i < MAX_DELETED_EMAILS + 2; i++) {
+      const live = mail.emails.find((e) => !e.deletedBy)!
+      mail = reduceMail(mail, { type: 'deleteEmail', emailId: live.id }, A, 20)
+      mail = addEmail(mail, leadEmail(DEREK_JOB_DEF, 'x'), 20)
+    }
+    expect(mail.emails.filter((e) => e.deletedBy)).toHaveLength(MAX_DELETED_EMAILS)
+    expect(mail.emails.some((e) => e.id === 'mail1')).toBe(false)
+    expect(mail.emails.filter((e) => !e.deletedBy)).toHaveLength(MAX_EMAILS)
   })
 })

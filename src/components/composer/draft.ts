@@ -61,7 +61,7 @@ export function blankProblem(choice: BlankChoices, raw: string | undefined): str
       const { entries } = choice as Extract<BlankChoices, { blank: { kind: 'mark' } }>
       if (!entries.length) {
         const fields = orList(choice.blank.fields.map((f) => fieldLabel(f)))
-        return `No dossier entries for ${fields} yet. Find something on Snoogle or his profiles.`
+        return `No dossier entries for ${fields} yet. Find something on Snoogle or their profiles.`
       }
       return entries.some((e) => e.id === value) ? null : `Pick ${choice.blank.label.toLowerCase()}`
     }

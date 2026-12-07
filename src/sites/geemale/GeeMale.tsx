@@ -1,4 +1,5 @@
 import { formatGameTime } from '../../game/clock'
+import { getJobDef } from '../../game/jobs'
 import { archivedEmails, inboxEmails, unreadCount } from '../../game/mail'
 import { useGameRoom } from '../../game/room'
 import { routeHref, useRoute } from '../../router'
@@ -7,10 +8,13 @@ import '../sites.css'
 import { useTabChrome } from '../useTabChrome'
 import { EmailList } from './EmailList'
 import { EmailView } from './EmailView'
+import { yourMoveThreads } from './threads'
+import { ThreadView } from './ThreadView'
 import './geemale.css'
 import { Logo } from './Logo'
 
-// Routes: #/geemale (inbox), #/geemale/archive, #/geemale/m/<emailId>.
+// Routes: #/geemale (inbox), #/geemale/archive, #/geemale/m/<emailId>, #/geemale/t/<jobId>
+// (an email job's conversation thread).
 
 /** GeeMale: the shared inbox. Both players see the same mail; opening one reads it for both. */
 export function GeeMale({ site }: { site: SiteInfo }) {
@@ -20,10 +24,20 @@ export function GeeMale({ site }: { site: SiteInfo }) {
   const archive = archivedEmails(state.mail)
   const unread = unreadCount(inbox)
   const emailId = route[1] === 'm' ? route[2] : undefined
-  const openArchived = !!emailId && archive.some((e) => e.id === emailId)
+  const threadJobId = route[1] === 't' ? route[2] : undefined
+  const openArchived =
+    (!!emailId && archive.some((e) => e.id === emailId)) ||
+    (!!threadJobId && archive.some((e) => e.kind === 'thread' && e.jobId === threadJobId))
   const folder = route[1] === 'archive' || openArchived ? 'archive' : 'inbox'
+  const waiting = yourMoveThreads(state.work, state.mail).length
 
-  useTabChrome(site, folder === 'archive' ? 'Archive' : unread ? `Inbox (${unread})` : 'Inbox')
+  const threadJob = threadJobId ? state.work.jobs[threadJobId] : undefined
+  const threadSubject = threadJob ? getJobDef(threadJob.defId)?.lead.subject : undefined
+
+  useTabChrome(
+    site,
+    threadSubject ?? (folder === 'archive' ? 'Archive' : unread ? `Inbox (${unread})` : 'Inbox')
+  )
 
   return (
     <div className="site-page gm">
@@ -56,10 +70,20 @@ export function GeeMale({ site }: { site: SiteInfo }) {
           >
             <span>Archive</span>
           </a>
+          {waiting > 0 && (
+            <p
+              className="gm-waiting"
+              title="Threads where the mark is waiting and nobody is replying"
+            >
+              {waiting} {waiting === 1 ? 'thread is' : 'threads are'} waiting on you
+            </p>
+          )}
           <p className="gm-storage">Storage: 0.01 GB of 15 GB used. Plenty of room for evidence.</p>
         </nav>
         <main className="gm-main">
-          {emailId ? (
+          {threadJobId ? (
+            <ThreadView key={threadJobId} jobId={threadJobId} />
+          ) : emailId ? (
             <EmailView emailId={emailId} />
           ) : (
             <EmailList emails={folder === 'archive' ? archive : inbox} folder={folder} />

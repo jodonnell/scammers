@@ -8,6 +8,9 @@ import { DEREK_JOB, DEREK_PEOPLE } from './derek/people'
 import { DEREK_SNOOGLE } from './derek/snoogle'
 import { DEREK_THREDDIT_BOARDS, DEREK_THREDDIT_THREADS } from './derek/threddit'
 import { DEREK_WORKEDUP } from './derek/workedup'
+import { QUICK_FACTS } from './quick/facts'
+import { QUICK_JOBS, QUICK_PEOPLE } from './quick/people'
+import { QUICK_SNOOGLE, QUICK_THREDDIT } from './quick/snoogle'
 import { factIdsIn, plainText } from './text'
 import { PUBLIC_ACCESS, visiblePages } from './visibility'
 import {
@@ -32,9 +35,9 @@ import {
   type WorkedUpProfilePage,
 } from './types'
 
-export const JOBS: Job[] = [DEREK_JOB]
-export const PEOPLE: Person[] = [...DEREK_PEOPLE]
-export const FACT_DEFS: FactDef[] = [...DEREK_FACTS]
+export const JOBS: Job[] = [DEREK_JOB, ...QUICK_JOBS]
+export const PEOPLE: Person[] = [...DEREK_PEOPLE, ...QUICK_PEOPLE]
+export const FACT_DEFS: FactDef[] = [...DEREK_FACTS, ...QUICK_FACTS]
 export const THREDDIT_BOARDS: ThredditBoard[] = [...DEREK_THREDDIT_BOARDS]
 export const PAGES: Page[] = [
   ...DEREK_WORKEDUP,
@@ -43,6 +46,8 @@ export const PAGES: Page[] = [
   ...DEREK_THREDDIT_THREADS,
   ...DEREK_CREEPCHECK,
   ...DEREK_SNOOGLE,
+  ...QUICK_THREDDIT,
+  ...QUICK_SNOOGLE,
 ]
 
 /** Threads per page on Threddit listings (boards and user histories). */

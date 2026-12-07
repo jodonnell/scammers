@@ -17,6 +17,13 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           so say so out loud.
         </li>
         <li>
+          <strong>Leads never stop coming.</strong> Every minute or so someone new answers one of
+          your scam emails. Quick ones are a reply or two right there in GeeMale (reply as the fake
+          company, then ask for the money). There are always more threads than the two of you can
+          work, so split them up, pick the ones worth it, and let the rest go cold. Some will waste
+          your time and never pay. Some won't wait.
+        </li>
+        <li>
           <strong>Research the mark</strong> on Snoogle, WorkedUP, Threddit and InstaBrag. The good
           stuff is never on page one.
         </li>
@@ -25,8 +32,8 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
           type one in. Typed facts can be wrong. He'll notice.
         </li>
         <li>
-          <strong>Reply as Mila</strong> in InstaBrag DMs: pick a reply, fill the blanks, pick a
-          tone. You're both Mila, so keep her story straight.
+          <strong>Reply as Mila</strong> to Derek, the big job, in InstaBrag DMs: pick a reply, fill
+          the blanks, pick a tone. You're both Mila, so keep her story straight.
         </li>
         <li>
           <strong>Get paid.</strong> Earn his trust, dodge the video call, then ask: the right

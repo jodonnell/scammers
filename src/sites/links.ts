@@ -11,6 +11,7 @@
 //   #/instabrag/p/<pageId>                     InstaBrag post
 //   #/instabrag/dm                             the personas' DM inbox
 //   #/instabrag/dm/<jobId>                     one DM thread (dmRoute in src/game/mail.ts)
+//   #/geemale/t/<jobId>                        an email job's thread (threadRoute in mail.ts)
 //   #/creepcheck/people/<personId>             CreepCheck record (free, plus paid for A)
 //   #/snoogle/search/<query>                   Snoogle results
 //   #/snoogle/away/<docId>                     an off-world result ("site can't be reached")
@@ -18,7 +19,8 @@
 //   #/commotion/mark/<personId>                a mark's dossier
 //   #/commotion/persona/<personId>             a persona sheet
 
-import { dmRoute } from '../game/mail'
+import { getJobDef, type JobView } from '../game/jobs'
+import { dmRoute, threadRoute } from '../game/mail'
 import { routeHref } from '../router'
 import { getPage, getPerson, type Page, type PersonId, type SnoogleTarget } from '../world'
 
@@ -59,6 +61,21 @@ export function instaBragInboxRoute(): Route {
 /** A job's DM thread. Same shape GeeMale's notification links use. */
 export function instaBragDmRoute(jobId: string): Route {
   return dmRoute(jobId)
+}
+
+/** An email job's conversation in GeeMale. */
+export function geeMaleThreadRoute(jobId: string): Route {
+  return threadRoute(jobId)
+}
+
+/** Where a job's conversation happens: its GeeMale thread (email jobs) or its InstaBrag DMs. */
+export function jobThreadRoute(job: Pick<JobView, 'id' | 'defId'>): Route {
+  return getJobDef(job.defId)?.channel === 'email' ? threadRoute(job.id) : dmRoute(job.id)
+}
+
+/** "Thread in GeeMale" or "DMs on InstaBrag", for links to a job's conversation. */
+export function jobThreadLabel(job: Pick<JobView, 'defId'>): string {
+  return getJobDef(job.defId)?.channel === 'email' ? 'Thread in GeeMale' : 'DMs on InstaBrag'
 }
 
 export function snoogleSearchRoute(query: string): Route {

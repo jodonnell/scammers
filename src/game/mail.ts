@@ -1,13 +1,20 @@
 // The shared GeeMale inbox: one mailbox both players read. Emails are generated from game
 // events on the host (a lead arrives, a mark messages a persona) and kept in game state, so
-// opening, archiving and deleting are shared. Generic on purpose: quick scams (2.7) and payment
-// notifications (4.3) add their own kinds through addEmail.
+// opening, archiving and deleting are shared. Generic on purpose: payment notifications (4.3)
+// add their own kinds through addEmail.
+//
+// Email jobs (2.7) are one `thread` email each: the mark's lead starts it, and the rest of the
+// conversation is the job's own thread (rendered from the job, never copied into mail), so a
+// busy inbox stays small. A new message from the mark bumps the thread back to unread.
 
 import { getPerson, textToString, txt, type Text } from '../world'
-import type { JobDef, Message } from './jobs'
+import { getJobDef, type JobDef, type JobView, type Message } from './jobs'
 
-/** What an email is about. Later chunks add kinds (quick scams, payments). */
-export type EmailKind = 'lead' | 'notification'
+/**
+ * What an email is about: a DM job's Broker lead, an InstaBrag notification, or an email job's
+ * conversation thread. Later chunks add kinds (payments).
+ */
+export type EmailKind = 'lead' | 'notification' | 'thread'
 
 export interface EmailAddress {
   name: string
@@ -25,16 +32,27 @@ export interface Email {
   kind: EmailKind
   from: EmailAddress
   subject: string
-  /** World text, so facts in it (e.g. the lead's city) stay clickable once click-to-file lands. */
+  /**
+   * World text, so facts in it (e.g. the lead's city) stay clickable. Thread emails leave it
+   * empty: their body is the job's lead (see emailBody), so it isn't copied into every broadcast.
+   */
   body: Text
   /** Game time it arrived (or, for a bumped notification, last updated). */
   at: number
   /** The job it belongs to, if any. */
   jobId?: string
+  /** Thread emails: the job's definition (where the lead text lives). */
+  defId?: string
   links: EmailLink[]
-  /** Notifications only: how many messages it covers (repeat messages bump one email). */
+  /**
+   * Notifications: how many messages it covers (repeat messages bump one email). Threads: how
+   * many emails from the mark it holds, the lead included.
+   */
   count?: number
-  /** Whoever opened it first. Opening marks it read for both players. */
+  /**
+   * Whoever opened it first. Opening marks it read for both players. A thread goes back to
+   * unopened when the mark writes again.
+   */
   openedBy: string | null
   openedAt: number | null
   archived: boolean
@@ -54,8 +72,13 @@ export interface MailState {
 
 export const emptyMail: MailState = { seq: 0, emails: [] }
 
-/** Emails kept in state, deleted ones included. Oldest are dropped past this. */
+/** Live emails kept in state. The oldest are dropped past this. */
 export const MAX_EMAILS = 300
+/**
+ * Deleted emails kept on record (host state only), counted separately so a flood of new mail
+ * can never push out a deletion record that cheats (4.3) and accusations (4.4) rely on.
+ */
+export const MAX_DELETED_EMAILS = 300
 
 export type MailAction =
   | { type: 'openEmail'; emailId: string }
@@ -77,7 +100,16 @@ export function addEmail(mail: MailState, email: NewEmail, now: number): MailSta
     openedAt: null,
     archived: false,
   }
-  return { seq, emails: [...mail.emails, full].slice(-MAX_EMAILS) }
+  return { seq, emails: capEmails([...mail.emails, full]) }
+}
+
+/** Drops the oldest live emails past MAX_EMAILS and the oldest deleted past MAX_DELETED_EMAILS. */
+export function capEmails(emails: Email[]): Email[] {
+  let liveOver = emails.filter((e) => !e.deletedBy).length - MAX_EMAILS
+  let deletedOver = emails.filter((e) => e.deletedBy).length - MAX_DELETED_EMAILS
+  if (liveOver <= 0 && deletedOver <= 0) return emails
+  // Oldest first (arrival order): drop from the front of each kind.
+  return emails.filter((e) => (e.deletedBy ? deletedOver-- <= 0 : liveOver-- <= 0))
 }
 
 function findLive(mail: MailState, emailId: unknown): Email | undefined {
@@ -124,8 +156,12 @@ export const BROKER_FROM = (def: JobDef): EmailAddress => ({
   address: def.lead.fromAddress,
 })
 
-/** The Broker's email that brings a job in. */
+/**
+ * The email that brings a job in: the Broker's tip-off for a DM job, or for an email job the
+ * mark's own first email, which starts the job's thread.
+ */
 export function leadEmail(def: JobDef, jobId: string): NewEmail {
+  if (def.channel === 'email') return threadEmail(def, jobId, 1)
   return {
     kind: 'lead',
     from: BROKER_FROM(def),
@@ -134,6 +170,67 @@ export function leadEmail(def: JobDef, jobId: string): NewEmail {
     jobId,
     links: [],
   }
+}
+
+function threadEmail(def: JobDef, jobId: string, count: number): NewEmail {
+  return {
+    kind: 'thread',
+    from: { name: def.lead.from, address: def.lead.fromAddress },
+    subject: def.lead.subject,
+    body: [],
+    jobId,
+    defId: def.id,
+    links: [],
+    count,
+  }
+}
+
+/** Where an email job's conversation lives in GeeMale: `#/geemale/t/<jobId>`. */
+export function threadRoute(jobId: string): string[] {
+  return ['geemale', 't', jobId]
+}
+
+/**
+ * New mark messages in an email job → its thread comes back to the top of the inbox, unread.
+ * Only a real reply (to something the players sent) brings a thread back out of the archive, or
+ * starts a new one if the players deleted it. A nudge or a "gave up" line, which the mark sends
+ * on his own, stays where the players put it: it's counted in an archived thread and dropped for
+ * a deleted one.
+ */
+export function bumpThread(
+  mail: MailState,
+  def: JobDef,
+  jobId: string,
+  messages: readonly Message[],
+  now: number
+): MailState {
+  if (!messages.length) return mail
+  const reply = messages.some((m) => !m.unprompted)
+  const last = [...mail.emails]
+    .reverse()
+    .find((e) => e.kind === 'thread' && e.jobId === jobId && !e.deletedBy)
+  if (!last) return reply ? addEmail(mail, threadEmail(def, jobId, 1 + messages.length), now) : mail
+  const count = (last.count ?? 1) + messages.length
+  if (last.archived && !reply) return setEmail(mail, { ...last, count })
+  return setEmail(mail, {
+    ...last,
+    count,
+    at: now,
+    openedBy: null,
+    openedAt: null,
+    archived: false,
+  })
+}
+
+/** An email's body: its own text, or for a thread, the lead that started it. */
+export function emailBody(email: Email): Text {
+  if (email.kind !== 'thread' || !email.defId) return email.body
+  return getJobDef(email.defId)?.lead.body ?? email.body
+}
+
+/** The live thread email for a job (the newest one, if it was deleted and restarted). */
+export function threadEmailFor(view: MailView, jobId: string): Email | undefined {
+  return [...view.emails].reverse().find((e) => e.kind === 'thread' && e.jobId === jobId)
 }
 
 /** Where a job's persona ↔ mark DM thread lives. InstaBrag (2.4) must serve this route. */
@@ -241,6 +338,9 @@ export function unreadCount(emails: readonly Email[]): number {
   return emails.filter((e) => !e.openedBy).length
 }
 
-export function emailSnippet(email: Email): string {
-  return clip(textToString(email.body).replace(/\s+/g, ' ').trim(), 100)
+/** One line of an email for the inbox. A thread shows its latest message (job given). */
+export function emailSnippet(email: Email, job?: JobView): string {
+  const latest = email.kind === 'thread' ? job?.messages[job.messages.length - 1] : undefined
+  const text = latest ? latest.text : textToString(emailBody(email))
+  return clip(text.replace(/\s+/g, ' ').trim(), 100)
 }

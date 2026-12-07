@@ -110,7 +110,17 @@ export interface StageDef {
   tonePrefs?: Partial<Record<Tone, number>>
   /** Overrides the job's patience for this stage. */
   patienceMs?: number
+  /** Overrides the job's `giveUpAfterNudges` for this stage (a critical moment: short and final). */
+  giveUpAfterNudges?: number
+  /**
+   * Reaching this stage ends the job once the mark has said its prompt line: `finished` (he
+   * paid and he's done) or `ghosted` (a dead end that reveals itself and leaves).
+   */
+  ends?: 'finished' | 'ghosted'
 }
+
+/** Where a job's conversation happens. */
+export type JobChannel = 'dm' | 'email'
 
 export interface PayoutTier {
   minTrust: number
@@ -123,8 +133,22 @@ export interface JobDef {
   id: string
   markId: PersonId
   personaId: PersonId
-  /** The Broker's email that brings the lead in (rendered by GeeMale). */
+  /**
+   * `dm` (default): persona DMs on InstaBrag, with notification emails. `email`: the whole
+   * conversation is a GeeMale thread, and the players write as `alias`.
+   */
+  channel?: JobChannel
+  /** Email jobs: the name and address the players reply from. */
+  alias?: { name: string; address: string }
+  /**
+   * The email that brings the lead in (rendered by GeeMale). DM jobs: the Broker's tip-off.
+   * Email jobs: the mark's own first email, which starts the thread.
+   */
   lead: { from: string; fromAddress: string; subject: string; body: Text }
+  /** The lead is the mark talking: he's waiting on a reply (and his patience runs) from the start. */
+  startsWaiting?: boolean
+  /** Lead pool only: a dead end (never pays). For tuning and tests; players can't see it. */
+  deadEnd?: boolean
   stages: StageDef[]
   templates: ReplyTemplate[]
   /** Mark facts he lights up about, and ones that annoy him, when a reply brings them up. */
@@ -148,7 +172,10 @@ export interface JobDef {
     ghostRatio: number
     /** Trust needed for him to pay at all. */
     payTrust: number
-    /** Highest first. Payout = amount × multiplier (capped at his limit), rounded to $50. */
+    /**
+     * Highest first. Payout = amount × multiplier (capped at his limit), rounded to $50 for
+     * asks of $1,000 or more.
+     */
     payoutTiers: PayoutTier[]
     /**
      * A wary mark (mood after the ask) never sends more than `comfortable`, however much he
@@ -159,6 +186,8 @@ export interface JobDef {
     repeatAsk: { suspicion: number; trust: number }
     /** Where the conversation goes after he pays (he can be asked again from there). */
     afterPaymentStage: string
+    /** A dead end: every ask gets a warm `promise` and nothing else, however it's put. */
+    neverPays?: boolean
   }
   /** Reaction lines by key; {old}, {new} and {value} are filled from what went wrong. */
   reactions: Record<string, MoodLines>
@@ -178,6 +207,11 @@ export interface Tuning {
   contradictionSuspicion: number
   patienceMs: number
   patienceTrust: number
+  /**
+   * Left waiting this many patience periods in a row, he gives up and the job goes cold (he
+   * says his `gaveUp` reaction, if he has one). Default: never, he just keeps nudging less.
+   */
+  giveUpAfterNudges?: number
   /** How long before his reply lands (game time). */
   replyDelayMs: number
   /** Mood thresholds. */
@@ -200,6 +234,8 @@ export interface Message {
   sentBy?: string
   templateId?: string
   tone?: Tone
+  /** Mark messages he sent on his own, not in answer to the players: a nudge, giving up. */
+  unprompted?: true
 }
 
 /** A message the mark is still "typing". Hidden from views until it lands. */
@@ -214,10 +250,17 @@ export interface ThreadClaim {
   at: number
 }
 
-/** Over when blocked (suspicion maxed) or ghosted. Payments don't end a job. */
-export type JobStatus = 'active' | 'failed' | 'ghosted'
+/**
+ * Over when blocked (suspicion maxed), ghosted, or done (a job whose stage `ends: finished`,
+ * e.g. a quick scam that has paid). Payments alone don't end a job.
+ */
+export type JobStatus = 'active' | 'failed' | 'ghosted' | 'done'
 
-export type JobOutcome = { kind: 'blocked'; at: number } | { kind: 'ghosted'; at: number }
+export type JobOutcome =
+  | { kind: 'blocked'; at: number }
+  /** `cold`: nobody answered in time and he gave up (rather than being pushed too hard). */
+  | { kind: 'ghosted'; at: number; cold?: boolean }
+  | { kind: 'finished'; at: number }
 
 /** Money the mark sent. An event, not the end of the job: he can be asked again. */
 export interface Payment {

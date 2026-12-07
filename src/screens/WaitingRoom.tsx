@@ -38,7 +38,9 @@ export function WaitingRoom() {
         <button
           className="primary"
           disabled={!ready}
-          onClick={() => room.dispatch({ type: 'start' })}
+          onClick={() =>
+            room.dispatch({ type: 'start', seed: Math.floor(Math.random() * 0x100000000) })
+          }
         >
           Start game
         </button>

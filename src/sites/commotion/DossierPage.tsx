@@ -9,7 +9,7 @@ import {
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { FIELDS, getPerson, type FieldKey, type PersonId } from '../../world'
-import { commotionPersonaRoute, href, instaBragDmRoute, linkProps } from '../links'
+import { commotionPersonaRoute, href, jobThreadLabel, jobThreadRoute, linkProps } from '../links'
 import type { SiteInfo } from '../registry'
 import { useTabChrome } from '../useTabChrome'
 import { SourceLinks } from './SourceLinks'
@@ -25,7 +25,7 @@ import {
   groupDossier,
   hasConflict,
   isFull,
-  visibleOutcome,
+  jobStatusLabel,
   type FieldGroup,
 } from './workspace'
 
@@ -118,8 +118,7 @@ function JobProps({ job }: { job: JobView }) {
   const persona = getPerson(job.personaId)
   // No stage: it moves the moment a reply is scored, before the thread shows anything. And no
   // outcome until his last message lands, like InstaBrag.
-  const outcome = visibleOutcome(job)
-  const status = outcome === 'blocked' ? 'Blocked' : outcome === 'ghosted' ? 'Ghosted' : 'Active'
+  const status = jobStatusLabel(job)
   return (
     <>
       <tr>
@@ -127,9 +126,7 @@ function JobProps({ job }: { job: JobView }) {
           <span aria-hidden="true">◉</span> Status
         </th>
         <td>
-          <span className={`cm-tag ${status === 'Active' ? 'cm-tag-green' : 'cm-tag-red'}`}>
-            {status}
-          </span>
+          <span className={`cm-tag cm-tag-${status.tone}`}>{status.label}</span>
         </td>
       </tr>
       <tr>
@@ -139,7 +136,7 @@ function JobProps({ job }: { job: JobView }) {
         <td>
           <a href={href(commotionPersonaRoute(job.personaId))}>{persona?.name}</a>
           {' · '}
-          <a {...linkProps(instaBragDmRoute(job.id), 'commotion')}>DMs on InstaBrag</a>
+          <a {...linkProps(jobThreadRoute(job), 'commotion')}>{jobThreadLabel(job)}</a>
         </td>
       </tr>
     </>

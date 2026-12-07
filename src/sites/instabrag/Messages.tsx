@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { formatGameTime } from '../../game/clock'
 import { replyOptions, type JobView } from '../../game/jobs'
 import { playerName } from '../../game/players'
@@ -15,11 +15,10 @@ import {
 import type { SiteInfo } from '../registry'
 import { useTabChrome } from '../useTabChrome'
 import { Avatar } from './Avatar'
-import { Composer, Dots } from './Composer'
-import { partnerClaim } from './draft'
-import { dropOldDrafts, hasDraft } from './draftStore'
+import { Composer, Dots } from '../../components/composer/Composer'
+import { partnerClaim } from '../../components/composer/draft'
+import { useReplySession } from '../../components/composer/useReplySession'
 import { dmJobs, firstName, lastMessage, statusText, threadStatus } from './threads'
-import { useThreadClaim } from './useThreadClaim'
 
 /**
  * The personas' DMs: an inbox of threads on the left, the open thread on the right. Shared by
@@ -103,44 +102,14 @@ export function Messages({ site, jobId }: { site: SiteInfo; jobId?: string }) {
 }
 
 function Thread({ job }: { job: JobView }) {
-  const { state, dispatch, players, selfId } = useGameRoom()
+  const { state, players, selfId } = useGameRoom()
   const markName = firstName(job.markId)
   const personaName = firstName(job.personaId)
   const mark = getPerson(job.markId)
   const markProfile = profileRoute('instabrag', job.markId)
   const burned = state.work.burnedPersonas.includes(job.personaId)
-
-  // The composer belongs to one turn: once anyone sends (a new persona message), it closes.
-  const personaMessages = job.messages.filter((m) => m.from === 'persona')
-  const personaCount = personaMessages.length
-  const [openedAt, setOpenedAt] = useState<number | null>(null)
-  const drafting =
-    openedAt === personaCount && job.status === 'active' && job.turn === 'persona' && !burned
-  const lastInput = useRef(0)
-  useThreadClaim({ job, selfId, now: state.work.now, drafting, lastInput, dispatch })
-  useEffect(() => dropOldDrafts(job.id, personaCount), [job.id, personaCount])
-
-  // The partner sent while this player had the composer open: say so, don't just vanish.
-  const lastSentBy = personaMessages[personaCount - 1]?.sentBy
-  const discardedBy =
-    openedAt !== null && personaCount === openedAt + 1 && lastSentBy && lastSentBy !== selfId
-      ? playerName(players, selfId, lastSentBy)
-      : null
-
-  const partner = partnerClaim(job, selfId)
-  const partnerName = partner ? playerName(players, selfId, partner.playerId) : 'Your partner'
-  const touch = () => {
-    lastInput.current = performance.now()
-  }
-  const open = () => {
-    touch()
-    setOpenedAt(personaCount)
-  }
-  const takeOver = () => {
-    touch()
-    dispatch({ type: 'claimThread', jobId: job.id, force: true })
-    setOpenedAt(personaCount)
-  }
+  const session = useReplySession(job, burned)
+  const { drafting, partner, partnerName, discardedBy } = session
 
   // Keep the newest message in view.
   const scroller = useRef<HTMLOListElement>(null)
@@ -161,15 +130,16 @@ function Thread({ job }: { job: JobView }) {
   } else if (drafting) {
     footer = (
       <Composer
-        key={personaCount}
+        key={session.turn}
         job={job}
         options={replyOptions(state.work, job.id)}
+        site="instabrag"
         partnerName={partnerName}
         burned={burned}
-        turn={personaCount}
-        onClose={() => setOpenedAt(null)}
-        onActivity={touch}
-        onTakeOver={takeOver}
+        turn={session.turn}
+        onClose={session.close}
+        onActivity={session.touch}
+        onTakeOver={session.takeOver}
       />
     )
   } else if (job.turn !== 'persona') {
@@ -184,7 +154,7 @@ function Thread({ job }: { job: JobView }) {
         <span>
           <Dots /> <strong>{partnerName}</strong> is typing…
         </span>
-        <button type="button" className="ib-btn" onClick={takeOver}>
+        <button type="button" className="ib-btn" onClick={session.takeOver}>
           Take over
         </button>
       </div>
@@ -192,8 +162,8 @@ function Thread({ job }: { job: JobView }) {
   } else {
     footer = (
       <div className="ib-dm-reply-bar">
-        <button type="button" className="ib-btn ib-btn-primary" onClick={open}>
-          {hasDraft(job.id, personaCount) ? 'Resume draft' : `Reply as ${personaName}`}
+        <button type="button" className="ib-btn ib-btn-primary" onClick={session.open}>
+          {session.hasDraft ? 'Resume draft' : `Reply as ${personaName}`}
         </button>
         <span className="ib-dm-hint">Opening the composer holds the thread while you draft.</span>
       </div>
@@ -281,7 +251,7 @@ function Thread({ job }: { job: JobView }) {
         {discardedBy && (
           <div className="ib-dm-discarded" role="alert">
             <span>{discardedBy} sent a reply first. Your draft was discarded.</span>
-            <button type="button" className="ib-btn" onClick={() => setOpenedAt(null)}>
+            <button type="button" className="ib-btn" onClick={session.close}>
               OK
             </button>
           </div>

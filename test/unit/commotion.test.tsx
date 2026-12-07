@@ -3,7 +3,13 @@ import { useState } from 'react'
 import { MAX_ENTRIES_PER_MARK, MAX_TYPED_LENGTH, type Fills, type Tone } from '../../src/game/jobs'
 import { SYSTEM_PLAYER_ID } from '../../src/net/protocol'
 import { GameRoomContext } from '../../src/game/room'
-import { reduceGame, viewGame, type GameAction, type GameState } from '../../src/game/state'
+import {
+  reduceGame,
+  startJobWithLead,
+  viewGame,
+  type GameAction,
+  type GameState,
+} from '../../src/game/state'
 import { Commotion } from '../../src/sites/commotion/Commotion'
 import { InstaBrag } from '../../src/sites/instabrag/InstaBrag'
 import { COMMIT_TIMEOUT_MS } from '../../src/sites/commotion/useCommit'
@@ -541,5 +547,42 @@ describe('links into Commotion', () => {
     const link = screen.getByRole('link', { name: 'Derek’s dossier' })
     expect(link).toHaveAttribute('href', href(commotionMarkRoute('derek')))
     expect(link).toHaveAttribute('target', '_blank')
+  })
+})
+
+describe('Commotion with many leads', () => {
+  it('groups marks into active and closed, and hides empty email aliases', () => {
+    let s = startedGame()
+    s = { ...s, leads: { ...s.leads, nextAt: 1e12 } }
+    s = startJobWithLead(s, 'support-doreen', 'q1')
+    s = startJobWithLead(s, 'prize-marvin', 'q2')
+    // Marvin is ignored until he goes cold; Doreen is still waiting (a reply resets her clock).
+    for (let i = 0; i < 5; i++) {
+      s = reduceGame(s, { type: 'tick', ms: 30_000 }, SYSTEM_PLAYER_ID)
+    }
+    s = reduceGame(
+      s,
+      {
+        type: 'sendReply',
+        jobId: 'q1',
+        templateId: 'answer.agent',
+        tone: 'sweet',
+        fills: { agent: 'Kevin' },
+      },
+      A
+    )
+    for (let i = 0; i < 2; i++) s = reduceGame(s, { type: 'tick', ms: 30_000 }, SYSTEM_PLAYER_ID)
+    expect(s.work.jobs.q2!.status).toBe('ghosted')
+    window.location.hash = href(commotionHomeRoute())
+    renderWithRoom(<Commotion site={site} />, s)
+    const side = screen.getByRole('complementary', { name: 'Workspace' })
+    expect(side).toHaveTextContent('Marks · 2 active')
+    expect(within(side).getByText('Closed · 1').closest('details')).not.toHaveAttribute('open')
+    // Doreen's alias has a sheet entry (the name Kevin), Marvin's has nothing: only one listed.
+    expect(side).toHaveTextContent('MicroHelp Security')
+    expect(side).not.toHaveTextContent('MegaSweeps Prize Desk')
+    expect(side).toHaveTextContent('Mila Reyes')
+    // Closed marks show how it ended.
+    expect(screen.getByRole('main')).toHaveTextContent('Went cold')
   })
 })

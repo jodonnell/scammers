@@ -85,7 +85,14 @@ export default function DebugPanel() {
   }
 
   if (!playing) return null
-  const jobs = Object.entries(state.debug ?? {})
+  // Active jobs first (newest on top), finished ones after: with the lead pipeline there are
+  // soon a dozen, so each is one line until opened.
+  const jobs = Object.entries(state.debug ?? {}).sort(
+    ([a, da], [b, db]) =>
+      Number(da.status !== 'active') - Number(db.status !== 'active') ||
+      (state.work.jobs[b]?.startedAt ?? 0) - (state.work.jobs[a]?.startedAt ?? 0)
+  )
+  const active = jobs.filter(([, d]) => d.status === 'active').length
 
   return (
     <aside className="debug-panel" aria-label="Debug panel">
@@ -96,6 +103,11 @@ export default function DebugPanel() {
       {!collapsed && (
         <div className="debug-body">
           {debugOff && <p className="debug-muted">Waiting for the host (dev builds only)…</p>}
+          {!debugOff && (
+            <p className="debug-muted">
+              {active} active · {jobs.length} jobs
+            </p>
+          )}
           {jobs.map(([jobId, d]) => (
             <JobMeters key={jobId} jobId={jobId} defId={state.work.jobs[jobId]?.defId} d={d} />
           ))}
@@ -120,14 +132,27 @@ function JobMeters({ jobId, defId, d }: { jobId: string; defId?: string; d: JobD
   const def = defId ? getJobDef(defId) : undefined
   const mark = def ? (getPerson(def.markId)?.name ?? def.markId) : jobId
   const outcome = d.outcome ? `${d.outcome.kind} at ${formatGameTime(d.outcome.at, true)}` : '—'
+  const patience = d.patienceLeftMs === null ? '' : ` · ${Math.ceil(d.patienceLeftMs / 1000)}s`
+  const tag = def?.deadEnd ? ' · dead end' : ''
   return (
-    <section className="debug-job">
-      <h4>
-        {mark} <span className={`debug-mood debug-mood-${d.mood}`}>{d.mood}</span>
-      </h4>
+    <details className={`debug-job ${d.status === 'active' ? '' : 'debug-job-over'}`}>
+      <summary>
+        <span className="debug-job-name">{mark}</span>{' '}
+        <span className={`debug-mood debug-mood-${d.mood}`}>{d.mood}</span>
+        <span className="debug-job-line">
+          {d.status === 'active' ? d.stage : (d.outcome?.kind ?? d.status)} · T{d.trust} S
+          {d.suspicion}
+          {patience}
+          {tag}
+        </span>
+      </summary>
       <Meter label="Trust" value={d.trust} kind="trust" />
       <Meter label="Suspicion" value={d.suspicion} kind="suspicion" />
       <dl>
+        <dt>Job</dt>
+        <dd>
+          {jobId} ({defId})
+        </dd>
         <dt>Stage</dt>
         <dd>
           {d.stage} ({d.stageReplies} replies)
@@ -150,7 +175,7 @@ function JobMeters({ jobId, defId, d }: { jobId: string; defId?: string; d: JobD
           {d.status} · {outcome}
         </dd>
       </dl>
-    </section>
+    </details>
   )
 }
 

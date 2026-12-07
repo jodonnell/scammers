@@ -29,6 +29,14 @@ Format: **question**, the default chosen, and where it matters.
 14. **Should players be able to type facts onto Mila's persona sheet by hand** (e.g. agree on her city before anyone tells Derek)? Default: no; the sheet only records what Mila has actually said. _(chunks 2.1, 2.5)_
 15. **Should the persona sheet show contradictions** ("Chief told Derek Denver at 9:12, but the sheet says Seattle")? Default: no, they aren't recorded, so players have to notice from the thread. _(chunk 2.5)_
 16. **Should a suspicious mark still pay in full?** The playthrough found a wary Derek (suspicion over 40) paying a $25k gift-card ask in full, since payout only depended on trust. Default: fixed so a wary mark now pays at most his comfortable amount (about $12k for Derek). Say if you'd rather suspicion only affect blocking. _(chunk 2.6)_
+17. **Lead pipeline tuning** (all numbers in `src/game/jobs/quick/tuning.ts`). Current defaults:
+    - A new lead every 25–45 seconds after the first few, with at most 10 jobs open. That works out to about 27 leads in 15 minutes, with 5–9 open at once.
+    - An ignored lead goes cold after 3 minutes.
+    - A quarter of leads are dead ends: a stringing-along colonel, a scam-baiter, another scammer, and a "pays Monday" bankrupt.
+    - Once every scam has run, they start repeating with the same marks (after 4 minutes).
+    - Quick scams end after one payment, with no second ask.
+
+    Tell me if any of these feel off after playing. _(chunk 2.7)_
 
 ## Resolved
 

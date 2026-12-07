@@ -4,9 +4,9 @@ import { dmRoute } from '../../src/game/mail'
 import { GameRoomContext } from '../../src/game/room'
 import { reduceGame, type GameAction, type GameState } from '../../src/game/state'
 import { SYSTEM_PLAYER_ID } from '../../src/net/protocol'
-import { clearDrafts } from '../../src/sites/instabrag/draftStore'
+import { clearDrafts } from '../../src/components/composer/draftStore'
 import { InstaBrag } from '../../src/sites/instabrag/InstaBrag'
-import { IDLE_MS } from '../../src/sites/instabrag/useThreadClaim'
+import { IDLE_MS } from '../../src/components/composer/useThreadClaim'
 import { href, instaBragPostRoute, pageRoute } from '../../src/sites/links'
 import { findSite } from '../../src/sites/registry'
 import { instaBragAllPosts, getPage } from '../../src/world'
@@ -222,7 +222,7 @@ describe('InstaBrag DMs', () => {
     fireEvent.click(screen.getByRole('radio', { name: /\[Something about him\]/ }))
     expect(
       screen.getAllByText(
-        'No dossier entries for Pet’s name, Interests or Dislikes yet. Find something on Snoogle or his profiles.'
+        'No dossier entries for Pet’s name, Interests or Dislikes yet. Find something on Snoogle or their profiles.'
       ).length
     ).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled()

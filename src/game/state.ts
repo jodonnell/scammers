@@ -3,9 +3,11 @@
 
 import { SYSTEM_PLAYER_ID } from '../net/protocol'
 import type { Access } from '../world'
+import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
   addEmail,
+  bumpThread,
   emptyMail,
   leadEmail,
   notifyMarkMessages,
@@ -16,7 +18,7 @@ import {
   type MailView,
 } from './mail'
 import {
-  JOB_DEFS,
+  STARTING_JOBS,
   getJobDef,
   WORK_ACTIONS,
   debugWork,
@@ -54,6 +56,8 @@ export interface GameState {
   work: WorkState
   /** The shared GeeMale inbox. */
   mail: MailState
+  /** The lead pipeline: when the next lead is due, and the seeded PRNG that picks it. Host only. */
+  leads: LeadsState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -72,7 +76,8 @@ export interface GameView {
 
 export type GameAction =
   | { type: 'pickRole'; role: Role | null }
-  | { type: 'start' }
+  /** `seed` (optional, 32-bit unsigned) seeds the lead pipeline; the host picks one at random. */
+  | { type: 'start'; seed?: number }
   | { type: 'setDebug'; on: boolean }
   | WorkAction
   | MailAction
@@ -82,6 +87,7 @@ export const initialGameState: GameState = {
   roles: {},
   work: emptyWork,
   mail: emptyMail,
+  leads: initialLeads(),
   debugPlayers: [],
 }
 
@@ -122,8 +128,9 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
     }
     case 'start': {
       if (state.phase !== 'lobby' || !bothRolesTaken(state.roles)) return state
-      // The Broker's leads arrive as soon as the game starts.
-      const started = JOB_DEFS.reduce((s, def) => startJobWithLead(s, def.id, def.id), state)
+      // The Broker's big lead arrives as soon as the game starts; the rest trickle in on ticks.
+      const seeded = { ...state, leads: initialLeads(validSeed(action.seed) ?? undefined) }
+      const started = STARTING_JOBS.reduce((s, def) => startJobWithLead(s, def.id, def.id), seeded)
       return { ...started, phase: 'playing' }
     }
     case 'setDebug': {
@@ -139,7 +146,8 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       if (state.phase !== 'playing') return state
       const work = reduceWork(state.work, action, playerId, [])
       if (work === state.work) return state
-      return { ...state, work, mail: notifyNewMessages(state.work, work, state.mail) }
+      const ticked = { ...state, work, mail: notifyNewMessages(state.work, work, state.mail) }
+      return arriveLeads(ticked, startJobWithLead)
     }
     default: {
       if (MAIL_ACTIONS.has(action?.type)) {
@@ -164,13 +172,21 @@ export function startJobWithLead(state: GameState, defId: string, jobId: string)
   return { ...state, work, mail: addEmail(state.mail, leadEmail(def, jobId), work.now) }
 }
 
-/** A notification email for every job whose mark said something new during a tick. */
+/**
+ * New mark messages during a tick: a notification email for a DM job, or for an email job its
+ * thread bumped back to the top, unread (its messages are the emails).
+ */
 function notifyNewMessages(before: WorkState, after: WorkState, mail: MailState): MailState {
   for (const [jobId, job] of Object.entries(after.jobs)) {
     const def = getJobDef(job.defId)
     const old = before.jobs[jobId]?.thread.messages.length ?? 0
+    if (!def || job.thread.messages.length === old) continue
     const fresh = job.thread.messages.slice(old).filter((m) => m.from === 'mark')
-    if (def && fresh.length) mail = notifyMarkMessages(mail, def, jobId, fresh, after.now)
+    if (!fresh.length) continue
+    mail =
+      def.channel === 'email'
+        ? bumpThread(mail, def, jobId, fresh, after.now)
+        : notifyMarkMessages(mail, def, jobId, fresh, after.now)
   }
   return mail
 }

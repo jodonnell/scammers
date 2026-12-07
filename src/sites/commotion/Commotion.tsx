@@ -12,7 +12,15 @@ import './commotion.css'
 import { DossierPage } from './DossierPage'
 import { Logo } from './Logo'
 import { PersonaPage } from './PersonaPage'
-import { MARK_ICON, PERSONA_ICON, markIds, personaIds } from './workspace'
+import {
+  MARK_ICON,
+  PERSONA_ICON,
+  jobStatusLabel,
+  listedPersonaIds,
+  markGroups,
+  markIds,
+  personaIds,
+} from './workspace'
 import { visiblyBurned } from '../../game/jobs'
 
 // Routes (see src/sites/links.ts):
@@ -27,8 +35,17 @@ export function Commotion({ site }: { site: SiteInfo }) {
   const route = useRoute()
   const { state } = useGameRoom()
   const marks = markIds(state.work)
+  const groups = markGroups(state.work)
   const personas = personaIds(state.work)
+  const listed = listedPersonaIds(state.work)
   const id = route[2]
+  const markItem = (m: string): TreeItem => ({
+    id: m,
+    label: name(m),
+    icon: MARK_ICON,
+    route: commotionMarkRoute(m),
+    active: route[1] === 'mark' && id === m,
+  })
 
   let content: ReactNode
   let crumbs: { label: string; icon: string }[] = []
@@ -55,7 +72,7 @@ export function Commotion({ site }: { site: SiteInfo }) {
       ...(known ? [{ label: name(id), icon: PERSONA_ICON }] : []),
     ]
   } else if (route.length === 1) {
-    content = <Home site={site} marks={marks} personas={personas} />
+    content = <Home site={site} marks={[...groups.active, ...groups.closed]} personas={listed} />
   } else {
     // Anything else (#/commotion/mark with no id, #/commotion/whatever) is a missing page.
     content = <Missing site={site} what="page" />
@@ -83,20 +100,31 @@ export function Commotion({ site }: { site: SiteInfo }) {
           <span aria-hidden="true">🏠</span> Home
         </a>
         <PageTree
-          title="Marks"
-          empty="No marks yet. Leads arrive in GeeMale."
-          items={marks.map((m) => ({
-            id: m,
-            label: name(m),
-            icon: MARK_ICON,
-            route: commotionMarkRoute(m),
-            active: route[1] === 'mark' && id === m,
-          }))}
+          title={groups.active.length ? `Marks · ${groups.active.length} active` : 'Marks'}
+          empty={
+            groups.closed.length
+              ? 'Nobody in play right now.'
+              : 'No marks yet. Leads arrive in GeeMale.'
+          }
+          items={groups.active.map(markItem)}
         />
+        {groups.closed.length > 0 && (
+          <details
+            className="cm-tree cm-tree-closed"
+            open={route[1] === 'mark' && !!id && groups.closed.includes(id)}
+          >
+            <summary>Closed · {groups.closed.length}</summary>
+            <ul>
+              {groups.closed.map((m) => (
+                <TreeLink key={m} item={markItem(m)} />
+              ))}
+            </ul>
+          </details>
+        )}
         <PageTree
           title="Personas"
           empty="No personas yet."
-          items={personas.map((p) => ({
+          items={listed.map((p) => ({
             id: p,
             label: name(p),
             icon: PERSONA_ICON,
@@ -160,20 +188,26 @@ function PageTree({ title, items, empty }: { title: string; items: TreeItem[]; e
       ) : (
         <ul>
           {items.map((item) => (
-            <li key={item.id}>
-              <a
-                className={`cm-side-item ${item.active ? 'active' : ''}`}
-                href={href(item.route)}
-                aria-current={item.active ? 'page' : undefined}
-              >
-                <span aria-hidden="true">{item.icon}</span> {item.label}
-                {item.burned && <span className="cm-tag cm-tag-red">burned</span>}
-              </a>
-            </li>
+            <TreeLink key={item.id} item={item} />
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+function TreeLink({ item }: { item: TreeItem }) {
+  return (
+    <li>
+      <a
+        className={`cm-side-item ${item.active ? 'active' : ''}`}
+        href={href(item.route)}
+        aria-current={item.active ? 'page' : undefined}
+      >
+        <span aria-hidden="true">{item.icon}</span> {item.label}
+        {item.burned && <span className="cm-tag cm-tag-red">burned</span>}
+      </a>
+    </li>
   )
 }
 
@@ -197,13 +231,20 @@ function Home({ site, marks, personas }: { site: SiteInfo; marks: string[]; pers
         <ul className="cm-cards">
           {marks.map((m) => {
             const entries = (state.work.dossiers[m] ?? []).filter((e) => !e.deletedBy)
+            const jobs = Object.values(state.work.jobs).filter((j) => j.markId === m)
+            const status = jobs.length ? jobStatusLabel(jobs[jobs.length - 1]!) : null
             return (
               <li key={m}>
                 <a className="cm-card" href={href(commotionMarkRoute(m))}>
                   <span className="cm-card-icon" aria-hidden="true">
                     {MARK_ICON}
                   </span>
-                  <strong>{name(m)}</strong>
+                  <strong>
+                    {name(m)}
+                    {status && (
+                      <span className={`cm-tag cm-tag-${status.tone}`}>{status.label}</span>
+                    )}
+                  </strong>
                   <span className="cm-muted">
                     Dossier · {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
                   </span>

@@ -94,7 +94,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - Play the Derek job end to end in two real browsers (e.g. puppeteer-core in the scratchpad driving system Chrome) and fix whatever breaks or reads badly.
   - Add a short "How to play" section to the home screen.
 
-- [ ] **2.7 Lead pipeline and quick scams.** Leads arrive over time so players juggle 6–10 threads at once (see `design.md` "Workload"), instead of just Derek.
+- [x] **2.7 Lead pipeline and quick scams.** Leads arrive over time so players juggle 6–10 threads at once (see `design.md` "Workload"), instead of just Derek.
   - Hand-write a pool of quick scams (about 20 seconds to a minute each, run over email with the same templates-with-blanks reply system, so GeeMale needs a reply composer), critical time-sensitive moments, and dead-end leads that waste time.
   - Tune the arrival rate so two players can only handle three or four threads properly.
   - **Done when:** tests cover leads arriving over time, a quick scam completing over email, and a dead end that never pays.
@@ -189,6 +189,14 @@ Defaults chosen while building, so they're easy to revisit:
 - (2.6) A burned persona's profile shows a locked notice, only after the mark's last line lands. A wary mark pays at most his comfortable amount (questions.md #16).
 - (2.6) How to play sits on the in-game home screen; only the host's main tab is told it runs the clock.
 - (2.6) Pacing: a full Derek job should take real players about 5–8 minutes.
+- (2.7) Leads arrive on system ticks from a seeded PRNG whose state lives in game state (seed chosen at start, validated, with a fixed fallback); never sent in views. Tuning numbers are all in `src/game/jobs/quick/tuning.ts`.
+- (2.7) Quick scams run over email: the mark writes first (answering the operation's mass email), players reply from a per-scam business alias that has no handles and is never burned. One GeeMale thread per email job; message bodies are rendered from the job, not copied into mail. Email jobs get no notification emails.
+- (2.7) The reply composer is shared (`src/components/composer/`) by InstaBrag and GeeMale.
+- (2.7) Quick scams end after one payment. Ignored leads go cold after 3 minutes. Critical moments use short per-stage patience. Derek never gives up.
+- (2.7) Dead ends behave like real marks at first and never pay. Their ids and stage names don't reveal them.
+- (2.7) Live and deleted emails are capped separately (300 each), so deletion records survive. Only a real mark reply brings an archived or deleted thread back.
+- (2.7) Views carry full messages only for active and recently closed jobs, so the per-tick broadcast stays bounded. Host state keeps everything for later cheat evidence.
+- (2.7) In-game copy uses American English to match the US setting.
 
 ## Before Phase 2
 

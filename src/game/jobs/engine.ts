@@ -41,7 +41,8 @@ export function newJobState(def: JobDef, id: string, now: number): JobState {
     turn: 'persona',
     trust: def.tuning.startTrust,
     suspicion: def.tuning.startSuspicion,
-    waitingSince: null,
+    // A lead that is the mark's own message starts his patience straight away.
+    waitingSince: def.startsWaiting ? now : null,
     nudges: 0,
     thread: { messages: [], pending: [], claim: null },
     payments: [],
@@ -470,8 +471,10 @@ export function payoutFor(
 ) {
   const tier = def.money.payoutTiers.find((t) => trust >= t.minTrust)
   if (!tier) return null
+  // Big sums round to $50 (nobody sends $11,137); small ones are sent as asked.
+  const step = amount >= 1_000 ? 50 : 1
   const payout = Math.min(
-    Math.round((amount * tier.multiplier) / 50) * 50,
+    Math.round((amount * tier.multiplier) / step) * step,
     remainingLimit(def, job)
   )
   // Suspicious, he'll still help a little. Not a lot.
@@ -479,6 +482,20 @@ export function payoutFor(
     return { payout: def.money.comfortable, reaction: def.money.waryReaction }
   }
   return { payout, reaction: tier.reaction }
+}
+
+/** Email jobs (and anything else not run through a social persona) don't burn the persona. */
+export function burnsPersona(def: JobDef): boolean {
+  return (def.channel ?? 'dm') === 'dm'
+}
+
+/** How long he waits for a reply in a stage, and how many waits before he gives up (if ever). */
+export function patienceFor(def: JobDef, stageId: string) {
+  const stage = getStage(def, stageId)
+  return {
+    ms: stage?.patienceMs ?? def.tuning.patienceMs,
+    giveUpAfter: stage?.giveUpAfterNudges ?? def.tuning.giveUpAfterNudges,
+  }
 }
 
 export const NOT_YET_FLAG: Flag = { key: 'notYet', priority: PRIORITY.notYet }

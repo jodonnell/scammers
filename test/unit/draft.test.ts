@@ -19,7 +19,7 @@ import {
   sendState,
   templateSkeleton,
   toFills,
-} from '../../src/sites/instabrag/draft'
+} from '../../src/components/composer/draft'
 import { A, B, startedGame } from '../gameRoom'
 
 /** Moves Derek's job to a stage/prompt, to get at the templates offered there. */

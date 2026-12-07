@@ -19,6 +19,7 @@ import {
   canSeePage,
   getFact,
   getPage,
+  getPerson,
   type FieldKey,
   type Page,
   type PersonId,
@@ -44,6 +45,34 @@ export function personaIds(work: WorkView): PersonId[] {
   return [...ids]
 }
 
+/**
+ * Personas worth listing in the sidebar: social personas (they have profiles to keep straight),
+ * and email aliases only once a reply has put something on their sheet. Every quick scam has
+ * its own alias, so listing them all would bury Mila. The rest still have pages.
+ */
+export function listedPersonaIds(work: WorkView): PersonId[] {
+  return personaIds(work).filter((id) => {
+    const person = getPerson(id)
+    const social = !!person && Object.values(person.handles).some(Boolean)
+    return social || (work.personaSheets[id] ?? []).length > 0
+  })
+}
+
+/**
+ * Marks split into ones still in play and closed ones (every job over, as far as the threads
+ * have shown), each in arrival order. With a lead pipeline there are soon a dozen marks.
+ */
+export function markGroups(work: WorkView): { active: PersonId[]; closed: PersonId[] } {
+  const active: PersonId[] = []
+  const closed: PersonId[] = []
+  for (const id of markIds(work)) {
+    const jobs = Object.values(work.jobs).filter((j) => j.markId === id)
+    const open = jobs.length === 0 || jobs.some((j) => visibleOutcome(j) === null)
+    ;(open ? active : closed).push(id)
+  }
+  return { active, closed }
+}
+
 // ---- Field layout ----
 
 export interface FieldSection {
@@ -57,6 +86,8 @@ export const MARK_SECTIONS: readonly FieldSection[] = [
   {
     title: 'Work and money',
     fields: [
+      'business',
+      'supplier',
       'employer',
       'jobTitle',
       'salary',
@@ -69,13 +100,19 @@ export const MARK_SECTIONS: readonly FieldSection[] = [
   },
   {
     title: 'People',
-    fields: ['relativesCount', 'sister', 'sisterAttitude', 'mother', 'relationship'],
+    fields: ['relativesCount', 'sister', 'sisterAttitude', 'mother', 'relationship', 'relatives'],
   },
-  { title: 'Life', fields: ['petName', 'dogName', 'interests', 'dislikes'] },
+  { title: 'Life', fields: ['petName', 'dogName', 'interests', 'dislikes', 'vehicle'] },
 ]
 
 /** Fields only personas use (details players invent in replies). */
-export const PERSONA_ONLY_FIELDS: readonly FieldKey[] = ['trail', 'camera', 'getaway', 'livesWith']
+export const PERSONA_ONLY_FIELDS: readonly FieldKey[] = [
+  'trail',
+  'camera',
+  'getaway',
+  'livesWith',
+  'agentName',
+]
 
 const MARK_FIELDS = new Set(MARK_SECTIONS.flatMap((s) => s.fields))
 
@@ -170,10 +207,27 @@ export function unsaidPersonaFields(work: WorkView, personaId: PersonId): FieldK
  * landed (InstaBrag waits the same way), since the outcome is decided the moment a reply is
  * scored.
  */
-export function visibleOutcome(job: JobView): 'blocked' | 'ghosted' | null {
+export function visibleOutcome(job: JobView): 'blocked' | 'ghosted' | 'cold' | 'finished' | null {
   if (job.markTyping) return null
+  if (job.outcome?.kind === 'ghosted' && job.outcome.cold) return 'cold'
   if (job.outcome) return job.outcome.kind
   return job.status === 'active' ? null : 'ghosted'
+}
+
+/** The status tag Commotion shows for a job, from what the thread has shown. */
+export function jobStatusLabel(job: JobView): { label: string; tone: 'green' | 'red' | 'gray' } {
+  switch (visibleOutcome(job)) {
+    case 'blocked':
+      return { label: 'Blocked', tone: 'red' }
+    case 'ghosted':
+      return { label: 'Ghosted', tone: 'red' }
+    case 'cold':
+      return { label: 'Went cold', tone: 'gray' }
+    case 'finished':
+      return { label: 'Done', tone: 'gray' }
+    default:
+      return { label: 'Active', tone: 'green' }
+  }
 }
 
 // ---- Validation (mirrors the reducer) ----
