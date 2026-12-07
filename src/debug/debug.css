@@ -160,10 +160,17 @@
   color: #9ca3af;
 }
 
-.debug-skip button {
+.debug-skip button,
+.debug-bank button {
   padding: 0.1rem 0.4rem;
   background: #1f2937;
   color: #fbbf24;
   border: 1px solid #4b5563;
   border-radius: 4px;
+}
+
+.debug-bank {
+  border-top: 1px solid #374151;
+  margin-top: 0.4rem;
+  padding-top: 0.2rem;
 }

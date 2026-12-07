@@ -115,7 +115,7 @@ Work through these in order. Each chunk is small enough for one focused session 
 
 ### Phase 4: Money and cheating
 
-- [ ] **4.1 Wells Fargone.**
+- [x] **4.1 Wells Fargone.**
   - A shared pot and personal wallets, with a transaction history.
   - Payments land in the collector's account (whoever made the ask), and the collector deposits them into the pot. End of day: pay the quota, split the rest 50/50.
 - [ ] **4.2 SalesFarce.** Dashboard with quota progress, jobs in progress and done, earnings and stats.
@@ -213,6 +213,10 @@ Defaults chosen while building, so they're easy to revisit:
 - (3.3) B peeks a CreepCheck locked teaser row; `LOCKED_ROW_LABELS` maps it to one or more paid rows. A peek is spent even if nothing is on file, so nobody can probe for free.
 - (3.3) A peeks from a mark's InstaBrag profile: it reveals the newest friends-only post some unlocked persona can currently see that A can't (so nothing before the follow-back), or is spent on "nothing new". No per-post peeks, so post existence never leaks. Peeking never logs A in or raises the meter.
 - (3.3) Both players see the full peek log (labels and post dates only, never values); only your own remaining count is in your view. Peeked facts are fileable.
+- (4.1) Bank state is `GameState.bank` (pot, wallets by player, debt, transactions, settlements), whole dollars, tuning in `src/game/bank/tuning.ts`. A payment lands in the collector's wallet on the host tick when the mark's "Sent $X" line lands, exactly once.
+- (4.1) Deposits to the Operation pot are any amount (minimum $10) up to the balance, with an optional memo and an optional "for" payment; a client nonce stops double clicks. The partner sees the deposit's amount, who it's for and the memo, never the depositor's wallet or incoming payments. Transaction ids are namespaced so visible ids never reveal hidden transactions.
+- (4.1) Each view carries your own balance, the pot, debt, and the newest visible transactions.
+- (4.1) The daily quota is $15,000 to the Broker. Day 1's books close at 5:00 PM game time on a host tick (dev builds also have "Close the books now"). The pot pays quota plus carried debt; a shortfall becomes debt (no interest); the rest splits 50/50, odd dollar stays in the pot; the Broker emails the shared inbox. Undeposited money stays in the player's wallet. `closeBooks` is reusable by 5.1.
 
 ## Before Phase 2
 

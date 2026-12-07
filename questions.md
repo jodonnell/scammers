@@ -61,6 +61,13 @@ Format: **question**, the default chosen, and where it matters.
 
     Any of these you'd change? _(chunk 3.3)_
 
+24. **The daily quota and missing it.**
+    - The quota is $15,000 a day to the Broker. Derek pays about $11k and quick scams pay $100–$2,000, so it's tight.
+    - The books close at 5:00 PM game time. That's 8 real hours until 5.1 compresses the day.
+    - If you're short, the shortfall becomes debt on tomorrow's bill and the Broker sends a scary email. There's no interest and no game over.
+
+    Right numbers and consequence? _(chunk 4.1)_
+
 ## Resolved
 
 - **If you take over a thread your partner was working, who gets credit?** Answered: payments land in the account of whoever made the ask, and they deposit to the shared pot, possibly skimming. Marks pushed too hard ghost or become time-wasters, so keeping juicy marks to yourself pays off. See `design.md` "Pushing too hard" and "Skimming".

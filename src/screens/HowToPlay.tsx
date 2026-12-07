@@ -41,7 +41,10 @@ export function HowToPlay({ isHost, isMainTab }: { isHost: boolean; isMainTab: b
         </li>
         <li>
           <strong>Get paid.</strong> Earn his trust, dodge the video call, then ask: the right
-          story, the right amount, the right way to send it. Get greedy and he's gone.
+          story, the right amount, the right way to send it. Get greedy and he's gone. The money
+          lands in the Wells Fargone account of whoever sent the ask; move it to the shared
+          Operation account yourself. At 5 PM the Broker takes his quota from Operation and the rest
+          splits 50/50.
         </li>
       </ol>
       <p className="muted">

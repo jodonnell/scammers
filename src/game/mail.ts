@@ -12,10 +12,10 @@ import { getJobDef, type JobDef, type JobView, type Message } from './jobs'
 
 /**
  * What an email is about: a DM job's Broker lead, an InstaBrag notification, an email job's
- * conversation thread, an InstaBrag follow-back (`social`) or login warning (`security`, 3.2).
- * Later chunks add kinds (payments).
+ * conversation thread, an InstaBrag follow-back (`social`) or login warning (`security`, 3.2),
+ * or the Broker's close-of-business note (`statement`, 4.1). Later chunks add kinds (payments).
  */
-export type EmailKind = 'lead' | 'notification' | 'thread' | 'social' | 'security'
+export type EmailKind = 'lead' | 'notification' | 'thread' | 'social' | 'security' | 'statement'
 
 export interface EmailAddress {
   name: string

@@ -19,6 +19,7 @@ import { findSite, type SiteInfo } from './sites/registry'
 import { Snoogle } from './sites/snoogle/Snoogle'
 import { Threddit } from './sites/threddit/Threddit'
 import { useTabChrome } from './sites/useTabChrome'
+import { WellsFargone } from './sites/wellsfargone/WellsFargone'
 import { WorkedUp } from './sites/workedup/WorkedUp'
 import { debugRequested } from './debug/flag'
 
@@ -95,6 +96,8 @@ function SitePage({ site }: { site: SiteInfo }) {
       return <Commotion site={site} />
     case 'creepcheck':
       return <CreepCheck site={site} />
+    case 'wellsfargone':
+      return <WellsFargone site={site} />
     default:
       return <ComingSoon site={site} />
   }

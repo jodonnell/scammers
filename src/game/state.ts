@@ -40,6 +40,21 @@ import {
   type PeekState,
   type PeeksView,
 } from './peeks'
+import {
+  BANK_ACTIONS,
+  booksDue,
+  creditPayments,
+  debugBank,
+  emptyBank,
+  reduceBank,
+  settleDay,
+  viewBank,
+  type BankAction,
+  type BankDebug,
+  type BankState,
+  type BankView,
+} from './bank'
+import { settlementEmail } from './bank/emails'
 import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
@@ -103,6 +118,8 @@ export interface GameState {
   instabrag: InstaBragState
   /** Free peeks into the partner's tool: per-player counts and the log of every peek. */
   peeks: PeekState
+  /** Wells Fargone: the shared pot, each player's personal account, every transaction. */
+  bank: BankState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -121,12 +138,16 @@ export interface GameView {
   instabrag: InstaBragView
   /** This player's free peeks left today, and the log of every peek (both players see it). */
   peeks: PeeksView
+  /** The pot (shared), this player's own account balance, and the transactions they may see. */
+  bank: BankView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
   /** Hidden suspicious-login meters per persona. Null unless debug is on (dev builds only). */
   debugLogins: Record<PersonId, number> | null
   /** Free peeks left per player id. Null unless debug is on (dev builds only). */
   debugPeeks: Record<string, number> | null
+  /** Both players' balances and the pot. Null unless debug is on (dev builds only). */
+  debugBank: BankDebug | null
 }
 
 export type GameAction =
@@ -134,11 +155,14 @@ export type GameAction =
   /** `seed` (optional, 32-bit unsigned) seeds the lead pipeline; the host picks one at random. */
   | { type: 'start'; seed?: number }
   | { type: 'setDebug'; on: boolean }
+  /** Dev builds only, debug players only: close today's books now instead of at 5:00 PM. */
+  | { type: 'debugCloseBooks' }
   | WorkAction
   | MailAction
   | CreepCheckAction
   | InstaBragAction
   | PeekAction
+  | BankAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
@@ -149,6 +173,7 @@ export const initialGameState: GameState = {
   creepcheck: emptyCreepCheck,
   instabrag: emptyInstaBrag,
   peeks: emptyPeeks,
+  bank: emptyBank,
   debugPlayers: [],
 }
 
@@ -269,17 +294,32 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         : state.debugPlayers.filter((id) => id !== playerId)
       return { ...state, debugPlayers }
     }
+    case 'debugCloseBooks': {
+      if (!DEBUG_ALLOWED || state.phase !== 'playing') return state
+      // Day 1 only, until the workday loop (5.1) adds more days.
+      if (!state.debugPlayers.includes(playerId) || state.bank.settlements.length) return state
+      return closeBooks(state)
+    }
     case 'tick': {
       if (state.phase !== 'playing') return state
       const work = reduceWork(state.work, action, playerId, () => false)
       if (work === state.work) return state
-      const ticked = { ...state, work, mail: notifyNewMessages(state.work, work, state.mail) }
+      const ticked = {
+        ...state,
+        work,
+        mail: notifyNewMessages(state.work, work, state.mail),
+        bank: creditPayments(state.bank, work),
+      }
       const withLeads = arriveLeads(ticked, startJobWithLead)
       const creepcheck = arriveTips(withLeads.creepcheck, withLeads.work)
       const withTips =
         creepcheck === withLeads.creepcheck ? withLeads : { ...withLeads, creepcheck }
       const online = validOnline(action.online)
-      return withInstaBrag(withTips, tickInstaBrag(instaBragHost(withTips), state.work.now, online))
+      const done = withInstaBrag(
+        withTips,
+        tickInstaBrag(instaBragHost(withTips), state.work.now, online)
+      )
+      return booksDue(done.bank, done.work.now) ? closeBooks(done) : done
     }
     default: {
       if (CREEPCHECK_ACTIONS.has(action?.type)) {
@@ -287,6 +327,11 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         const paid = hasPaidAccount(state.roles[playerId])
         const creepcheck = reduceCreepCheck(state.creepcheck, action as CreepCheckAction, paid)
         return creepcheck === state.creepcheck ? state : { ...state, creepcheck }
+      }
+      if (BANK_ACTIONS.has(action?.type)) {
+        if (state.phase !== 'playing' || !state.roles[playerId]) return state
+        const bank = reduceBank(state.bank, action as BankAction, playerId, state.work.now)
+        return bank === state.bank ? state : { ...state, bank }
       }
       if (action?.type === 'peek') {
         const role = state.roles[playerId]
@@ -324,6 +369,19 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
 function validOnline(online: unknown): string[] | undefined {
   if (!Array.isArray(online) || online.length > 16) return undefined
   return online.every((id) => typeof id === 'string') ? online : undefined
+}
+
+/**
+ * Close of business: the pot pays the Broker and the rest splits between the two players (A
+ * first), and the Broker's note lands in the shared inbox. 5.1's workday loop calls this daily.
+ */
+export function closeBooks(state: GameState): GameState {
+  const order: Role[] = ['A', 'B']
+  const players = Object.keys(state.roles).sort(
+    (a, b) => order.indexOf(state.roles[a]!) - order.indexOf(state.roles[b]!)
+  )
+  const { bank, settlement } = settleDay(state.bank, players, state.work.now)
+  return { ...state, bank, mail: addEmail(state.mail, settlementEmail(settlement), state.work.now) }
 }
 
 /** Starts a job and drops the Broker's lead email in the shared inbox. */
@@ -372,9 +430,11 @@ export function viewGame(state: GameState, playerId: string): GameView {
       burnerPhone: hasBurnerPhone(state.roles[playerId]),
       hasRole: !!state.roles[playerId],
     }),
+    bank: viewBank(state.bank, playerId, !!state.roles[playerId]),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
     debugLogins: state.debugPlayers.includes(playerId) ? { ...state.instabrag.meters } : null,
     debugPeeks: state.debugPlayers.includes(playerId) ? debugPeeks(state) : null,
+    debugBank: state.debugPlayers.includes(playerId) ? debugBank(state.bank) : null,
   }
 }
 

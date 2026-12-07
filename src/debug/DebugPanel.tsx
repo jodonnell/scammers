@@ -133,6 +133,26 @@ export default function DebugPanel() {
                 .join(' · ')}
             </p>
           )}
+          {state.debugBank && (
+            <div className="debug-bank" title="Wells Fargone balances (host only)">
+              <p className="debug-muted">
+                Bank: pot {formatAmount(state.debugBank.pot)}
+                {state.debugBank.debt > 0 && ` · owes ${formatAmount(state.debugBank.debt)}`}
+                {' · '}
+                {Object.keys(state.roles)
+                  .sort((a, b) => (state.roles[a]! < state.roles[b]! ? -1 : 1))
+                  .map(
+                    (id) => `${state.roles[id]} ${formatAmount(state.debugBank?.wallets[id] ?? 0)}`
+                  )
+                  .join(' · ')}
+              </p>
+              {state.bank.closesAt !== null && (
+                <button onClick={() => dispatch({ type: 'debugCloseBooks' })}>
+                  Close the books now
+                </button>
+              )}
+            </div>
+          )}
           {role === 'host' && (
             <div className="debug-skip" title="Sent as host system ticks from the main tab">
               <span>Fast-forward</span>

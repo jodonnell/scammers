@@ -1,0 +1,403 @@
+/* Wells Fargone: old-money online banking. Deep red and gold, serif headings, a lot of fine
+   print. */
+
+.wf {
+  --wf-red: #b31e1e;
+  --wf-red-dark: #8c1414;
+  --wf-gold: #ffcd41;
+  --wf-ink: #2b2522;
+  --wf-muted: #6d635c;
+  --wf-line: #e4dcd3;
+  --wf-paper: #f7f3ee;
+  background: var(--wf-paper);
+  color: var(--wf-ink);
+  font-family: Verdana, 'Segoe UI', Arial, sans-serif;
+  font-size: 0.92rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.wf a {
+  color: var(--wf-red-dark);
+}
+
+.wf-top {
+  background: var(--wf-red);
+  color: #fff;
+  border-bottom: 4px solid var(--wf-gold);
+}
+
+.wf-top-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0.8rem 1.5rem 0.6rem;
+}
+
+.wf .wf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.wf-logo {
+  width: 2.4rem;
+  height: 2.4rem;
+  display: block;
+}
+
+.wf-name {
+  display: block;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+}
+
+.wf-motto {
+  display: block;
+  color: var(--wf-gold);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+.wf-signed {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.wf-nav {
+  display: flex;
+  gap: 0.2rem;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.wf .wf-nav a {
+  color: #fff;
+  text-decoration: none;
+  padding: 0.5rem 0.8rem;
+  border-radius: 4px 4px 0 0;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.wf .wf-nav a:hover {
+  background: var(--wf-red-dark);
+}
+
+.wf .wf-nav a.wf-nav-on {
+  background: var(--wf-paper);
+  color: var(--wf-red-dark);
+}
+
+.wf-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.wf-hello {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: 1.9rem;
+  margin: 0;
+}
+
+.wf-sub {
+  color: var(--wf-muted);
+  margin: 0.2rem 0 1.2rem;
+}
+
+.wf-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 1rem;
+}
+
+.wf-card {
+  background: #fff;
+  border: 1px solid var(--wf-line);
+  border-radius: 6px;
+  padding: 1.1rem 1.3rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+
+.wf-card h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: 1.2rem;
+  margin: 0 0 0.7rem;
+  color: var(--wf-red-dark);
+}
+
+.wf .wf-acct {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--wf-line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.wf .wf-acct:hover .wf-acct-name {
+  text-decoration: underline;
+}
+
+.wf-acct-name {
+  display: block;
+  font-weight: 700;
+  color: var(--wf-red-dark);
+}
+
+.wf-acct-note {
+  display: block;
+  color: var(--wf-muted);
+  font-size: 0.8rem;
+}
+
+.wf-acct-bal {
+  font-size: 1.35rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wf-muted {
+  color: var(--wf-muted);
+}
+
+.wf-meter {
+  height: 0.6rem;
+  background: var(--wf-line);
+  border-radius: 99px;
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+
+.wf-meter span {
+  display: block;
+  height: 100%;
+  background: var(--wf-red);
+}
+
+.wf-settled {
+  border-top: 1px dashed var(--wf-line);
+  padding-top: 0.6rem;
+  margin: 0.6rem 0 0;
+}
+
+.wf-incoming {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wf-incoming li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--wf-line);
+}
+
+.wf .wf-btn {
+  display: inline-block;
+  background: var(--wf-red);
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wf .wf-btn:hover {
+  background: var(--wf-red-dark);
+}
+
+.wf .wf-btn:disabled {
+  background: #c9b9b9;
+  cursor: default;
+}
+
+.wf-acct-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 2px solid var(--wf-gold);
+}
+
+.wf-acct-head h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: 1.4rem;
+  margin: 0 0 0.2rem;
+}
+
+.wf-acct-head p {
+  margin: 0;
+}
+
+.wf-avail {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.wf-avail span {
+  display: block;
+  font-size: 0.78rem;
+}
+
+.wf-avail strong {
+  font-size: 1.6rem;
+}
+
+.wf-ledger {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.6rem;
+}
+
+.wf-ledger th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--wf-muted);
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid var(--wf-line);
+}
+
+.wf-ledger td {
+  padding: 0.6rem 0.4rem;
+  border-bottom: 1px solid var(--wf-line);
+  vertical-align: top;
+}
+
+.wf-ledger .wf-num {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.wf-when {
+  white-space: nowrap;
+  color: var(--wf-muted);
+}
+
+.wf-in {
+  color: #1f6b33;
+}
+
+.wf-out {
+  color: var(--wf-ink);
+}
+
+.wf-memo {
+  font-size: 0.8rem;
+  color: var(--wf-muted);
+}
+
+.wf .wf-row-link {
+  font-size: 0.8rem;
+}
+
+.wf-empty {
+  padding: 1rem 0 0.4rem;
+}
+
+.wf-transfer {
+  max-width: 560px;
+}
+
+.wf-transfer h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  font-size: 1.5rem;
+  margin: 0 0 0.3rem;
+}
+
+.wf-transfer form {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.wf-transfer label span {
+  display: block;
+  font-weight: 700;
+  font-size: 0.8rem;
+  margin-bottom: 0.25rem;
+}
+
+.wf-transfer input,
+.wf-transfer select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #c8bdb2;
+  border-radius: 4px;
+  font: inherit;
+  background: #fff;
+}
+
+.wf-transfer input[readonly] {
+  background: var(--wf-paper);
+}
+
+.wf-transfer .wf-btn {
+  justify-self: start;
+}
+
+.wf-ok {
+  background: #eaf5ec;
+  border: 1px solid #b7dbbf;
+  border-radius: 4px;
+  padding: 0.6rem 0.8rem;
+}
+
+.wf-error {
+  color: var(--wf-red);
+  font-weight: 700;
+  margin: 0;
+}
+
+.wf-fine {
+  font-size: 0.78rem;
+  margin-top: 1rem;
+}
+
+.wf-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  justify-content: center;
+  padding: 1rem 1.5rem 1.4rem;
+  font-size: 0.72rem;
+  color: var(--wf-muted);
+  border-top: 1px solid var(--wf-line);
+}
+
+@media (width <= 760px) {
+  .wf-grid {
+    grid-template-columns: 1fr;
+  }
+}

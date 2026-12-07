@@ -22,6 +22,10 @@
 //   #/commotion                                Commotion workspace home (page tree)
 //   #/commotion/mark/<personId>                a mark's dossier
 //   #/commotion/persona/<personId>             a persona sheet
+//   #/wellsfargone                             Wells Fargone accounts overview
+//   #/wellsfargone/account/personal            your personal account's history
+//   #/wellsfargone/account/operation           the shared Operation account's history
+//   #/wellsfargone/transfer[/<txId>]           transfer to Operation (optionally for a payment)
 
 import { getJobDef, type JobView } from '../game/jobs'
 import { dmRoute, threadRoute } from '../game/mail'
@@ -119,6 +123,20 @@ export function commotionMarkRoute(personId: PersonId): Route {
 /** A persona's sheet. */
 export function commotionPersonaRoute(personId: PersonId): Route {
   return ['commotion', 'persona', personId]
+}
+
+export function wellsFargoneHomeRoute(): Route {
+  return ['wellsfargone']
+}
+
+/** An account's history: your own personal account, or the shared Operation account. */
+export function wellsFargoneAccountRoute(account: 'personal' | 'operation'): Route {
+  return ['wellsfargone', 'account', account]
+}
+
+/** The transfer-to-Operation form, optionally for one incoming payment transaction. */
+export function wellsFargoneTransferRoute(paymentTxId?: string): Route {
+  return paymentTxId ? ['wellsfargone', 'transfer', paymentTxId] : ['wellsfargone', 'transfer']
 }
 
 /** Page 1 has no page segment, so every listing has one canonical first page. */
