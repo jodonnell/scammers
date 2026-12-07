@@ -1,5 +1,7 @@
 // Dossier and persona sheet fields. A fact files into exactly one field; `multi` fields hold a
-// list (several interests), the rest hold one value.
+// list (several interests), the rest hold one value. Labels are shown to players before they
+// find anything (Commotion's property picker), so they stay generic: a label must not hint at
+// what a mark is hiding ("Family notes", not "Sister’s attitude").
 
 export const FIELDS = {
   // Who they are
@@ -14,13 +16,13 @@ export const FIELDS = {
   bank: { label: 'Bank', multi: false },
   property: { label: 'Property', multi: false },
   debt: { label: 'Debt', multi: false },
-  stock: { label: 'Stock and savings', multi: false },
-  cryptoHistory: { label: 'Crypto history', multi: false },
+  stock: { label: 'Savings', multi: false },
+  cryptoHistory: { label: 'Money history', multi: false },
   // People
   relativesCount: { label: 'Relatives found', multi: false },
-  sister: { label: 'Sister', multi: false },
-  sisterAttitude: { label: 'Sister’s attitude', multi: false },
-  mother: { label: 'Mother', multi: false },
+  sister: { label: 'Sibling', multi: false },
+  sisterAttitude: { label: 'Family notes', multi: false },
+  mother: { label: 'Parents', multi: false },
   relationship: { label: 'Relationship status', multi: false },
   // Life
   petName: { label: 'Pet’s name', multi: false },

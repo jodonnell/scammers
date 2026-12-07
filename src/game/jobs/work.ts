@@ -48,7 +48,8 @@ import {
 export const CLAIM_TTL_MS = 45_000
 /** Longest single tick (longer ones are clamped), so one tick can't fast-forward the game. */
 export const MAX_TICK_MS = 60_000
-const MAX_TYPED_LENGTH = 120
+/** Longest hand-typed dossier value (and edit), before whitespace is tidied. */
+export const MAX_TYPED_LENGTH = 120
 /** Dossier entries per mark, including deleted ones. */
 export const MAX_ENTRIES_PER_MARK = 100
 

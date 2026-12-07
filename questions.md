@@ -22,8 +22,12 @@ Format: **question**, the default chosen, and where it matters.
     - It warns when a persona detail contradicts Mila's sheet ("Mila's sheet says Denver. Derek might notice."). Catching that is arguably the players' job.
     - It preselects a dossier fact when only one fits a blank, which is quick but could auto-pick a bad fact like "hates sports".
     - InstaBrag's Messages link shows a badge when Derek is waiting, so you don't depend only on GeeMale notifications.
+    - Commotion warns "Somebody's wrong" when a single-value dossier field holds two different values. _(chunk 2.5)_
 
-    _(chunk 2.4)_
+    _(chunks 2.4, 2.5)_
+
+14. **Should players be able to type facts onto Mila's persona sheet by hand** (e.g. agree on her city before anyone tells Derek)? Default: no; the sheet only records what Mila has actually said. _(chunks 2.1, 2.5)_
+15. **Should the persona sheet show contradictions** ("Chief told Derek Denver at 9:12, but the sheet says Seattle")? Default: no, they aren't recorded, so players have to notice from the thread. _(chunk 2.5)_
 
 ## Resolved
 

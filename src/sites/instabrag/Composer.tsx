@@ -24,6 +24,7 @@ import {
   toFills,
   type Draft,
 } from './draft'
+import { commotionMarkRoute, linkProps } from '../links'
 import { loadDraft, saveDraft } from './draftStore'
 import { firstName } from './threads'
 
@@ -234,6 +235,7 @@ export function Composer({
                 name={name(`blank-${choice.blank.id}`)}
                 personaName={personaName}
                 markName={markName}
+                markId={job.markId}
               />
             ))}
           </div>
@@ -301,6 +303,7 @@ function BlankPicker({
   name,
   personaName,
   markName,
+  markId,
 }: {
   choice: BlankChoices
   value: string | undefined
@@ -308,6 +311,7 @@ function BlankPicker({
   name: string
   personaName: string
   markName: string
+  markId: string
 }) {
   const problem = blankProblem(choice, value)
   const { blank } = choice
@@ -319,7 +323,12 @@ function BlankPicker({
           <span className="ib-blank-label">{blank.label}</span>
           <span className="ib-blank-source">from {markName}’s dossier</span>
           {entries.length === 0 ? (
-            <p className="ib-c-problem">{problem}</p>
+            <p className="ib-c-problem">
+              {problem}{' '}
+              <a {...linkProps(commotionMarkRoute(markId), 'instabrag')}>
+                Or type one into the dossier.
+              </a>
+            </p>
           ) : (
             <div className="ib-entries" role="radiogroup" aria-label={blank.label}>
               {entries.map((entry) => (

@@ -10,6 +10,7 @@ import { Lobby } from './screens/Lobby'
 import { WaitingRoom } from './screens/WaitingRoom'
 import './screens/shell.css'
 import { ComingSoon } from './sites/ComingSoon'
+import { Commotion } from './sites/commotion/Commotion'
 import { GeeMale } from './sites/geemale/GeeMale'
 import { InstaBrag } from './sites/instabrag/InstaBrag'
 import { findSite, type SiteInfo } from './sites/registry'
@@ -64,6 +65,8 @@ function SitePage({ site }: { site: SiteInfo }) {
       return <Threddit site={site} />
     case 'instabrag':
       return <InstaBrag site={site} />
+    case 'commotion':
+      return <Commotion site={site} />
     default:
       return <ComingSoon site={site} />
   }

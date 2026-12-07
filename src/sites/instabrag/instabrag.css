@@ -516,6 +516,12 @@
   border-bottom: 1px solid var(--ib-line);
 }
 
+.ib-dm-head .ib-dm-dossier {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #111;
+}
+
 .ib-dm-head h2 {
   font-size: 1rem;
   margin: 0;

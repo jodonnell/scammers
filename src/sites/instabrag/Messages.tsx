@@ -4,7 +4,14 @@ import { replyOptions, type JobView } from '../../game/jobs'
 import { playerName } from '../../game/players'
 import { useGameRoom } from '../../game/room'
 import { getPerson } from '../../world'
-import { href, instaBragDmRoute, instaBragInboxRoute, profileRoute } from '../links'
+import {
+  commotionMarkRoute,
+  href,
+  instaBragDmRoute,
+  instaBragInboxRoute,
+  linkProps,
+  profileRoute,
+} from '../links'
 import type { SiteInfo } from '../registry'
 import { useTabChrome } from '../useTabChrome'
 import { Avatar } from './Avatar'
@@ -208,6 +215,12 @@ function Thread({ job }: { job: JobView }) {
             · you’re messaging as <strong>{getPerson(job.personaId)?.name}</strong>
           </p>
         </div>
+        <a
+          className="ib-btn ib-dm-dossier"
+          {...linkProps(commotionMarkRoute(job.markId), 'instabrag')}
+        >
+          {markName}’s dossier
+        </a>
       </header>
       <ol className="ib-msgs" aria-label="Messages" ref={scroller}>
         {job.messages.length === 0 && (

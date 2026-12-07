@@ -14,6 +14,9 @@
 //   #/creepcheck/people/<personId>             CreepCheck record (free, plus paid for A)
 //   #/snoogle/search/<query>                   Snoogle results
 //   #/snoogle/away/<docId>                     an off-world result ("site can't be reached")
+//   #/commotion                                Commotion workspace home (page tree)
+//   #/commotion/mark/<personId>                a mark's dossier
+//   #/commotion/persona/<personId>             a persona sheet
 
 import { dmRoute } from '../game/mail'
 import { routeHref } from '../router'
@@ -60,6 +63,20 @@ export function instaBragDmRoute(jobId: string): Route {
 
 export function snoogleSearchRoute(query: string): Route {
   return ['snoogle', 'search', query]
+}
+
+export function commotionHomeRoute(): Route {
+  return ['commotion']
+}
+
+/** A mark's dossier page. */
+export function commotionMarkRoute(personId: PersonId): Route {
+  return ['commotion', 'mark', personId]
+}
+
+/** A persona's sheet. */
+export function commotionPersonaRoute(personId: PersonId): Route {
+  return ['commotion', 'persona', personId]
 }
 
 /** Page 1 has no page segment, so every listing has one canonical first page. */

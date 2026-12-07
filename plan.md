@@ -87,7 +87,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - The reply composer: pick a reply type, fill blanks from the dossier and persona sheet, pick a tone.
   - Thread claiming, with "Chief is typing…" for the partner.
   - Click-to-file on posts. Friends-only posts stay hidden until 3.2.
-- [ ] **2.5 Commotion.** Notion-parody pages for Derek's dossier and Mila's persona sheet. Shows who filed each fact and how (clicked or typed). Players can type in or edit facts by hand.
+- [x] **2.5 Commotion.** Notion-parody pages for Derek's dossier and Mila's persona sheet. Shows who filed each fact and how (clicked or typed). Players can type in or edit facts by hand.
 - [ ] **2.6 Debug panel and full playthrough.**
   - A dev-only panel (shown with `?debug` in the URL) with Derek's hidden meters and job stage.
   - Check the game clock keeps running when the host's main tab sits in the background for 5+ minutes (Chrome timer throttling).
@@ -177,6 +177,11 @@ Defaults chosen while building, so they're easy to revisit:
 - (2.4) Composer defaults: first reply type; a line is auto-picked only if there's one; persona blanks start with the sheet's latest value; a dossier blank is preselected only when exactly one entry fits; story, method and amount start empty; tone is the player's last-used tone. The default never hints at the on-topic reply.
 - (2.4) A persona value that differs from the sheet shows a warning but is never blocked (see questions.md #13).
 - (2.4) The block or ghost banner appears only after Derek's final message lands.
+- (2.5) Commotion routes: `#/commotion`, `#/commotion/mark/<personId>`, `#/commotion/persona/<personId>` (helpers in `src/sites/links.ts`). The sidebar lists marks with a dossier or job and personas with a sheet or job.
+- (2.5) The dossier shows only fields with entries plus an "add property" picker, and field labels are generic so the field list doesn't spoil the traps. Commotion never shows the job stage, and shows outcomes only after the mark's last message lands.
+- (2.5) A clicked entry links to the fact's source pages the viewer can open (max 3); typed entries are tagged "unverified"; deleted entries stay visible as struck-through tombstones.
+- (2.5) Saves only show as done once the host's state reflects them ("Saving…", then "Didn't save" after 4s).
+- (2.5) The persona sheet is read-only and quotes the message behind each fact; it lists only persona details asked about at the current stage.
 
 ## Before Phase 2
 
