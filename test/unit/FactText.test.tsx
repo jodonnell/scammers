@@ -5,11 +5,11 @@ import { factFiling } from '../../src/game/filing'
 import { reduceGame, viewGame } from '../../src/game/state'
 import { MAX_ENTRIES_PER_MARK } from '../../src/game/jobs'
 import { FACTS, f, txt } from '../../src/world'
-import { A, B, renderWithRoom, startedGame } from '../gameRoom'
+import { A, B, derekFollowsMila, renderWithRoom, startedGame } from '../gameRoom'
 
 describe('factFiling', () => {
   it('lets each role file only the facts it can see', () => {
-    const s = startedGame()
+    const s = derekFollowsMila(startedGame())
     const a = viewGame(s, A)
     const b = viewGame(s, B)
     expect(factFiling(a, 'derek.petName').kind).toBe('fileable')
@@ -22,6 +22,17 @@ describe('factFiling', () => {
     // Facts on both sides.
     expect(factFiling(a, 'derek.sister').kind).toBe('fileable')
     expect(factFiling(b, 'derek.sister').kind).toBe('fileable')
+  })
+
+  it("offers friends-only facts only on posts B's session shows", () => {
+    const s = startedGame()
+    // Logged in as Mila, but Derek hasn't followed her back yet.
+    expect(factFiling(viewGame(s, B), 'derek.stockVested').kind).toBe('plain')
+    const friends = derekFollowsMila(s)
+    expect(factFiling(viewGame(friends, B), 'derek.stockVested').kind).toBe('fileable')
+    // Logged out: back to the public side.
+    const out = reduceGame(friends, { type: 'instabragSwitch', personaId: null }, B)
+    expect(factFiling(viewGame(out, B), 'derek.stockVested').kind).toBe('plain')
   })
 
   it("doesn't offer facts that aren't about a mark, or before the game starts", () => {
@@ -51,7 +62,10 @@ describe('factFiling', () => {
     }
     expect(full.work.dossiers.derek).toHaveLength(MAX_ENTRIES_PER_MARK)
 
-    const states = { fresh, filedPet, tombstoned, full }
+    const followed = derekFollowsMila(fresh)
+    const aAsMila = reduceGame(followed, { type: 'instabragSwitch', personaId: 'mila' }, A)
+    const bAsBrenda = reduceGame(followed, { type: 'instabragSwitch', personaId: 'brenda' }, B)
+    const states = { fresh, filedPet, tombstoned, full, followed, aAsMila, bAsBrenda }
     for (const [name, s] of Object.entries(states)) {
       for (const player of [A, B, 'stranger']) {
         for (const fact of FACTS) {

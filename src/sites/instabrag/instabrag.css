@@ -730,3 +730,193 @@
   background: #fff4e5;
   color: #7a4b00;
 }
+
+/* ---- Switch user (3.2) ---- */
+
+.ib-switch {
+  position: relative;
+}
+
+.ib-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--ib-line);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem 0.2rem 0.25rem;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ib-switch-btn:hover {
+  background: #f5f5f5;
+}
+
+.ib-switch-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ib-switch-anon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #dbdbdb;
+  color: #555;
+  font-weight: 700;
+  flex: none;
+}
+
+.ib-switch-menu .ib-switch-anon {
+  width: 28px;
+  height: 28px;
+}
+
+.ib-switch-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  width: 270px;
+  background: #fff;
+  border: 1px solid var(--ib-line);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.15);
+  padding: 0.5rem;
+  z-index: 10;
+}
+
+.ib-switch-title {
+  margin: 0.25rem 0.5rem 0.5rem;
+  font-weight: 700;
+}
+
+.ib-switch-warn {
+  margin: 0 0.25rem 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.ib-switch-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.45rem 0.5rem;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ib-switch-menu button:hover:not(:disabled) {
+  background: #f5f5f5;
+}
+
+.ib-switch-menu button[aria-checked='true'] {
+  background: #eef6ff;
+}
+
+.ib-switch-menu button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ib-switch-menu button > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.ib-switch-menu small {
+  color: var(--ib-muted);
+}
+
+.ib-login-warning {
+  padding: 0.7rem max(1.25rem, calc((100% - 975px) / 2));
+  background: #b3261e;
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+/* ---- Friends-only bits ---- */
+
+.ib-private {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--ib-line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ib-muted);
+  font-size: 0.9rem;
+}
+
+.ib-friends {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ib-line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ib-friends h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.ib-friends ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ib-friends li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.ib-friends p {
+  margin: 0;
+  color: var(--ib-muted);
+}
+
+.ib-friends-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #e7f6ec;
+  color: #1a7f37;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ib-friends-tag-tile {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  margin: 0;
+  z-index: 1;
+}
+
+.ib-outcome-locked {
+  background: #fdecea;
+}

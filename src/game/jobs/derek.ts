@@ -61,7 +61,7 @@ const TEMPLATES: ReplyTemplate[] = [
     },
   },
   {
-    // Knowing her name (CreepCheck paid or her friends-only post, via Theo) makes it land.
+    // Knowing her name (CreepCheck paid, or Derek’s friends-only posts once he follows Mila back) makes it land.
     id: 'answer.sisterNamed',
     type: 'answer',
     prompts: ['rapport.sister'],

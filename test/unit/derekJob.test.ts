@@ -415,7 +415,7 @@ describe('Derek job: playthroughs', () => {
     s = file(s, 'derek.petName')
     s = reply(s, 'opener.hook', 'funny', { hook: lastId(s) })
     s = reply(s, 'answer.trail', 'funny', { trail: 'Wildwood Trail' })
-    s = file(s, 'derek.sister', B) // friends-only post, via Theo
+    s = file(s, 'derek.sister', B) // friends-only post: Derek followed Mila back after his first reply
     const named = reply(s, 'answer.sisterNamed', 'sweet', { sister: lastId(s) })
     const plain = reply(s, 'answer.sisterCharm', 'sweet')
     expect(viewGame(named, B).debug!.derek!.trust).toBeGreaterThan(

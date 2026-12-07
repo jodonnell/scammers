@@ -1,7 +1,7 @@
 // The work slice of game state: every running job, the dossiers (per mark), the persona sheets
 // (per persona) and the game clock. Many jobs run at once; every action names the job it acts on.
 
-import { FIELDS, canSeeFact, getFact, type Access, type FieldKey, type PersonId } from '../../world'
+import { FIELDS, getFact, type Fact, type FieldKey, type PersonId } from '../../world'
 import {
   NOT_YET_FLAG,
   availableTemplates,
@@ -64,7 +64,7 @@ export interface WorkState {
   jobs: Record<string, JobState>
   dossiers: Record<PersonId, DossierEntry[]>
   personaSheets: Record<PersonId, PersonaEntry[]>
-  /** Personas lost to a block (the mark reported them). */
+  /** Personas lost: to a block (the mark reported them), or locked for suspicious logins. */
   burnedPersonas: PersonId[]
 }
 
@@ -88,8 +88,12 @@ export type WorkAction =
   | { type: 'claimThread'; jobId: string; force?: boolean }
   | { type: 'releaseThread'; jobId: string }
   | { type: 'sendReply'; jobId: string; templateId: string; tone: Tone; fills: Fills }
-  /** Advance the game clock: delivers the mark's replies and runs out his patience. */
-  | { type: 'tick'; ms: number }
+  /**
+   * Advance the game clock: delivers the mark's replies and runs out his patience. `online`
+   * (host's clock only) lists the connected player ids, so a player who left is logged out of
+   * InstaBrag (src/game/instabrag).
+   */
+  | { type: 'tick'; ms: number; online?: string[] }
 
 export const WORK_ACTIONS = new Set([
   'fileFact',
@@ -141,17 +145,23 @@ function setJob(work: WorkState, job: JobState): WorkState {
   return { ...work, jobs: { ...work.jobs, [job.id]: job } }
 }
 
-/** Runs on the host. `access` is what the acting player can see (for click-to-file). */
+/**
+ * True if the acting player can see this fact on some page right now (for click-to-file): their
+ * role's tiers, plus friends-only posts their InstaBrag session shows (see state.ts canFileFact).
+ */
+export type CanSeeFact = (fact: Fact) => boolean
+
+/** Runs on the host. `canSee` says what the acting player can see (for click-to-file). */
 export function reduceWork(
   work: WorkState,
   action: WorkAction,
   playerId: string,
-  access: readonly Access[]
+  canSee: CanSeeFact
 ): WorkState {
   switch (action?.type) {
     case 'fileFact':
       return 'factId' in action
-        ? fileClicked(work, action.factId, playerId, access)
+        ? fileClicked(work, action.factId, playerId, canSee)
         : fileTyped(work, action, playerId)
     case 'editFact':
       return editFact(work, action.entryId, action.value, playerId)
@@ -208,13 +218,13 @@ function fileClicked(
   work: WorkState,
   factId: unknown,
   playerId: string,
-  access: readonly Access[]
+  canSee: CanSeeFact
 ): WorkState {
   if (typeof factId !== 'string') return work
   const fact = getFact(factId)
   if (!fact || !isMark(work, fact.subject)) return work
   // Only facts this player can actually see on a page.
-  if (!canSeeFact(fact, access)) return work
+  if (!canSee(fact)) return work
   const list = work.dossiers[fact.subject] ?? []
   if (list.some((e) => e.factId === fact.id && !e.deletedBy)) return work
   return addEntry(work, {
@@ -429,6 +439,37 @@ function sendReply(
       : work.personaSheets,
     burnedPersonas: burned,
   }
+}
+
+/**
+ * A persona's account was locked (too many suspicious logins): every active job she works ends
+ * at once, and she's lost like a burned persona (no new jobs, no replies). Whatever he was still
+ * typing lands first (he'd already hit send), so a "Sent $X" line after a payment is never lost.
+ */
+export function lockPersonaJobs(work: WorkState, personaId: PersonId): WorkState {
+  const jobs = { ...work.jobs }
+  let seq = work.seq
+  for (const [id, job] of Object.entries(work.jobs)) {
+    if (job.status !== 'active' || getJobDef(job.defId)?.personaId !== personaId) continue
+    const landed: Message[] = job.thread.pending.map((p) => ({
+      id: `${job.id}:m${++seq}`,
+      from: 'mark',
+      text: p.text,
+      at: work.now,
+    }))
+    jobs[id] = {
+      ...job,
+      status: 'failed',
+      turn: 'done',
+      waitingSince: null,
+      outcome: { kind: 'locked', at: work.now },
+      thread: { messages: [...job.thread.messages, ...landed], pending: [], claim: null },
+    }
+  }
+  const burnedPersonas = work.burnedPersonas.includes(personaId)
+    ? work.burnedPersonas
+    : [...work.burnedPersonas, personaId]
+  return { ...work, seq, jobs, burnedPersonas }
 }
 
 /**

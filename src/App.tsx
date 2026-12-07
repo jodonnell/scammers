@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react'
+import { SessionBar } from './components/SessionBar'
 import { Toaster } from './components/Toaster'
 import { useHostClock } from './game/clock'
 import { GameRoomContext, useGameRoom, type GameRoom } from './game/room'
@@ -42,8 +43,16 @@ function App() {
   const showSite = site && playing ? site : undefined
 
   // Only the host's main tab moves the game clock.
+  // Ticks carry who's connected, so a player who left gets logged out of InstaBrag.
   const { dispatchSystem } = room
-  const tick = useCallback((ms: number) => dispatchSystem({ type: 'tick', ms }), [dispatchSystem])
+  const online = useRef<string[]>([])
+  useEffect(() => {
+    online.current = room.players.map((p) => p.id)
+  }, [room.players])
+  const tick = useCallback(
+    (ms: number) => dispatchSystem({ type: 'tick', ms, online: online.current }),
+    [dispatchSystem]
+  )
   useHostClock({ enabled: playing && room.role === 'host' && room.isMainTab, tick })
 
   return (
@@ -56,6 +65,7 @@ function App() {
       ) : (
         <Shell blockedSite={site} />
       )}
+      {playing && <SessionBar />}
       {DebugPanel && (
         <Suspense fallback={null}>
           <DebugPanel />

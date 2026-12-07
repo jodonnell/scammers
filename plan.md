@@ -105,7 +105,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - The free tier for both players.
   - The paid tier only in Player A's view, enforced in `viewGame`. Salary shows as a range.
   - Player A's private tip-off messages in their CreepCheck account (the "sell Derek's file" offer, without the payout logic yet).
-- [ ] **3.2 InstaBrag friends-only and switch user.**
+- [x] **3.2 InstaBrag friends-only and switch user.**
   - Browsing as a persona shows friends-only posts. Only Player B's view includes them by default.
   - The switch user button lists personas.
   - If Player A logs in or switches into a persona, a suspicious-login meter rises. At max the persona is locked.
@@ -203,6 +203,12 @@ Defaults chosen while building, so they're easy to revisit:
 - (3.1) Every quick-scam mark has a free record; some have paid records. Some dead ends' paid records give them away and some are subtle, and one real mark has a scary-but-harmless record.
 - (3.1) The paid account's private messages are game state (`creepcheck.inbox`/`read`), arriving on host ticks: welcome at start, the "sell Derek's file" offer at Derek's video stage or 6 minutes in while his job is active, a follow-up 3 minutes later, a billing joke at 12 minutes. No accept button until 4.3.
 - (3.1) Search matches name words (record name or person name) by exact word, prefix or sound-alike, ignoring initials; city is optional.
+- (3.2) InstaBrag sessions (which persona each player browses as) are host state. Friends-only posts reach the page only through `GameView.instabrag.posts`, built for the player's current session: a post shows if the persona wrote it or is a direct friend of its author (`Person.friends`, two-way) or was followed back in play. No friend-of-friend access. Filing uses `canFileFact` (role tiers plus what the session shows).
+- (3.2) Player B starts logged in as Mila and B's logins are free (the burner phone). A mark with an InstaBrag handle follows the persona back when his first DM lands (email to the shared inbox); before that even B sees the lock.
+- (3.2) Switch user lists personas with an InstaBrag handle plus Public. Brenda Kowalski (no job) is friends with Karen.
+- (3.2) Player A switching in raises a hidden per-persona meter (`src/game/instabrag/tuning.ts`). Every switch-in emails the shared inbox; "unusual activity" at 70; lock at 100. A sees only vague warnings, plus a "logged in as" indicator on every site; disconnecting logs A out.
+- (3.2) Host clock ticks carry the connected player ids, so a disconnected player is logged out of InstaBrag (B's burner phone excepted). Commotion links friends-only posts only when the player's view shows them.
+- (3.2) A lock is permanent: everyone is logged out, the persona is burned, her active jobs fail with outcome `locked` (lines the mark was typing are delivered first), and both players get an email. It's a sabotage route for A.
 
 ## Before Phase 2
 

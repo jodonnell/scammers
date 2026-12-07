@@ -85,7 +85,9 @@ export function PersonaPage({ site, personaId }: { site: SiteInfo; personaId: Pe
           <p className="cm-callout cm-callout-red" role="status">
             <span aria-hidden="true">🔥</span>
             <span>
-              {first} got reported and her account is locked. This sheet is all that’s left of her.
+              {state.instabrag.locked.includes(personaId)
+                ? `InstaBrag locked ${first}’s account after too many logins from a strange device. This sheet is all that’s left of her.`
+                : `${first} got reported and her account is locked. This sheet is all that’s left of her.`}
             </span>
           </p>
         )}

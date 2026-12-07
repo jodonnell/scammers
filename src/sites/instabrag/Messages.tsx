@@ -238,6 +238,17 @@ function Thread({ job }: { job: JobView }) {
                   {personaName} is burned: InstaBrag has locked her profile. This job has failed.
                 </span>
               </>
+            ) : job.outcome.kind === 'locked' ? (
+              <>
+                <strong>
+                  InstaBrag locked @{getPerson(job.personaId)?.handles.instabrag} for suspicious
+                  activity.
+                </strong>
+                <span>
+                  Too many logins from a device it didn’t recognize. Nobody can answer {markName}{' '}
+                  now. This job has failed.
+                </span>
+              </>
             ) : (
               <>
                 <strong>{markName} stopped replying.</strong>

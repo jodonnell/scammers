@@ -44,6 +44,13 @@ Format: **question**, the default chosen, and where it matters.
     - Default: kept, since it's a reason for B to depend on A, and for A to stay quiet about which leads are dead ends.
     - Should the salary range be narrower, or the dead-end tells subtler? _(chunk 3.1)_
 19. **Timing of the "sell Derek's file" offer:** it reaches Player A's CreepCheck messages when Derek's job hits the video-call stage, or 6 minutes in, with a follow-up 3 minutes later. OK? _(chunk 3.1)_
+20. **When does Derek let Mila see his friends-only posts?** Default: he follows her back when his first DM reply lands, so B has a full turn to find the sister's name before he brings her up. The scam doc had them visible from the start (via a friend, Theo). _(chunk 3.2)_
+21. **Brenda Kowalski, a second persona with no job yet.** She's friends with Karen, so Karen's friends-only posts can only be seen by switching to Brenda. Default: kept. _(chunk 3.2)_
+22. **Player A logging into personas.** Each login from "an unrecognized device" raises a hidden meter. Defaults:
+    - Every login sends a security email to the shared inbox, so B can notice.
+    - A third login locks the persona for good, and her active job fails on the spot. That makes it a sabotage route for A.
+
+    Too harsh or too lenient? _(chunk 3.2)_
 
 ## Resolved
 

@@ -13,7 +13,7 @@ import {
   type PersonaEntry,
   type WorkView,
 } from '../../game/jobs'
-import { accessForRole, type Role } from '../../game/state'
+import { accessForRole, type GameView } from '../../game/state'
 import {
   FIELDS,
   canSeePage,
@@ -207,7 +207,9 @@ export function unsaidPersonaFields(work: WorkView, personaId: PersonId): FieldK
  * landed (InstaBrag waits the same way), since the outcome is decided the moment a reply is
  * scored.
  */
-export function visibleOutcome(job: JobView): 'blocked' | 'ghosted' | 'cold' | 'finished' | null {
+export function visibleOutcome(
+  job: JobView
+): 'blocked' | 'ghosted' | 'cold' | 'finished' | 'locked' | null {
   if (job.markTyping) return null
   if (job.outcome?.kind === 'ghosted' && job.outcome.cold) return 'cold'
   if (job.outcome) return job.outcome.kind
@@ -219,6 +221,8 @@ export function jobStatusLabel(job: JobView): { label: string; tone: 'green' | '
   switch (visibleOutcome(job)) {
     case 'blocked':
       return { label: 'Blocked', tone: 'red' }
+    case 'locked':
+      return { label: 'Account locked', tone: 'red' }
     case 'ghosted':
       return { label: 'Ghosted', tone: 'red' }
     case 'cold':
@@ -283,17 +287,24 @@ export function siteName(site: Page['site']): string {
 }
 
 /**
- * Pages showing a clicked (or starting) entry's fact that this player's role can open, one per site, most
- * direct first (Snoogle results last). Nothing private leaks: a page the role can't see isn't
- * linked.
+ * Pages showing a clicked (or starting) entry's fact that this player can open right now, one per
+ * site, most direct first (Snoogle results last). Nothing private leaks and no link is dead: the
+ * role's tiers, plus friends-only posts only when the player's InstaBrag session shows them.
  */
-export function sourceLinks(factId: string | undefined, role: Role | null): SourceLink[] {
+export function sourceLinks(
+  factId: string | undefined,
+  view: Pick<GameView, 'myRole' | 'instabrag'>
+): SourceLink[] {
   const fact = factId ? getFact(factId) : undefined
   if (!fact) return []
-  const access = accessForRole(role)
+  const tiers = accessForRole(view.myRole).filter((a) => a !== 'friends')
+  const friendsPosts = new Set(view.instabrag.posts.map((p) => p.id))
   const pages = fact.pages
     .map((id) => getPage(id))
-    .filter((p): p is Page => !!p && canSeePage(p, access))
+    .filter(
+      (p): p is Page =>
+        !!p && (canSeePage(p, tiers) || (p.access === 'friends' && friendsPosts.has(p.id)))
+    )
     .sort((a, b) => Number(a.site === 'snoogle') - Number(b.site === 'snoogle'))
   const out: SourceLink[] = []
   for (const page of pages) {

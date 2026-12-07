@@ -1,8 +1,10 @@
 // Click-to-file, as the UI sees it: whether a fact on a page can be filed into a dossier by
-// this player, or already has been. Mirrors the reducer's checks (fileClicked in jobs/work.ts):
-// the fact must be about a mark the players are working, and visible to the player's role.
+// this player, or already has been. Mirrors the reducer's checks (fileClicked in jobs/work.ts and
+// canFileFact in state.ts): the fact must be about a mark the players are working, and visible to
+// the player: through their role's tiers, or on a friends-only post their InstaBrag session shows.
 
 import { canSeeFact, getFact, getPerson, type FactId, type PersonId } from '../world'
+import { factsOnPosts } from './instabrag'
 import { MAX_ENTRIES_PER_MARK, type DossierEntry } from './jobs'
 import { accessForRole, type GameView } from './state'
 
@@ -20,7 +22,7 @@ export function factFiling(view: GameView, factId: FactId): FactFiling {
   const fact = getFact(factId)
   if (!fact || view.phase !== 'playing' || !view.myRole) return { kind: 'plain' }
   const isMark = Object.values(view.work.jobs).some((job) => job.markId === fact.subject)
-  if (!isMark || !canSeeFact(fact, accessForRole(view.myRole))) return { kind: 'plain' }
+  if (!isMark || !canSeeNow(view, factId)) return { kind: 'plain' }
   const subjectName = getPerson(fact.subject)?.name.split(' ')[0] ?? 'the mark'
   const list = view.work.dossiers[fact.subject] ?? []
   const entry = list.find((e) => e.factId === factId && !e.deletedBy)
@@ -29,4 +31,11 @@ export function factFiling(view: GameView, factId: FactId): FactFiling {
   if (list.length >= MAX_ENTRIES_PER_MARK)
     return { kind: 'full', subject: fact.subject, subjectName }
   return { kind: 'fileable', subject: fact.subject, subjectName }
+}
+
+function canSeeNow(view: GameView, factId: FactId): boolean {
+  const fact = getFact(factId)
+  if (!fact) return false
+  const tiers = accessForRole(view.myRole).filter((a) => a !== 'friends')
+  return canSeeFact(fact, tiers) || factsOnPosts(view.instabrag.posts).has(factId)
 }

@@ -2,7 +2,7 @@
 // viewGame, so anything private to one player must be left out of the other's view.
 
 import { SYSTEM_PLAYER_ID } from '../net/protocol'
-import type { Access } from '../world'
+import { canSeeFact, type Access, type Fact, type PersonId } from '../world'
 import {
   CREEPCHECK_ACTIONS,
   arriveTips,
@@ -14,6 +14,19 @@ import {
   type CreepCheckView,
   type PaidReveal,
 } from './creepcheck'
+import {
+  INSTABRAG_ACTIONS,
+  emptyInstaBrag,
+  reduceInstaBrag,
+  sessionFacts,
+  switchablePersonas,
+  tickInstaBrag,
+  viewInstaBrag,
+  type InstaBragAction,
+  type InstaBragHost,
+  type InstaBragState,
+  type InstaBragView,
+} from './instabrag'
 import { arriveLeads, initialLeads, validSeed, type LeadsState } from './leads'
 import {
   MAIL_ACTIONS,
@@ -50,12 +63,13 @@ export const ROLE_INFO: Record<Role, { title: string; perk: string; youPerk: str
     title: 'Player A',
     perk: 'Has the paid CreepCheck account',
     youPerk:
-      'You have the paid CreepCheck account: full reports with addresses, relatives and salaries. Private messages to the account land in its Messages.',
+      'You have the paid CreepCheck account: full reports with addresses, relatives and salaries. Private messages to the account land in its Messages. You can log into the personas on InstaBrag too, but from this computer it looks like a strange device.',
   },
   B: {
     title: 'Player B',
     perk: 'Runs the fake social media profiles',
-    youPerk: 'You run the fake social media profiles.',
+    youPerk:
+      'You run the fake social media profiles. Your burner phone is logged into them: on InstaBrag, switch user to a persona to see her friends’ private posts.',
   },
 }
 
@@ -72,6 +86,8 @@ export interface GameState {
   leads: LeadsState
   /** The paid CreepCheck account's private inbox. Only Player A's view carries it. */
   creepcheck: CreepCheckState
+  /** InstaBrag sessions (switch user), follow-backs and the hidden suspicious-login meters. */
+  instabrag: InstaBragState
   /** Dev builds only: players whose views include hidden meters (the debug panel). */
   debugPlayers: string[]
 }
@@ -86,8 +102,12 @@ export interface GameView {
   mail: MailView
   /** This player's CreepCheck: their plan, the paid records they may see, the account's inbox. */
   creepcheck: CreepCheckView
+  /** Who this player is browsing InstaBrag as, and the friends-only posts that session shows. */
+  instabrag: InstaBragView
   /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
   debug: Record<string, JobDebug> | null
+  /** Hidden suspicious-login meters per persona. Null unless debug is on (dev builds only). */
+  debugLogins: Record<PersonId, number> | null
 }
 
 export type GameAction =
@@ -98,6 +118,7 @@ export type GameAction =
   | WorkAction
   | MailAction
   | CreepCheckAction
+  | InstaBragAction
 
 export const initialGameState: GameState = {
   phase: 'lobby',
@@ -106,10 +127,15 @@ export const initialGameState: GameState = {
   mail: emptyMail,
   leads: initialLeads(),
   creepcheck: emptyCreepCheck,
+  instabrag: emptyInstaBrag,
   debugPlayers: [],
 }
 
-/** What a role can see on world pages, before peeks. */
+/**
+ * The tools a role owns, before peeks: `paid` is the CreepCheck seat, `friends` the personas'
+ * burner phone (logging into personas for free). Friends-only posts themselves show per post,
+ * through the player's InstaBrag session (canFileFact, src/game/instabrag).
+ */
 export function accessForRole(role: Role | null): Access[] {
   if (role === 'A') return ['public', 'paid']
   if (role === 'B') return ['public', 'friends']
@@ -127,6 +153,39 @@ export function hasPaidAccount(role: Role | null | undefined): boolean {
  */
 export function paidRevealFor(state: Pick<GameState, 'roles'>, playerId: string): PaidReveal {
   return hasPaidAccount(state.roles[playerId]) ? 'all' : []
+}
+
+/** True if this role holds the personas' burner phone: its InstaBrag logins look normal. */
+export function hasBurnerPhone(role: Role | null | undefined): boolean {
+  return accessForRole(role ?? null).includes('friends')
+}
+
+/**
+ * True if the player can see this fact on a page right now: through their role's tiers (public,
+ * the paid seat), or on a friends-only post their current InstaBrag session shows.
+ */
+export function canFileFact(state: GameState, playerId: string, fact: Fact): boolean {
+  const tiers = accessForRole(state.roles[playerId] ?? null).filter((a) => a !== 'friends')
+  return canSeeFact(fact, tiers) || sessionFacts(state, playerId).has(fact.id)
+}
+
+function instaBragHost(state: GameState): InstaBragHost {
+  return {
+    recognized: (playerId) => hasBurnerPhone(state.roles[playerId]),
+    instabrag: state.instabrag,
+    work: state.work,
+    mail: state.mail,
+  }
+}
+
+function withInstaBrag(state: GameState, host: InstaBragHost): GameState {
+  if (host.instabrag === state.instabrag && host.work === state.work && host.mail === state.mail) {
+    return state
+  }
+  // A lock delivers what the mark was still typing: those lines get their notification too.
+  const mail =
+    host.work === state.work ? host.mail : notifyNewMessages(state.work, host.work, host.mail)
+  return { ...state, instabrag: host.instabrag, work: host.work, mail }
 }
 
 export function bothRolesTaken(roles: Record<string, Role>): boolean {
@@ -163,7 +222,14 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       const seeded = { ...state, leads: initialLeads(validSeed(action.seed) ?? undefined) }
       const started = STARTING_JOBS.reduce((s, def) => startJobWithLead(s, def.id, def.id), seeded)
       const creepcheck = arriveTips(started.creepcheck, started.work)
-      return { ...started, creepcheck, phase: 'playing' }
+      // Player B's burner phone starts logged into the first persona.
+      const sessions: Record<string, PersonId> = {}
+      const first = switchablePersonas()[0]
+      for (const [id, role] of Object.entries(started.roles)) {
+        if (first && hasBurnerPhone(role)) sessions[id] = first.id
+      }
+      const instabrag = { ...started.instabrag, sessions }
+      return { ...started, creepcheck, instabrag, phase: 'playing' }
     }
     case 'setDebug': {
       if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
@@ -176,12 +242,15 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
     }
     case 'tick': {
       if (state.phase !== 'playing') return state
-      const work = reduceWork(state.work, action, playerId, [])
+      const work = reduceWork(state.work, action, playerId, () => false)
       if (work === state.work) return state
       const ticked = { ...state, work, mail: notifyNewMessages(state.work, work, state.mail) }
       const withLeads = arriveLeads(ticked, startJobWithLead)
       const creepcheck = arriveTips(withLeads.creepcheck, withLeads.work)
-      return creepcheck === withLeads.creepcheck ? withLeads : { ...withLeads, creepcheck }
+      const withTips =
+        creepcheck === withLeads.creepcheck ? withLeads : { ...withLeads, creepcheck }
+      const online = validOnline(action.online)
+      return withInstaBrag(withTips, tickInstaBrag(instaBragHost(withTips), state.work.now, online))
     }
     default: {
       if (CREEPCHECK_ACTIONS.has(action?.type)) {
@@ -189,6 +258,11 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
         const paid = hasPaidAccount(state.roles[playerId])
         const creepcheck = reduceCreepCheck(state.creepcheck, action as CreepCheckAction, paid)
         return creepcheck === state.creepcheck ? state : { ...state, creepcheck }
+      }
+      if (INSTABRAG_ACTIONS.has(action?.type)) {
+        if (state.phase !== 'playing' || !state.roles[playerId]) return state
+        const host = reduceInstaBrag(instaBragHost(state), action as InstaBragAction, playerId)
+        return withInstaBrag(state, host)
       }
       if (MAIL_ACTIONS.has(action?.type)) {
         if (state.phase !== 'playing' || !state.roles[playerId]) return state
@@ -198,10 +272,18 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       if (!WORK_ACTIONS.has(action?.type) || state.phase !== 'playing') return state
       const role = state.roles[playerId]
       if (!role) return state
-      const work = reduceWork(state.work, action as WorkAction, playerId, accessForRole(role))
+      const work = reduceWork(state.work, action as WorkAction, playerId, (fact) =>
+        canFileFact(state, playerId, fact)
+      )
       return work === state.work ? state : { ...state, work }
     }
   }
+}
+
+/** The tick's list of connected players, if it brought a sane one (else: unknown). */
+function validOnline(online: unknown): string[] | undefined {
+  if (!Array.isArray(online) || online.length > 16) return undefined
+  return online.every((id) => typeof id === 'string') ? online : undefined
 }
 
 /** Starts a job and drops the Broker's lead email in the shared inbox. */
@@ -244,6 +326,8 @@ export function viewGame(state: GameState, playerId: string): GameView {
       hasPaidAccount(state.roles[playerId]),
       paidRevealFor(state, playerId)
     ),
+    instabrag: viewInstaBrag(instaBragHost(state), playerId),
     debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
+    debugLogins: state.debugPlayers.includes(playerId) ? { ...state.instabrag.meters } : null,
   }
 }

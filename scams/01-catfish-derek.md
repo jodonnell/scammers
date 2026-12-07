@@ -10,7 +10,7 @@ He's lonely but not stupid. He's an engineer, so he notices inconsistencies, and
 
 ## The persona
 
-**Mila Reyes**, 31, a freelance UX designer. She loves hiking, Studio Ghibli films and her (fictional) dog, Biscuit. She's one of Player B's fake social profiles and has been quietly "friends" with a friend of Derek's for months, which is how she can see some of his friends-only posts.
+**Mila Reyes**, 31, a freelance UX designer. She loves hiking, Studio Ghibli films and her (fictional) dog, Biscuit. She's one of Player B's fake social profiles and has been quietly "friends" with a friend of Derek's (Theo) for months. That mutual friend makes her look safe: when she messages Derek with a follow request, he follows her back as soon as he writes to her, and from then on she can see his friends-only posts (InstaBrag sends a "Derek Pollard accepted Mila Reyes's follow request" email). Before that, even Player B sees them locked.
 
 Mila's details live in a **persona sheet** in Commotion. Both players write to Derek as Mila, so they have to keep her story straight. If one player tells Derek Mila lives in Denver and the other mentions her "Seattle apartment", Derek notices.
 

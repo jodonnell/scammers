@@ -14,6 +14,12 @@ export function startedGame(): GameState {
   return reduceGame(s, { type: 'start' }, A)
 }
 
+/** Derek has followed Mila back (normally once his first DM lands), so she sees his private posts. */
+export function derekFollowsMila(s: GameState): GameState {
+  const follow = { personaId: 'mila', markId: 'derek', at: s.work.now }
+  return { ...s, instabrag: { ...s.instabrag, follows: [...s.instabrag.follows, follow] } }
+}
+
 export function fakeRoom(state: GameState, self: string, dispatch = vi.fn()): GameRoom {
   return {
     status: 'connected',

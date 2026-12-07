@@ -261,6 +261,11 @@ export type JobOutcome =
   /** `cold`: nobody answered in time and he gave up (rather than being pushed too hard). */
   | { kind: 'ghosted'; at: number; cold?: boolean }
   | { kind: 'finished'; at: number }
+  /**
+   * The persona's account was locked for suspicious logins (InstaBrag switch user, chunk 3.2):
+   * nobody can answer him any more, so the job is over for both players.
+   */
+  | { kind: 'locked'; at: number }
 
 /** Money the mark sent. An event, not the end of the job: he can be asked again. */
 export interface Payment {

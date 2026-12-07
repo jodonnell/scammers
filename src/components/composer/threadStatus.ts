@@ -16,6 +16,7 @@ export function firstName(personId: string): string {
 
 export type ThreadStatus =
   | 'blocked'
+  | 'locked'
   | 'ghosted'
   | 'cold'
   | 'finished'
@@ -28,6 +29,7 @@ export type ThreadStatus =
 export function threadStatus(job: JobView, selfId: string | null): ThreadStatus {
   if (job.markTyping) return 'markTyping'
   if (job.outcome?.kind === 'blocked') return 'blocked'
+  if (job.outcome?.kind === 'locked') return 'locked'
   if (job.outcome?.kind === 'finished') return 'finished'
   if (job.outcome?.kind === 'ghosted' && job.outcome.cold) return 'cold'
   if (job.outcome?.kind === 'ghosted' || job.status !== 'active') return 'ghosted'
@@ -41,6 +43,8 @@ export function statusText(status: ThreadStatus, markName: string, partnerName: 
   switch (status) {
     case 'blocked':
       return `${markName} blocked you`
+    case 'locked':
+      return 'Account locked'
     case 'ghosted':
       return `${markName} stopped replying`
     case 'cold':

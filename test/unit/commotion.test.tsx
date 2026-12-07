@@ -34,7 +34,7 @@ import {
 } from '../../src/sites/links'
 import { findSite } from '../../src/sites/registry'
 import { FIELDS, type FieldKey } from '../../src/world'
-import { A, B, fakeRoom, renderWithRoom, startedGame } from '../gameRoom'
+import { A, B, derekFollowsMila, fakeRoom, renderWithRoom, startedGame } from '../gameRoom'
 
 const site = findSite('commotion')!
 
@@ -141,12 +141,31 @@ describe('Commotion logic', () => {
   })
 
   it('only links source pages the player can open', () => {
-    expect(sourceLinks('derek.salary', 'A').map((l) => l.site)).toEqual(['creepcheck'])
-    expect(sourceLinks('derek.salary', 'B')).toEqual([])
-    const pet = sourceLinks('derek.petName', 'B')
+    const s = startedGame()
+    const a = viewGame(s, A)
+    const b = viewGame(s, B)
+    expect(sourceLinks('derek.salary', a).map((l) => l.site)).toEqual(['creepcheck'])
+    expect(sourceLinks('derek.salary', b)).toEqual([])
+    const pet = sourceLinks('derek.petName', b)
     expect(pet[0]!.site).toBe('instabrag')
     expect(pet.at(-1)!.site).toBe('snoogle')
-    expect(sourceLinks(undefined, 'A')).toEqual([])
+    expect(sourceLinks(undefined, a)).toEqual([])
+  })
+
+  it('links friends-only posts only while the session shows them', () => {
+    const s = startedGame()
+    // Before Derek follows Mila back, the sister post would be a dead link.
+    expect(sourceLinks('derek.stockVested', viewGame(s, B))).toEqual([])
+    const friends = derekFollowsMila(s)
+    expect(sourceLinks('derek.stockVested', viewGame(friends, B))).toEqual([
+      { site: 'instabrag', route: ['instabrag', 'p', 'ib-derek-stock'] },
+    ])
+    // As Brenda, only Karen's posts show: the link goes there, not to Derek's.
+    const brenda = reduceGame(friends, { type: 'instabragSwitch', personaId: 'brenda' }, B)
+    expect(sourceLinks('derek.sister', viewGame(brenda, B))).toEqual([
+      { site: 'instabrag', route: ['instabrag', 'p', 'ib-karen-thanksgiving'] },
+    ])
+    expect(sourceLinks('derek.stockVested', viewGame(friends, A))).toEqual([])
   })
 
   it('lists only persona fields the replies on offer right now ask about', () => {

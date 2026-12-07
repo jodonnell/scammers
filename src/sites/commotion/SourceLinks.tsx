@@ -5,7 +5,7 @@ import { siteName, sourceLinks } from './workspace'
 /** " · from WorkedUP, InstaBrag": where a fact can be seen, for this player's role. */
 export function SourceLinks({ factId }: { factId: string | undefined }) {
   const { state } = useGameRoom()
-  const links = sourceLinks(factId, state.myRole)
+  const links = sourceLinks(factId, state)
   if (!links.length) return <span> · from a page you can’t open</span>
   return (
     <>

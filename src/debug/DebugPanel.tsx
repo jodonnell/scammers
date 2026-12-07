@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { formatGameTime } from '../game/clock'
+import { switchablePersonas } from '../game/instabrag'
 import { formatAmount, getJobDef, MAX_TICK_MS, type JobDebug } from '../game/jobs'
 import { useGameRoom } from '../game/room'
 import { getPerson } from '../world'
@@ -111,6 +112,19 @@ export default function DebugPanel() {
           {jobs.map(([jobId, d]) => (
             <JobMeters key={jobId} jobId={jobId} defId={state.work.jobs[jobId]?.defId} d={d} />
           ))}
+          {state.debugLogins && (
+            <div className="debug-logins" title="InstaBrag suspicious-login meters (host only)">
+              <p className="debug-muted">Suspicious logins</p>
+              {switchablePersonas().map((p) => (
+                <Meter
+                  key={p.id}
+                  label={p.name.split(' ')[0]!}
+                  value={Math.round(state.debugLogins?.[p.id] ?? 0)}
+                  kind="suspicion"
+                />
+              ))}
+            </div>
+          )}
           {role === 'host' && (
             <div className="debug-skip" title="Sent as host system ticks from the main tab">
               <span>Fast-forward</span>

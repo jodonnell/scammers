@@ -38,7 +38,7 @@ export const DEREK_PEOPLE: Person[] = [
     age: 43,
     city: 'Portland',
     handles: { instabrag: 'karenp_bakes' },
-    friends: ['derek'],
+    friends: ['derek', 'brenda'],
     note: 'Derek’s protective older sister. Thinks online dating is a scam factory. She is right.',
   },
   {
@@ -49,7 +49,17 @@ export const DEREK_PEOPLE: Person[] = [
     city: 'Portland',
     handles: { instabrag: 'theo.rolls.dice' },
     friends: ['derek', 'mila'],
-    note: 'Derek’s college roommate and game-night host. Accepts every friend request. How Mila sees Derek’s friends-only posts.',
+    note: 'Derek’s college roommate and game-night host. Accepts every friend request. Mila’s mutual friend: why Derek follows her back once he’s written to her.',
+  },
+  {
+    id: 'brenda',
+    name: 'Brenda Kowalski',
+    kind: 'persona',
+    age: 54,
+    city: 'Tampa',
+    handles: { instabrag: 'brenda.sails.again' },
+    friends: ['karen'],
+    note: 'Player B’s other persona, no job yet. Retired, loves cruises. Met Karen in a lemon bar group and is the only way to see Karen’s friends-only posts.',
   },
   {
     id: 'derek-tulsa',
