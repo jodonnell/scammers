@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import './App.css'
-import { initialGameState, reduceGame } from './game/state'
+import { initialGameState, reduceGame, viewGame } from './game/state'
 import { inviteLinkForRoom, roomCodeFromUrl } from './net/roomCode'
 import { useRoom } from './net/useRoom'
 
 const NAME_KEY = 'scammers.playerName'
 
 function App() {
-  const room = useRoom({ initialState: initialGameState, reduce: reduceGame })
+  const room = useRoom({ initialState: initialGameState, reduce: reduceGame, view: viewGame })
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? '')
   const [joinCode, setJoinCode] = useState(() => roomCodeFromUrl() ?? '')
   const [copied, setCopied] = useState(false)
@@ -137,7 +137,7 @@ function App() {
               {room.players.length < 2 && <p className="muted">Waiting for your partner…</p>}
             </section>
 
-            <section className="panel">
+            <section className="panel stack">
               <p className="eyebrow">Connection test</p>
               <p className="muted">
                 Shared clicks: <strong>{room.state.clicks}</strong>
@@ -146,6 +146,16 @@ function App() {
               <button className="primary" onClick={() => room.dispatch({ type: 'click' })}>
                 Click
               </button>
+              <p className="muted">
+                Your secret clicks: <strong>{room.state.mySecretClicks}</strong> (your partner can't
+                see these)
+              </p>
+              <button className="ghost" onClick={() => room.dispatch({ type: 'secretClick' })}>
+                Secret click
+              </button>
+              <p className="muted">
+                Open this page in another tab to see the multi-tab sync: it mirrors this one.
+              </p>
             </section>
           </>
         )}

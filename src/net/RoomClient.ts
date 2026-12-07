@@ -17,21 +17,28 @@ import { generateRoomCode, isValidRoomCode, normalizeRoomCode, peerIdForRoom } f
 export type RoomStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export type RoomRole = 'host' | 'guest'
 
-export interface RoomSnapshot<S> {
+export interface RoomSnapshot<V> {
   status: RoomStatus
   role: RoomRole | null
   roomCode: string | null
   /** This browser's player id once connected. */
   selfId: string | null
   players: Player[]
-  state: S
+  /** This player's view of the game state (see RoomOptions.view). */
+  state: V
   error: string | null
 }
 
-export interface RoomOptions<S, A> {
+export interface RoomOptions<S, A, V = S> {
   initialState: S
   /** Runs only on the host. Must return a new object to signal a change (treat state as immutable). */
   reduce: (state: S, action: A, playerId: string) => S
+  /**
+   * What each player is allowed to see. Runs on the host; only the result is sent to that
+   * player, so anything left out never reaches their browser. Default: the full state.
+   * Called with playerId '' while not in a room.
+   */
+  view?: (state: S, playerId: string) => V
   /** Including the host. Default 2. */
   maxPlayers?: number
   createPeer?: PeerFactory
@@ -57,10 +64,12 @@ type OpenResult = { peer: PeerLike } | { error: PeerErrorLike }
  * Host-authoritative room over PeerJS. One instance per browser tab; call host() or join().
  * Framework-agnostic: subscribe()/getSnapshot() plug straight into useSyncExternalStore.
  */
-export class RoomClient<S, A> {
-  private readonly opts: Required<Omit<RoomOptions<S, A>, 'initialState' | 'reduce'>> &
-    Pick<RoomOptions<S, A>, 'initialState' | 'reduce'>
-  private snapshot: RoomSnapshot<S>
+export class RoomClient<S, A, V = S> {
+  private readonly opts: Required<Omit<RoomOptions<S, A, V>, 'initialState' | 'reduce'>> &
+    Pick<RoomOptions<S, A, V>, 'initialState' | 'reduce'>
+  private snapshot: RoomSnapshot<V>
+  /** Host only: the authoritative state. Players (including the host's UI) only see views of it. */
+  private fullState: S
   private readonly listeners = new Set<() => void>()
 
   private peer: PeerLike | null = null
@@ -75,8 +84,10 @@ export class RoomClient<S, A> {
   private hostConn: ConnLike | null = null
   private hostLastSeen = 0
 
-  constructor(options: RoomOptions<S, A>) {
+  constructor(options: RoomOptions<S, A, V>) {
+    this.fullState = options.initialState
     this.opts = {
+      view: (state) => state as unknown as V,
       maxPlayers: 2,
       createPeer: createPeerJsPeer,
       heartbeatMs: 2000,
@@ -93,12 +104,13 @@ export class RoomClient<S, A> {
     return () => this.listeners.delete(listener)
   }
 
-  getSnapshot = (): RoomSnapshot<S> => this.snapshot
+  getSnapshot = (): RoomSnapshot<V> => this.snapshot
 
   /** Create a room with a fresh code. Resolves once the room is open (or failed). */
   host = async (name: string): Promise<void> => {
     const gen = this.reset()
     this.selfName = name
+    this.fullState = this.opts.initialState
     this.update({ status: 'connecting', role: 'host' })
 
     for (let attempt = 0; attempt < this.opts.maxCodeAttempts; attempt++) {
@@ -169,7 +181,7 @@ export class RoomClient<S, A> {
     conn.on('data', (raw) => {
       if (gen !== this.generation || !isMessage(raw)) return
       this.hostLastSeen = Date.now()
-      const msg = raw as HostMessage<S>
+      const msg = raw as HostMessage<V>
       switch (msg.type) {
         case 'welcome':
           this.update({ status: 'connected', selfId: msg.playerId })
@@ -227,6 +239,7 @@ export class RoomClient<S, A> {
       roomCode: code,
       selfId: peer.id,
       players: [{ id: peer.id, name: this.selfName, isHost: true }],
+      state: this.opts.view(this.fullState, peer.id),
     })
 
     this.addTimer(
@@ -234,7 +247,7 @@ export class RoomClient<S, A> {
         const now = Date.now()
         for (const [id, guest] of this.guests) {
           if (now - guest.lastSeen > this.opts.peerTimeoutMs) this.dropGuest(id, gen)
-          else safeSend(guest.conn, { type: 'ping' } satisfies HostMessage<S>)
+          else safeSend(guest.conn, { type: 'ping' } satisfies HostMessage<V>)
         }
       }, this.opts.heartbeatMs)
     )
@@ -259,7 +272,7 @@ export class RoomClient<S, A> {
           name: String(msg.name).slice(0, 32) || 'Player',
           lastSeen: Date.now(),
         })
-        safeSend(conn, { type: 'welcome', playerId: conn.peer } satisfies HostMessage<S>)
+        safeSend(conn, { type: 'welcome', playerId: conn.peer } satisfies HostMessage<V>)
         this.update({ players: this.currentPlayers() })
         this.broadcastState()
         return
@@ -274,7 +287,7 @@ export class RoomClient<S, A> {
   }
 
   private reject(conn: ConnLike, reason: string) {
-    safeSend(conn, { type: 'reject', reason } satisfies HostMessage<S>)
+    safeSend(conn, { type: 'reject', reason } satisfies HostMessage<V>)
     // Give the message a moment to flush before closing.
     this.addTimer(setTimeout(() => conn.close(), 500))
   }
@@ -292,23 +305,23 @@ export class RoomClient<S, A> {
   private applyAction(action: A, playerId: string) {
     let next: S
     try {
-      next = this.opts.reduce(this.snapshot.state, action, playerId)
+      next = this.opts.reduce(this.fullState, action, playerId)
     } catch (err) {
       console.error('[room] reducer threw on action', action, err)
       return
     }
-    if (next === this.snapshot.state) return
-    this.update({ state: next })
+    if (next === this.fullState) return
+    this.fullState = next
+    this.update({ state: this.opts.view(next, this.snapshot.selfId ?? '') })
     this.broadcastState()
   }
 
   private broadcastState() {
-    const msg: HostMessage<S> = {
-      type: 'state',
-      state: this.snapshot.state,
-      players: this.snapshot.players,
+    const { players } = this.snapshot
+    for (const [id, guest] of this.guests) {
+      const state = this.opts.view(this.fullState, id)
+      safeSend(guest.conn, { type: 'state', state, players } satisfies HostMessage<V>)
     }
-    for (const guest of this.guests.values()) safeSend(guest.conn, msg)
   }
 
   private currentPlayers(): Player[] {
@@ -383,19 +396,20 @@ export class RoomClient<S, A> {
     this.timers.push(t)
   }
 
-  private idleSnapshot(): RoomSnapshot<S> {
+  private idleSnapshot(): RoomSnapshot<V> {
+    this.fullState = this.opts.initialState
     return {
       status: 'idle',
       role: null,
       roomCode: null,
       selfId: null,
       players: [],
-      state: this.opts.initialState,
+      state: this.opts.view(this.opts.initialState, ''),
       error: null,
     }
   }
 
-  private update(patch: Partial<RoomSnapshot<S>>) {
+  private update(patch: Partial<RoomSnapshot<V>>) {
     this.snapshot = { ...this.snapshot, ...patch }
     for (const l of this.listeners) l()
   }

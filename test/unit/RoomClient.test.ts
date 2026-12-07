@@ -1,18 +1,26 @@
 import { RoomClient, type RoomOptions } from '../../src/net/RoomClient'
 import { peerIdForRoom } from '../../src/net/roomCode'
-import { initialGameState, reduceGame, type GameAction, type GameState } from '../../src/game/state'
+import {
+  initialGameState,
+  reduceGame,
+  viewGame,
+  type GameAction,
+  type GameState,
+  type GameView,
+} from '../../src/game/state'
 import { FakeNetwork } from '../fakePeer'
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('RoomClient', () => {
   let net: FakeNetwork
-  const clients: RoomClient<GameState, GameAction>[] = []
+  const clients: RoomClient<GameState, GameAction, GameView>[] = []
 
-  const makeClient = (opts: Partial<RoomOptions<GameState, GameAction>> = {}) => {
-    const c = new RoomClient<GameState, GameAction>({
+  const makeClient = (opts: Partial<RoomOptions<GameState, GameAction, GameView>> = {}) => {
+    const c = new RoomClient<GameState, GameAction, GameView>({
       initialState: initialGameState,
       reduce: reduceGame,
+      view: viewGame,
       createPeer: net.createPeer,
       ...opts,
     })
@@ -62,15 +70,35 @@ describe('RoomClient', () => {
 
     guest.dispatch({ type: 'click' })
     await flush()
-    expect(host.getSnapshot().state).toEqual({ clicks: 1, lastClickBy: guestId })
-    expect(guest.getSnapshot().state).toEqual({ clicks: 1, lastClickBy: guestId })
+    expect(host.getSnapshot().state).toMatchObject({ clicks: 1, lastClickBy: guestId })
+    expect(guest.getSnapshot().state).toMatchObject({ clicks: 1, lastClickBy: guestId })
 
     host.dispatch({ type: 'click' })
     await flush()
-    expect(guest.getSnapshot().state).toEqual({
+    expect(guest.getSnapshot().state).toMatchObject({
       clicks: 2,
       lastClickBy: host.getSnapshot().selfId,
     })
+  })
+
+  it('only sends each player their own private state', async () => {
+    const { host, guest } = await hostAndJoin()
+    const sent: unknown[] = []
+    const conn = (
+      guest as unknown as { hostConn: { on: (e: string, f: (d: unknown) => void) => void } }
+    ).hostConn
+    conn.on('data', (d) => sent.push(d))
+
+    host.dispatch({ type: 'secretClick' })
+    host.dispatch({ type: 'secretClick' })
+    guest.dispatch({ type: 'secretClick' })
+    await flush()
+
+    expect(host.getSnapshot().state.mySecretClicks).toBe(2)
+    expect(guest.getSnapshot().state.mySecretClicks).toBe(1)
+    // The host's count never went over the wire.
+    expect(JSON.stringify(sent)).not.toContain('secretClicks')
+    expect(sent.every((m) => (m as { state?: GameView }).state?.mySecretClicks !== 2)).toBe(true)
   })
 
   it('reports a missing room', async () => {
