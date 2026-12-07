@@ -11,6 +11,7 @@ import { WaitingRoom } from './screens/WaitingRoom'
 import './screens/shell.css'
 import { ComingSoon } from './sites/ComingSoon'
 import { GeeMale } from './sites/geemale/GeeMale'
+import { InstaBrag } from './sites/instabrag/InstaBrag'
 import { findSite, type SiteInfo } from './sites/registry'
 import { Snoogle } from './sites/snoogle/Snoogle'
 import { Threddit } from './sites/threddit/Threddit'
@@ -61,6 +62,8 @@ function SitePage({ site }: { site: SiteInfo }) {
       return <WorkedUp site={site} />
     case 'threddit':
       return <Threddit site={site} />
+    case 'instabrag':
+      return <InstaBrag site={site} />
     default:
       return <ComingSoon site={site} />
   }

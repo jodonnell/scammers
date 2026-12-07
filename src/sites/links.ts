@@ -1,6 +1,6 @@
 // Routes into each site, in one place so links between sites agree on their shape. Sites
-// that aren't built yet (InstaBrag, CreepCheck) get their routes fixed here, so the chunks
-// that build them follow the same shape.
+// that aren't built yet (CreepCheck) get their routes fixed here, so the chunks that build
+// them follow the same shape.
 //
 //   #/workedup/in/<handle>                    WorkedUP profile
 //   #/threddit                                 Threddit front page (#/threddit/page/<n>)
@@ -9,10 +9,13 @@
 //   #/threddit/u/<handle>                      post history (#/threddit/u/<handle>/page/<n>)
 //   #/instabrag/u/<handle>                     InstaBrag profile
 //   #/instabrag/p/<pageId>                     InstaBrag post
+//   #/instabrag/dm                             the personas' DM inbox
+//   #/instabrag/dm/<jobId>                     one DM thread (dmRoute in src/game/mail.ts)
 //   #/creepcheck/people/<personId>             CreepCheck record (free, plus paid for A)
 //   #/snoogle/search/<query>                   Snoogle results
 //   #/snoogle/away/<docId>                     an off-world result ("site can't be reached")
 
+import { dmRoute } from '../game/mail'
 import { routeHref } from '../router'
 import { getPage, getPerson, type Page, type PersonId, type SnoogleTarget } from '../world'
 
@@ -42,6 +45,19 @@ export function instaBragProfileRoute(handle: string): Route {
   return ['instabrag', 'u', handle]
 }
 
+export function instaBragPostRoute(pageId: string): Route {
+  return ['instabrag', 'p', pageId]
+}
+
+export function instaBragInboxRoute(): Route {
+  return ['instabrag', 'dm']
+}
+
+/** A job's DM thread. Same shape GeeMale's notification links use. */
+export function instaBragDmRoute(jobId: string): Route {
+  return dmRoute(jobId)
+}
+
 export function snoogleSearchRoute(query: string): Route {
   return ['snoogle', 'search', query]
 }
@@ -66,7 +82,7 @@ export function pageRoute(page: Page): Route | null {
     case 'instabragProfile':
       return instaBragProfileRoute(page.handle)
     case 'instabragPost':
-      return ['instabrag', 'p', page.id]
+      return instaBragPostRoute(page.id)
     case 'threddit':
       return thredditThreadRoute(page.board, page.id)
     case 'creepcheck':

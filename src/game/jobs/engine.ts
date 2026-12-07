@@ -223,7 +223,8 @@ function personaEntryNames(entry: PersonaEntry): string[] {
   return fact ? factNames(fact) : [entry.value]
 }
 
-function personaEntryMatches(entry: PersonaEntry, value: string): boolean {
+/** Does a persona-sheet entry say this value? Forgiving, and knows a start fact's aliases. */
+export function personaEntryMatches(entry: PersonaEntry, value: string): boolean {
   return personaEntryNames(entry).some((n) => sameValue(n, value))
 }
 

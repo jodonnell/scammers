@@ -81,7 +81,7 @@ Work through these in order. Each chunk is small enough for one focused session 
   - **WorkedUP:** Derek's professional profile.
   - **Threddit:** keyboard forum threads with pagination, the crypto post on page 3.
   - **Click-to-file:** a shared component that lets a player click a fact on any page to file it into the dossier. Use it on all three sites.
-- [ ] **2.4 InstaBrag public side and DMs.**
+- [x] **2.4 InstaBrag public side and DMs.**
   - Public profiles and posts for Derek and Mila.
   - Mila's DM thread with Derek. Both players can send as Mila.
   - The reply composer: pick a reply type, fill blanks from the dossier and persona sheet, pick a tone.
@@ -172,6 +172,11 @@ Defaults chosen while building, so they're easy to revisit:
 - (2.3) Clickable facts get a faint dotted underline; filing shows a toast immediately; already-filed facts show who filed them.
 - (2.3) Threddit has a front page but no board directory, so the crypto post stays buried. WorkedUP URLs use `Person.handles.workedup`.
 - (2.3) A Portland "Karen Pollard" appears in public Snoogle results without anything saying she's Derek's sister or protective (see questions.md #12); this partly supersedes the (1.1) Karen decision.
+- (2.4) InstaBrag home is an Explore grid of public posts. The DM inbox (`#/instabrag/dm`) lists every job whose persona has an InstaBrag handle; the DMs are a shared tool, not "logged in as Mila". The public side renders with `PUBLIC_ACCESS` for both roles.
+- (2.4) The composer opens with "Reply as Mila" (claims the thread), refreshes the claim every 15s of game time while open, and closes when a new persona message arrives. Drafts survive leaving and reopening the thread.
+- (2.4) Composer defaults: first reply type; a line is auto-picked only if there's one; persona blanks start with the sheet's latest value; a dossier blank is preselected only when exactly one entry fits; story, method and amount start empty; tone is the player's last-used tone. The default never hints at the on-topic reply.
+- (2.4) A persona value that differs from the sheet shows a warning but is never blocked (see questions.md #13).
+- (2.4) The block or ghost banner appears only after Derek's final message lands.
 
 ## Before Phase 2
 

@@ -154,6 +154,11 @@ export function instaBragPosts(personId: PersonId): InstaBragPostPage[] {
   )
 }
 
+/** Every InstaBrag post, newest first. Includes friends-only posts: filter by access. */
+export function instaBragAllPosts(): InstaBragPostPage[] {
+  return newestFirst(PAGES.filter((p): p is InstaBragPostPage => p.kind === 'instabragPost'))
+}
+
 /** A person's Threddit threads, newest first. */
 export function thredditThreadsBy(personId: PersonId): ThredditThreadPage[] {
   return newestFirst(

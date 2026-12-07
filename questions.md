@@ -18,6 +18,12 @@ Format: **question**, the default chosen, and where it matters.
 10. **How fast should the game clock run?** Default: real time, starting at 9:00 AM, so a full workday would be 8 real hours. A compressed day (e.g. 15–20 minutes) probably makes more sense and fits chunk 5.1 (workday loop). _(chunks 2.2, 5.1)_
 11. **How visible should clickable facts be before you hover?** Default: a faint dotted underline, so you can spot them if you look. The alternative is invisible until hover, which makes research harder and more like real snooping. _(chunk 2.3)_
 12. **Searching "Derek Pollard" on Snoogle also shows a Karen Pollard in Portland** (her PTA page and InstaBrag). Nothing public says she's his sister or that she's protective, but a sharp player could guess "Karen" and use it in the sister reply. Default: keep it as a gamble for clever players; the protective detail stays private. The alternative is giving her a different surname in public results. _(chunk 2.3)_
+13. **How much should the reply composer help you?** Current defaults, each easy to flip:
+    - It warns when a persona detail contradicts Mila's sheet ("Mila's sheet says Denver. Derek might notice."). Catching that is arguably the players' job.
+    - It preselects a dossier fact when only one fits a blank, which is quick but could auto-pick a bad fact like "hates sports".
+    - InstaBrag's Messages link shows a badge when Derek is waiting, so you don't depend only on GeeMale notifications.
+
+    _(chunk 2.4)_
 
 ## Resolved
 

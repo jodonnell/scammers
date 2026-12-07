@@ -52,7 +52,7 @@ export const SITES: SiteInfo[] = [
     name: 'InstaBrag',
     parodyOf: 'Instagram',
     tagline: 'Look at me. No, really.',
-    purpose: 'Photos, posts and persona DMs',
+    purpose: 'Photos, posts and Mila’s DMs',
     color: '#c13584',
     onColor: '#ffffff',
     iconLetter: 'I',
