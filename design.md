@@ -159,9 +159,20 @@ Helping your partner means temporarily abandoning your own work. Players must co
 
 ## Money
 
-- **Shared pot:** job payouts land here. Each day the pot pays a quota to the Broker. Missing the quota is a loss for both players, which keeps cooperation the default.
+- **Collecting:** when a mark pays, the money lands in the account of the player who made the ask (the collector). The collector then deposits it into the shared pot, and can deposit less than they received (see "Skimming" below).
+- **Shared pot:** deposited job payouts. Each day the pot pays a quota to the Broker. Missing the quota is a loss for both players, which keeps cooperation the default.
 - **Personal wallets:** whatever's left in the pot after the quota is split 50/50 into each player's personal wallet. Side earnings (see below) go straight into the earner's wallet and are never shared.
 - **The goal of a session** is to keep the operation alive by hitting the quota, while ending with as much money in your personal wallet as possible.
+
+### Pushing too hard
+
+Each mark has a hidden limit on how much they'll pay. Gentle repeat asks can work on a gullible mark, so a good one can be milked over time, but every ask eats into the limit. Push past it and the mark doesn't just get suspicious:
+
+- **Ghosts:** stops replying. The thread is dead.
+- **Time-waster:** keeps chatting warmly and promising money "next week", but never pays again. Telling a slow payer from a time-waster is hard, so knowing when to cut a mark loose is a skill.
+- **Reverse-scammer** (possible comedy variant): starts asking the persona for money.
+
+Juicy, gullible marks are therefore valuable and worth protecting from a partner who might push them too hard, or skim them.
 
 ## Betrayal and distrust
 
@@ -185,6 +196,8 @@ Each player's private access gives them a different way to profit at their partn
 - **Selling out.** The Broker sometimes offers to buy a mark's file. The seller gets cash, but the buyer's own scam puts the mark on guard.
 
 Every cheat leaves traces: things the mark says in later messages, payment notification emails in the shared inbox, and data the partner can check with a free peek.
+
+- **Skimming.** The collector deposits less than the mark actually paid ("he only sent $2k"). This is why players want to keep lucrative, gullible marks to themselves: whoever works the thread controls how much of the money the partner hears about. Traces: the mark mentions the real amount in the shared thread ("Sent the $5k, hope your grandma's ok ❤️"), the payment notification email in the shared inbox, and a peek into the collector's bank account.
 
 ### Plausible deniability
 

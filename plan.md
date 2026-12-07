@@ -115,9 +115,10 @@ Work through these in order. Each chunk is small enough for one focused session 
 
 - [ ] **4.1 Wells Fargone.**
   - A shared pot and personal wallets, with a transaction history.
-  - Job payouts go into the pot. End of day: pay the quota, split the rest 50/50.
+  - Payments land in the collector's account (whoever made the ask), and the collector deposits them into the pot. End of day: pay the quota, split the rest 50/50.
 - [ ] **4.2 SalesFarce.** Dashboard with quota progress, jobs in progress and done, earnings and stats.
 - [ ] **4.3 Cheats for the Derek job.**
+  - **Skimming:** payments land in the collector's account; depositing to the pot is a separate step where they can report less. Traces: the mark's message, the payment notification email, peeks.
   - **Side payment:** the ask can include a personal payment request, which triggers a Venmoney notification email. Deleting that email leaves a visible gap in the inbox.
   - **Under-report and double-dip:** Player A can send Derek a fake fraud-alert email for personal profit.
   - **Selling Derek's file:** accepting the tip-off.

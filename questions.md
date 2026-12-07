@@ -12,8 +12,7 @@ Format: **question**, the default chosen, and where it matters.
 4. **The friend Mila knows Derek through is Theo Nakamura,** his college roommate who hosts game night. Fine? _(chunk 1.1)_
 5. **All world content ships to both browsers.** Paid CreepCheck records and friends-only posts are part of the game's code, so a player who opens the browser's developer tools could read them. The game only _shows_ each player what they have access to. Making it airtight would mean the host sends private content over the network instead of bundling it. Default: accept it for now, since it's a game between friends (the host can already see everything anyway). _(chunk 1.1)_
 6. **When should multiple simultaneous scams arrive?** Default: right after the first playable Derek job (new chunk 2.7, before the CreepCheck/peeks work), since the design calls them essential and your first playtest with Chief should include them. The alternative is leaving them for the end of the plan. _(plan order)_
-7. **If you take over a thread your partner was working, who gets credit?** Right now all job payouts go into the shared pot, so taking over doesn't change who gets paid. Default: no credit system. Add a closer's bonus if you want competition for lucrative threads. _(design: Workload)_
 
 ## Resolved
 
-_(answered questions move here)_
+- **If you take over a thread your partner was working, who gets credit?** Answered: payments land in the account of whoever made the ask, and they deposit to the shared pot, possibly skimming. Marks pushed too hard ghost or become time-wasters, so keeping juicy marks to yourself pays off. See `design.md` "Pushing too hard" and "Skimming".
