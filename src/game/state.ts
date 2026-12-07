@@ -1,39 +1,61 @@
-// Placeholder game state: a shared button so you can check that actions round-trip
-// between both browsers, plus a private per-player count to show how hidden info works.
-// Replace with the real game.
+// Game state. The host holds the full GameState; each player receives a GameView built by
+// viewGame, so anything private to one player must be left out of the other's view.
+
+export type Role = 'A' | 'B'
+
+export const ROLE_INFO: Record<Role, { title: string; perk: string; youPerk: string }> = {
+  A: {
+    title: 'Player A',
+    perk: 'Has the paid CreepCheck account',
+    youPerk: 'You have the paid CreepCheck account.',
+  },
+  B: {
+    title: 'Player B',
+    perk: 'Runs the fake social media profiles',
+    youPerk: 'You run the fake social media profiles.',
+  },
+}
 
 /** The full, authoritative state. Lives only in the host's browser. */
 export interface GameState {
-  clicks: number
-  lastClickBy: string | null
-  /** Private per player: each player only ever receives their own entry. */
-  secretClicks: Record<string, number>
+  phase: 'lobby' | 'playing'
+  /** playerId → role */
+  roles: Record<string, Role>
 }
 
-/** What one player sees. Built by viewGame on the host and sent to that player. */
+/** What one player sees. */
 export interface GameView {
-  clicks: number
-  lastClickBy: string | null
-  mySecretClicks: number
+  phase: GameState['phase']
+  roles: Record<string, Role>
+  myRole: Role | null
 }
 
-export type GameAction = { type: 'click' } | { type: 'secretClick' }
+export type GameAction = { type: 'pickRole'; role: Role | null } | { type: 'start' }
 
-export const initialGameState: GameState = { clicks: 0, lastClickBy: null, secretClicks: {} }
+export const initialGameState: GameState = { phase: 'lobby', roles: {} }
+
+export function bothRolesTaken(roles: Record<string, Role>): boolean {
+  const taken = Object.values(roles)
+  return taken.includes('A') && taken.includes('B')
+}
 
 /** Runs on the host only. Guest actions arrive over the network, so validate their shape. */
 export function reduceGame(state: GameState, action: GameAction, playerId: string): GameState {
   switch (action?.type) {
-    case 'click':
-      return { ...state, clicks: state.clicks + 1, lastClickBy: playerId }
-    case 'secretClick':
-      return {
-        ...state,
-        secretClicks: {
-          ...state.secretClicks,
-          [playerId]: (state.secretClicks[playerId] ?? 0) + 1,
-        },
+    case 'pickRole': {
+      if (state.phase !== 'lobby') return state
+      if (action.role !== null && action.role !== 'A' && action.role !== 'B') return state
+      // Picking a role takes it from whoever had it, so a player who left can't block it.
+      const roles: Record<string, Role> = {}
+      for (const [id, role] of Object.entries(state.roles)) {
+        if (id !== playerId && role !== action.role) roles[id] = role
       }
+      if (action.role) roles[playerId] = action.role
+      return { ...state, roles }
+    }
+    case 'start':
+      if (state.phase !== 'lobby' || !bothRolesTaken(state.roles)) return state
+      return { ...state, phase: 'playing' }
     default:
       return state
   }
@@ -41,9 +63,5 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
 
 /** Runs on the host. Anything not copied here never leaves the host's browser. */
 export function viewGame(state: GameState, playerId: string): GameView {
-  return {
-    clicks: state.clicks,
-    lastClickBy: state.lastClickBy,
-    mySecretClicks: state.secretClicks[playerId] ?? 0,
-  }
+  return { phase: state.phase, roles: state.roles, myRole: state.roles[playerId] ?? null }
 }

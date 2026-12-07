@@ -1,0 +1,288 @@
+/* The game's own screens (lobby, waiting room, home). Scoped to .app-shell so these
+   styles don't leak into the fake websites. */
+
+.app-shell {
+  min-height: 100vh;
+  padding: 2.5rem;
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.5;
+  color: #e2e8f0;
+  background: radial-gradient(circle at 20% 20%, #0b1223, #020617 45%), #020617;
+}
+
+.app-shell > * {
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.app-shell h1,
+.app-shell h2 {
+  color: #f8fafc;
+}
+
+.shell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid #1f2937;
+  background: linear-gradient(145deg, #0f172a, #0b1223);
+  border-radius: 16px;
+  box-shadow: 0 18px 60px rgba(15, 23, 42, 0.35);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand h1 {
+  margin: 0.1rem 0 0;
+}
+
+.brand .dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
+
+.app-shell .eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.app-shell nav {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.app-shell button {
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
+}
+
+.app-shell button:active {
+  transform: translateY(1px);
+}
+
+.app-shell button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.app-shell .primary {
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  color: #0b1223;
+  box-shadow: 0 10px 35px rgba(99, 102, 241, 0.3);
+}
+
+.app-shell .ghost {
+  background: transparent;
+  border: 1px solid #334155;
+  color: #e2e8f0;
+}
+
+.app-shell input {
+  font: inherit;
+  color: #e2e8f0;
+  background: #0b1223;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+}
+
+.shell-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel {
+  padding: 1.25rem 1.5rem;
+  background: #0f172a;
+  border: 1px solid #1f2937;
+  border-radius: 16px;
+  box-shadow: 0 10px 50px rgba(0, 0, 0, 0.35);
+}
+
+.panel h2 {
+  margin: 0.2rem 0 0.4rem;
+}
+
+.app-shell .muted {
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.app-shell .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.app-shell ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.2rem 0 0;
+  color: #e2e8f0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lobby {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: 320px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.code-input {
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  width: 12rem;
+}
+
+.room-code-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.room-code {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: #f8fafc;
+}
+
+.role-tag {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #1e293b;
+  color: #93c5fd;
+}
+
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.app-shell .role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  text-align: left;
+  padding: 1rem;
+  background: #0b1223;
+  border: 1px solid #334155;
+  color: #e2e8f0;
+  font-weight: 400;
+}
+
+.app-shell .role-card strong {
+  font-size: 1.1rem;
+}
+
+.app-shell .role-card.selected {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.4);
+}
+
+.role-holder {
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.site-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.site-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  background: #0b1223;
+  transition: border-color 120ms ease;
+}
+
+.site-card:hover {
+  border-color: #6366f1;
+}
+
+.site-card > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-card-purpose {
+  font-size: 0.85rem;
+  color: #94a3b8;
+}
+
+.notice {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: #1e293b;
+  color: #fde68a;
+}
+
+.app-shell .error {
+  color: #f87171;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 1.5rem;
+  }
+
+  .shell-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+}

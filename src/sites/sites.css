@@ -1,0 +1,43 @@
+/* Shared base for the fake websites. Each site layers its own look on top. */
+
+.site-page {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #202124;
+  font-family: Arial, 'Helvetica Neue', sans-serif;
+}
+
+.site-topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+.site-logo {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.coming-soon-body {
+  max-width: 640px;
+  margin: 15vh auto 0;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+
+.coming-soon-body h1 {
+  font-size: 3rem;
+  margin: 0 0 0.5rem;
+}
+
+.coming-soon-tagline {
+  font-size: 1.2rem;
+  color: #5f6368;
+  margin: 0 0 2rem;
+}
+
+.coming-soon-note {
+  color: #9aa0a6;
+}

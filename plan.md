@@ -34,7 +34,7 @@ Every site is a view of the same underlying data. Each fictional customer is one
 
 ## Build order
 
-0. **Shell:** routing, home screen, per-site tab titles and icons, shared building blocks.
+0. ✅ **Shell:** routing, home screen, per-site tab titles and icons, shared building blocks.
 1. **World model:** the customer record and persona sheet, plus the Derek job (`scams/01-catfish-derek.md`) as hand-written data.
 2. **Smallest playable version:** GeeMale + Snoogle + Commotion + InstaBrag (public posts and DMs), with WorkedUP and Threddit as simple pages that search results link to. Play the Derek job from start to finish, then test it with Chief before building more.
 3. **Split access:** roles picked in the lobby, CreepCheck (free and paid), InstaBrag friends-only posts, private views, 3 daily peeks.

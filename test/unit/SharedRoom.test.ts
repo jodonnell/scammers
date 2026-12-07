@@ -7,7 +7,7 @@ import {
   type GameAction,
   type GameState,
   type GameView,
-} from '../../src/game/state'
+} from '../testGame'
 import { FakeNetwork } from '../fakePeer'
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
