@@ -10,14 +10,21 @@ The central twist is that cooperation is generally the most profitable strategy,
 
 The entire game takes place in actual browser tabs rather than a traditional game environment or simulated desktop.
 
-Players have access to several fictional web applications:
+Players have access to several fictional web applications. Each one is a silly parody of a popular website: the name and feel are obviously inspired by the real site, but the logos and layouts are our own.
 
-- **Email:** A Gmail-style interface for communicating with fictional customers.
-- **Database:** Customer dossiers containing structured information.
-- **Banking:** Fictional transactions, balances and payouts.
-- **Dashboard:** Business performance, objectives and statistics.
-- **Search engine:** A Google-style search for snooping on customers by name, email, employer or other details found elsewhere.
-- **Social media:** Several fictional social networks (e.g. a photo-sharing site, a professional networking site, a status-update feed) where customers have profiles, posts and friends.
+- **GeeMale** (email, parody of Gmail): communicating with fictional customers.
+- **Commotion** (database, parody of Notion): customer dossiers and persona sheets.
+- **Wells Fargone** (banking, parody of Wells Fargo): transactions, balances and payouts.
+- **SalesFarce** (dashboard, parody of Salesforce): business performance, objectives and statistics.
+- **Snoogle** (search engine, parody of Google): snooping on customers by name, email, employer or other details found elsewhere.
+- **CreepCheck** (people-search, parody of Whitepages/BeenVerified): free and paid tiers of personal records.
+- **Social media**, where customers have profiles, posts and friends:
+  - **WorkedUP** (parody of LinkedIn): professional profiles.
+  - **InstaBrag** (parody of Instagram): photos, posts and DMs.
+  - **Fakebook** (parody of Facebook): status updates and friends.
+  - **Threddit** (parody of Reddit): forum posts.
+
+Later ideas: Venmoney and PayPall (payments), CoinFlop (crypto exchange), Zoomed Out (video calls).
 
 Players can arrange their tabs however they want, including using multiple windows or monitors. The applications synchronize their state and update in real time.
 
@@ -33,9 +40,9 @@ Snooping also creates natural room for distrust: a player can claim a search tur
 
 ## Tool access
 
-Each player owns access the other doesn't have, which gives them a reason to rely on each other.
+Each player owns access the other doesn't have, which gives them a reason to rely on each other. Players choose their role in the lobby before the game starts.
 
-- **Player A: people-search subscription.** The business pays for one seat on a shady data-broker site: home addresses, relatives, phone numbers, employment history, salary estimates, court records.
+- **Player A: people-search subscription.** The business pays for one seat on CreepCheck, a shady data-broker site: home addresses, relatives, phone numbers, employment history, salary estimates, court records.
 - **Player B: fake social media profiles.** Fake personas (e.g. "Brenda, 54, loves cruises") that have spent months befriending targets. Friends-only posts, photos and friend lists are only visible through them.
 
 ### Basic vs. advanced information

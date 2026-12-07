@@ -2,17 +2,20 @@
 
 ## Sites
 
-| #   | Site          | What it's for                                                                               | Who can use it                       |
-| --- | ------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1   | Email         | Shared inbox, customer conversations                                                        | Both                                 |
-| 2   | Database      | Customer dossiers, persona sheets                                                           | Both                                 |
-| 3   | Banking       | Balances, transactions, payouts                                                             | Both                                 |
-| 4   | Dashboard     | Goals, stats, earnings                                                                      | Both                                 |
-| 5   | Search engine | Basic lookups that lead to the other sites                                                  | Both                                 |
-| 6   | People-search | Free tier: city, age range, teasers. Paid tier: addresses, relatives, salary, court records | Free: both. Paid: Player A           |
-| 7   | Social media  | Profiles, posts, friends                                                                    | Public: both. Friends-only: Player B |
+| #   | Site          | Parody of                 | What it's for                                                                               | Who can use it                       |
+| --- | ------------- | ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 1   | GeeMale       | Gmail                     | Shared inbox, customer emails, social notifications                                         | Both                                 |
+| 2   | Commotion     | Notion                    | Customer dossiers, persona sheets                                                           | Both                                 |
+| 3   | Wells Fargone | Wells Fargo               | Balances, transactions, payouts                                                             | Both                                 |
+| 4   | SalesFarce    | Salesforce                | Goals, stats, earnings                                                                      | Both                                 |
+| 5   | Snoogle       | Google                    | Basic lookups that lead to the other sites                                                  | Both                                 |
+| 6   | CreepCheck    | Whitepages / BeenVerified | Free tier: city, age range, teasers. Paid tier: addresses, relatives, salary, court records | Free: both. Paid: Player A           |
+| 7   | WorkedUP      | LinkedIn                  | Professional profiles                                                                       | Both                                 |
+| 8   | InstaBrag     | Instagram                 | Photos, posts, persona DMs, switch user                                                     | Public: both. Friends-only: Player B |
+| 9   | Fakebook      | Facebook                  | Status updates, friends                                                                     | Public: both. Friends-only: Player B |
+| 10  | Threddit      | Reddit                    | Forum posts                                                                                 | Both                                 |
 
-The design doc suggests three social networks (photo-sharing, professional, status feed), plus a forum for search results to lead to. Start with fewer and add more once the core loop is fun.
+Logos and layouts are our own, just obviously inspired by the real sites. Later ideas: Venmoney, PayPall, CoinFlop, Zoomed Out.
 
 ## Core idea: one fake world, many websites
 
@@ -33,13 +36,14 @@ Every site is a view of the same underlying data. Each fictional customer is one
 
 0. **Shell:** routing, home screen, per-site tab titles and icons, shared building blocks.
 1. **World model:** the customer record and persona sheet, plus the Derek job (`scams/01-catfish-derek.md`) as hand-written data.
-2. **Smallest playable version:** Email + Search + Database. Play the Derek job from start to finish, then test it with Chief before building more.
-3. **Split access:** people-search + one social network, basic vs. detailed info, private views, 3 daily peeks.
-4. **Money:** Banking + Dashboard, payouts, shared vs. personal earnings, daily goals.
-5. **Depth:** more social networks, suspicious-login meter, password sharing, random customer generation, upgrades.
+2. **Smallest playable version:** GeeMale + Snoogle + Commotion + InstaBrag (public posts and DMs), with WorkedUP and Threddit as simple pages that search results link to. Play the Derek job from start to finish, then test it with Chief before building more.
+3. **Split access:** roles picked in the lobby, CreepCheck (free and paid), InstaBrag friends-only posts, private views, 3 daily peeks.
+4. **Money:** Wells Fargone + SalesFarce, payouts, shared vs. personal earnings, daily goals.
+5. **Depth:** Fakebook, switch user and the suspicious-login meter, password sharing, random customer generation, upgrades.
 
 ## Before Phase 2
 
 - [x] Write one job from start to finish: `scams/01-catfish-derek.md`
 - [x] Decide how players respond to customers: templates with blanks, see `design.md`
-- [ ] Decide who is Player A vs. Player B (lobby choice or automatic)
+- [x] Decide who is Player A vs. Player B: players pick their role in the lobby
+- [x] Name the sites: silly parodies (see table above)
