@@ -26,5 +26,7 @@ export function useRoom<S, A, V = S>(options: RoomOptions<S, A, V>) {
     join: room.join,
     leave: room.leave,
     dispatch: room.dispatch,
+    /** Host's main tab only; a no-op elsewhere. For system actions like clock ticks. */
+    dispatchSystem: room.dispatchSystem,
   }
 }

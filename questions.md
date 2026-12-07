@@ -12,6 +12,8 @@ Format: **question**, the default chosen, and where it matters.
 4. **The friend Mila knows Derek through is Theo Nakamura,** his college roommate who hosts game night. Fine? _(chunk 1.1)_
 5. **All world content ships to both browsers.** Paid CreepCheck records and friends-only posts are part of the game's code, so a player who opens the browser's developer tools could read them. The game only _shows_ each player what they have access to. Making it airtight would mean the host sends private content over the network instead of bundling it. Default: accept it for now, since it's a game between friends (the host can already see everything anyway). _(chunk 1.1)_
 6. **When should multiple simultaneous scams arrive?** Default: right after the first playable Derek job (new chunk 2.7, before the CreepCheck/peeks work), since the design calls them essential and your first playtest with Chief should include them. The alternative is leaving them for the end of the plan. _(plan order)_
+7. **Should players be able to close or walk away from a job?** After Derek pays, his thread stays open (he can be asked again) until he blocks Mila or ghosts. Default: no close button; a mark you stop answering just goes quiet. _(chunk 2.1)_
+8. **Should Derek always say the amount when he pays?** His thank-you message in the shared thread names the amount ("Sent $11,000 ❤️"). The design treats that as a trace that can catch a skimming partner, but if he _always_ says it, skimming is always easy to catch by reading the thread. Default: he always says it for now; chunk 4.3 (cheats) can make it occasional. _(chunks 2.1, 4.3)_
 
 ## Resolved
 

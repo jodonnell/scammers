@@ -1,0 +1,666 @@
+// The work slice of game state: every running job, the dossiers (per mark), the persona sheets
+// (per persona) and the game clock. Many jobs run at once; every action names the job it acts on.
+
+import { FIELDS, getFact, type Access, type FieldKey, type PersonId } from '../../world'
+import {
+  NOT_YET_FLAG,
+  availableTemplates,
+  blankChoices,
+  clampMeter,
+  fillVars,
+  formatAmount,
+  getStage,
+  getTemplate,
+  moodOf,
+  newJobState,
+  payoutFor,
+  pickLine,
+  promptForReplies,
+  remainingLimit,
+  renderReply,
+  resolveFills,
+  scoreReply,
+  startingPersonaSheet,
+  topFlag,
+  type BlankChoices,
+  type Flag,
+} from './engine'
+import { getJobDef } from './registry'
+import {
+  REPLY_TYPES,
+  TONES,
+  type DossierEntry,
+  type Fills,
+  type JobDef,
+  type JobState,
+  type Message,
+  type Mood,
+  type JobOutcome,
+  type Payment,
+  type PendingMessage,
+  type PersonaEntry,
+  type ReplyTemplate,
+  type ThreadClaim,
+  type Tone,
+} from './types'
+
+/** A claim lapses after this long without a refresh (so a player who leaves can't block it). */
+export const CLAIM_TTL_MS = 45_000
+/** Longest single tick (longer ones are clamped), so one tick can't fast-forward the game. */
+export const MAX_TICK_MS = 60_000
+const MAX_TYPED_LENGTH = 120
+/** Dossier entries per mark, including deleted ones. */
+export const MAX_ENTRIES_PER_MARK = 100
+
+export interface WorkState {
+  /** Game clock (ms), advanced only by tick actions so the reducer stays deterministic. */
+  now: number
+  /** For ids. */
+  seq: number
+  jobs: Record<string, JobState>
+  dossiers: Record<PersonId, DossierEntry[]>
+  personaSheets: Record<PersonId, PersonaEntry[]>
+  /** Personas lost to a block (the mark reported them). */
+  burnedPersonas: PersonId[]
+}
+
+export const emptyWork: WorkState = {
+  now: 0,
+  seq: 0,
+  jobs: {},
+  dossiers: {},
+  personaSheets: {},
+  burnedPersonas: [],
+}
+
+export type WorkAction =
+  /** Clicked from a page: accurate. */
+  | { type: 'fileFact'; factId: string }
+  /** Typed by hand: could be wrong. */
+  | { type: 'fileFact'; subject: string; field: FieldKey; value: string }
+  /** Change an entry's value (it becomes typed). An empty value deletes it (tombstoned). */
+  | { type: 'editFact'; entryId: string; value: string }
+  /** `force` takes the thread over from a partner. */
+  | { type: 'claimThread'; jobId: string; force?: boolean }
+  | { type: 'releaseThread'; jobId: string }
+  | { type: 'sendReply'; jobId: string; templateId: string; tone: Tone; fills: Fills }
+  /** Advance the game clock: delivers the mark's replies and runs out his patience. */
+  | { type: 'tick'; ms: number }
+
+export const WORK_ACTIONS = new Set([
+  'fileFact',
+  'editFact',
+  'claimThread',
+  'releaseThread',
+  'sendReply',
+  'tick',
+])
+
+/**
+ * Start a job from a definition (a lead arrives). `jobId` names this instance, so one
+ * definition can run several times. Ignored if the definition is unknown, the id is taken, or
+ * its persona has been burned.
+ */
+export function startJob(work: WorkState, defId: string, jobId: string): WorkState {
+  const def = getJobDef(defId)
+  if (!def || Object.hasOwn(work.jobs, jobId)) return work
+  if (work.burnedPersonas.includes(def.personaId)) return work
+  return {
+    ...work,
+    jobs: { ...work.jobs, [jobId]: newJobState(def, jobId, work.now) },
+    dossiers: { ...work.dossiers, [def.markId]: work.dossiers[def.markId] ?? [] },
+    personaSheets: {
+      ...work.personaSheets,
+      [def.personaId]:
+        work.personaSheets[def.personaId] ?? startingPersonaSheet(def.personaId, work.now),
+    },
+  }
+}
+
+function isMark(work: WorkState, personId: string): boolean {
+  return Object.values(work.jobs).some((job) => getJobDef(job.defId)?.markId === personId)
+}
+
+export function claimActive(claim: ThreadClaim | null, now: number): claim is ThreadClaim {
+  return !!claim && now - claim.at < CLAIM_TTL_MS
+}
+
+function isString(x: unknown, max = MAX_TYPED_LENGTH): x is string {
+  return typeof x === 'string' && x.trim().length > 0 && x.length <= max
+}
+
+function cleanText(s: string): string {
+  return s.trim().replace(/\s+/g, ' ')
+}
+
+function setJob(work: WorkState, job: JobState): WorkState {
+  return { ...work, jobs: { ...work.jobs, [job.id]: job } }
+}
+
+/** Runs on the host. `access` is what the acting player can see (for click-to-file). */
+export function reduceWork(
+  work: WorkState,
+  action: WorkAction,
+  playerId: string,
+  access: readonly Access[]
+): WorkState {
+  switch (action?.type) {
+    case 'fileFact':
+      return 'factId' in action
+        ? fileClicked(work, action.factId, playerId, access)
+        : fileTyped(work, action, playerId)
+    case 'editFact':
+      return editFact(work, action.entryId, action.value, playerId)
+    case 'claimThread': {
+      const job = activeJob(work, action.jobId)
+      if (!job) return work
+      const claim = job.thread.claim
+      if (claimActive(claim, work.now) && claim.playerId !== playerId && action.force !== true) {
+        return work
+      }
+      return setJob(work, {
+        ...job,
+        thread: { ...job.thread, claim: { playerId, at: work.now } },
+      })
+    }
+    case 'releaseThread': {
+      const job =
+        typeof action.jobId === 'string' && Object.hasOwn(work.jobs, action.jobId)
+          ? work.jobs[action.jobId]
+          : undefined
+      if (!job || job.thread.claim?.playerId !== playerId) return work
+      return setJob(work, { ...job, thread: { ...job.thread, claim: null } })
+    }
+    case 'sendReply':
+      return sendReply(work, action, playerId)
+    case 'tick':
+      return tick(work, action.ms)
+    default:
+      return work
+  }
+}
+
+function activeJob(work: WorkState, jobId: unknown): JobState | undefined {
+  if (typeof jobId !== 'string' || !Object.hasOwn(work.jobs, jobId)) return undefined
+  const job = work.jobs[jobId]!
+  return job.status === 'active' ? job : undefined
+}
+
+// ---- Dossier ----
+
+function addEntry(work: WorkState, entry: Omit<DossierEntry, 'id'>): WorkState {
+  const seq = work.seq + 1
+  const list = work.dossiers[entry.subject] ?? []
+  // Every entry is broadcast to both players, so cap them (deleted ones count too).
+  if (list.length >= MAX_ENTRIES_PER_MARK) return work
+  return {
+    ...work,
+    seq,
+    dossiers: { ...work.dossiers, [entry.subject]: [...list, { id: `e${seq}`, ...entry }] },
+  }
+}
+
+function fileClicked(
+  work: WorkState,
+  factId: unknown,
+  playerId: string,
+  access: readonly Access[]
+): WorkState {
+  if (typeof factId !== 'string') return work
+  const fact = getFact(factId)
+  if (!fact || !isMark(work, fact.subject)) return work
+  // Only facts this player can actually see on a page.
+  if (!fact.access.some((a) => access.includes(a))) return work
+  const list = work.dossiers[fact.subject] ?? []
+  if (list.some((e) => e.factId === fact.id && !e.deletedBy)) return work
+  return addEntry(work, {
+    subject: fact.subject,
+    field: fact.field,
+    value: fact.display,
+    source: 'clicked',
+    factId: fact.id,
+    filedBy: playerId,
+    filedAt: work.now,
+  })
+}
+
+function fileTyped(
+  work: WorkState,
+  action: { subject: unknown; field: unknown; value: unknown },
+  playerId: string
+): WorkState {
+  const { subject, field, value } = action
+  if (typeof subject !== 'string' || !isMark(work, subject)) return work
+  if (typeof field !== 'string' || !Object.hasOwn(FIELDS, field)) return work
+  if (!isString(value)) return work
+  return addEntry(work, {
+    subject,
+    field: field as FieldKey,
+    value: cleanText(value),
+    source: 'typed',
+    filedBy: playerId,
+    filedAt: work.now,
+  })
+}
+
+function editFact(work: WorkState, entryId: unknown, value: unknown, playerId: string): WorkState {
+  if (typeof entryId !== 'string' || typeof value !== 'string') return work
+  if (value.length > MAX_TYPED_LENGTH) return work
+  for (const [subject, list] of Object.entries(work.dossiers)) {
+    const entry = list.find((e) => e.id === entryId)
+    if (!entry) continue
+    const text = cleanText(value)
+    if (entry.deletedBy || text === entry.value) return work
+    const next: DossierEntry[] = list.map((e) => {
+      if (e.id !== entryId) return e
+      // Deleting leaves a tombstone, so everyone can see who removed what.
+      if (!text) return { ...e, deletedBy: playerId, deletedAt: work.now }
+      const { factId: _dropped, ...rest } = e
+      void _dropped
+      return { ...rest, value: text, source: 'typed', editedBy: playerId, editedAt: work.now }
+    })
+    return { ...work, dossiers: { ...work.dossiers, [subject]: next } }
+  }
+  return work
+}
+
+// ---- Replies ----
+
+function sendReply(
+  work: WorkState,
+  action: { jobId: unknown; templateId: unknown; tone: unknown; fills: unknown },
+  playerId: string
+): WorkState {
+  const job = activeJob(work, action.jobId)
+  if (!job || job.turn !== 'persona') return work
+  const def = getJobDef(job.defId)!
+  if (work.burnedPersonas.includes(def.personaId)) return work
+  // Must hold the thread, or nobody does (then sending claims it for the moment).
+  const claim = job.thread.claim
+  if (claimActive(claim, work.now) && claim.playerId !== playerId) return work
+  if (typeof action.templateId !== 'string') return work
+  if (!TONES.includes(action.tone as Tone)) return work
+  const tone = action.tone as Tone
+  const template = getTemplate(def, action.templateId)
+  if (!template || !availableTemplates(def, job.stage, job.promptId).includes(template)) {
+    return work
+  }
+  const dossier = work.dossiers[def.markId] ?? []
+  const sheet = work.personaSheets[def.personaId] ?? []
+  const resolved = resolveFills(template, action.fills, dossier)
+  const text = renderReply(template, tone, action.fills, dossier)
+  if (!resolved || text === null) return work
+
+  const score = scoreReply(def, job, template, tone, resolved, sheet)
+  let seq = work.seq
+  const now = work.now
+  const message: Message = {
+    id: `${job.id}:m${++seq}`,
+    from: 'persona',
+    text,
+    at: now,
+    sentBy: playerId,
+    templateId: template.id,
+    tone,
+  }
+  const newEntries: PersonaEntry[] = score.adds.map((claim) => ({
+    id: `p${++seq}`,
+    persona: def.personaId,
+    field: claim.field,
+    value: claim.value,
+    source: 'reply',
+    addedBy: playerId,
+    messageId: message.id,
+    jobId: job.id,
+    at: now,
+  }))
+
+  const trust = clampMeter(job.trust + score.trust)
+  const suspicion = clampMeter(job.suspicion + score.suspicion)
+  const lineSeed = job.thread.messages.length + 1
+  const mood = moodOf(def, trust, suspicion)
+  const say = (flag: Flag): string =>
+    fillVars(pickLine(def.reactions[flag.key] ?? def.reactions.ok!, mood, lineSeed), flag.vars)
+  const delay = def.tuning.replyDelayMs
+  const queue = (texts: string[]): PendingMessage[] =>
+    texts.map((t, i) => ({ text: t, deliverAt: now + delay * (1 + i / 2) }))
+
+  let next: JobState = {
+    ...job,
+    trust,
+    suspicion,
+    waitingSince: null,
+    nudges: 0,
+    thread: { messages: [...job.thread.messages, message], pending: [], claim: null },
+  }
+  let burned = work.burnedPersonas
+
+  if (suspicion >= 100) {
+    // Blocked and reported: the job fails and the persona is lost.
+    next = {
+      ...next,
+      status: 'failed',
+      turn: 'done',
+      outcome: { kind: 'blocked', at: now },
+      thread: { ...next.thread, pending: queue([say({ key: 'blocked', priority: 999 })]) },
+    }
+    if (!burned.includes(def.personaId)) burned = [...burned, def.personaId]
+  } else if (template.completes && score.amount !== undefined) {
+    const ghost = (): JobState => ({
+      ...next,
+      status: 'ghosted',
+      turn: 'done',
+      outcome: { kind: 'ghosted', at: now },
+      thread: { ...next.thread, pending: queue([say({ key: 'ghost', priority: 999 })]) },
+    })
+    const promise = { key: 'promise', priority: 999 }
+    // How he takes an over-the-limit ask depends on how he felt before it.
+    const before = moodOf(def, job.trust, job.suspicion)
+    if (score.limitBand === 'wayOver') {
+      // Way past what he has left: a warm mark strings her along, anyone else vanishes.
+      next =
+        before === 'warm'
+          ? continueStage(def, { ...next, timeWaster: true }, [promise], say, queue)
+          : ghost()
+    } else if (score.limitBand === 'over' && before === 'wary') {
+      next = ghost()
+    } else if (score.refuse) {
+      next = continueStage(def, next, score.flags, say, queue)
+    } else if (next.timeWaster) {
+      next = continueStage(def, next, [promise], say, queue)
+    } else {
+      const paid = trust >= def.money.payTrust ? payoutFor(def, job, score.amount, trust) : null
+      if (paid && paid.payout > 0) {
+        const payment: Payment = {
+          id: `pay${++seq}`,
+          asked: score.amount,
+          amount: paid.payout,
+          method: score.method ?? '',
+          story: score.story ?? '',
+          collector: playerId,
+          messageId: message.id,
+          at: now,
+        }
+        const line = fillVars(pickLine(def.reactions[paid.reaction]!, mood, lineSeed), {
+          value: formatAmount(paid.payout),
+        })
+        next = continueStage(
+          def,
+          { ...next, payments: [...next.payments, payment] },
+          [],
+          say,
+          queue,
+          { toStage: def.money.afterPaymentStage, lead: line }
+        )
+      } else {
+        next = continueStage(def, next, [...score.flags, NOT_YET_FLAG], say, queue)
+      }
+    }
+  } else {
+    next = continueStage(def, next, score.flags, say, queue)
+  }
+
+  return {
+    ...work,
+    seq,
+    jobs: { ...work.jobs, [job.id]: next },
+    personaSheets: newEntries.length
+      ? { ...work.personaSheets, [def.personaId]: [...sheet, ...newEntries] }
+      : work.personaSheets,
+    burnedPersonas: burned,
+  }
+}
+
+/** He reacts, then moves to the next prompt (or the next stage, if he trusts her enough). */
+function continueStage(
+  def: JobDef,
+  job: JobState,
+  flags: Flag[],
+  say: (flag: Flag) => string,
+  queue: (texts: string[]) => PendingMessage[],
+  /** Jump to a stage (after a payment), leading with this line instead of a reaction. */
+  jump?: { toStage: string; lead: string }
+): JobState {
+  const stageIndex = def.stages.findIndex((s) => s.id === job.stage)
+  const stage = def.stages[stageIndex]!
+  const replies = job.stageReplies + 1
+  const jumpTo = jump && getStage(def, jump.toStage)
+  const nextStage = jumpTo ?? def.stages[stageIndex + 1]
+  const advance =
+    !!jumpTo || (!!nextStage && replies >= stage.minReplies && job.trust >= stage.trustToAdvance)
+  const [stageId, stageReplies] = advance && nextStage ? [nextStage.id, 0] : [stage.id, replies]
+  const prompt = promptForReplies(advance && nextStage ? nextStage : stage, stageReplies)
+  const mood = moodOf(def, job.trust, job.suspicion)
+  const texts: string[] = []
+  const top = topFlag(flags)
+  if (jump) texts.push(jump.lead)
+  else if (top) texts.push(say(top))
+  if (prompt.lines) texts.push(pickLine(prompt.lines, mood, job.thread.messages.length + 2))
+  return {
+    ...job,
+    stage: stageId,
+    stageReplies,
+    promptId: prompt.id,
+    // If he has nothing to say (a data gap), hand the turn straight back rather than freeze.
+    turn: texts.length ? 'mark' : 'persona',
+    thread: { ...job.thread, pending: queue(texts) },
+  }
+}
+
+// ---- Time ----
+
+function tick(work: WorkState, ms: unknown): WorkState {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return work
+  // Clamped, not rejected: a throttled background tab still moves time on, just not wildly.
+  const now = work.now + Math.min(ms, MAX_TICK_MS)
+  let seq = work.seq
+  const jobs: Record<string, JobState> = {}
+  for (const [id, job] of Object.entries(work.jobs)) {
+    const def = getJobDef(job.defId)
+    jobs[id] = def ? tickJob(def, job, now, () => ++seq) : job
+  }
+  return { ...work, now, seq, jobs }
+}
+
+function tickJob(def: JobDef, job: JobState, now: number, nextSeq: () => number): JobState {
+  let { messages, pending, claim } = job.thread
+  let { turn, waitingSince, nudges, trust } = job
+  let changed = false
+
+  // Deliver what he's finished typing.
+  const due = pending.filter((p) => p.deliverAt <= now)
+  if (due.length) {
+    changed = true
+    messages = [
+      ...messages,
+      ...due.map((p): Message => ({
+        id: `${job.id}:m${nextSeq()}`,
+        from: 'mark',
+        text: p.text,
+        at: p.deliverAt,
+      })),
+    ]
+    pending = pending.filter((p) => p.deliverAt > now)
+    if (!pending.length && turn === 'mark') {
+      turn = 'persona'
+      waitingSince = due[due.length - 1]!.deliverAt
+      nudges = 0
+    }
+  }
+
+  // Patience: left waiting too long, trust drops (and he says so, once).
+  if (job.status === 'active' && turn === 'persona' && waitingSince !== null) {
+    const patience = getStage(def, job.stage)?.patienceMs ?? def.tuning.patienceMs
+    for (let i = 0; i < 20 && now - waitingSince >= patience; i++) {
+      changed = true
+      waitingSince += patience
+      trust = clampMeter(trust - def.tuning.patienceTrust)
+      nudges++
+      if (nudges === 1) {
+        const mood = moodOf(def, trust, job.suspicion)
+        messages = [
+          ...messages,
+          {
+            id: `${job.id}:m${nextSeq()}`,
+            from: 'mark',
+            text: pickLine(def.nudges, mood, messages.length),
+            at: waitingSince,
+          },
+        ]
+      }
+    }
+  }
+
+  if (claim && !claimActive(claim, now)) {
+    claim = null
+    changed = true
+  }
+  if (!changed) return job
+  return { ...job, turn, waitingSince, nudges, trust, thread: { messages, pending, claim } }
+}
+
+// ---- Views ----
+
+/** What players see of a job. No hidden meters, no messages he's still typing. */
+export interface JobView {
+  /** This job instance. */
+  id: string
+  /** Its definition (JOB_DEFS). */
+  defId: string
+  markId: PersonId
+  personaId: PersonId
+  status: JobState['status']
+  startedAt: number
+  stage: string
+  promptId: string
+  turn: JobState['turn']
+  /** He's typing (a reply is on its way). */
+  markTyping: boolean
+  /** When he started waiting on a reply, or null. */
+  waitingSince: number | null
+  messages: Message[]
+  /** Who's drafting a reply, if anyone. */
+  claim: ThreadClaim | null
+  /**
+   * Payments this player collected (sent the ask for). The partner only sees the mark's
+   * thank-you message, so later chunks can let the collector under-report.
+   */
+  myPayments: Payment[]
+  outcome: JobOutcome | null
+}
+
+export interface WorkView {
+  now: number
+  jobs: Record<string, JobView>
+  dossiers: Record<PersonId, DossierEntry[]>
+  personaSheets: Record<PersonId, PersonaEntry[]>
+  burnedPersonas: PersonId[]
+}
+
+/** Hidden meters, for the debug panel only. */
+export interface JobDebug {
+  trust: number
+  suspicion: number
+  mood: Mood
+  /** Until he loses patience, or null if he isn't waiting. */
+  patienceLeftMs: number | null
+  stage: string
+  stageReplies: number
+  /** What's left of his hidden limit, and whether he's stringing her along. */
+  remainingLimit: number
+  timeWaster: boolean
+}
+
+export function viewJob(job: JobState, now: number, playerId: string): JobView {
+  const def = getJobDef(job.defId)
+  return {
+    id: job.id,
+    defId: job.defId,
+    markId: def?.markId ?? '',
+    personaId: def?.personaId ?? '',
+    status: job.status,
+    startedAt: job.startedAt,
+    stage: job.stage,
+    promptId: job.promptId,
+    turn: job.turn,
+    markTyping: job.thread.pending.length > 0,
+    waitingSince: job.waitingSince,
+    messages: job.thread.messages,
+    claim: claimActive(job.thread.claim, now) ? job.thread.claim : null,
+    myPayments: job.payments.filter((p) => p.collector === playerId),
+    outcome: job.outcome,
+  }
+}
+
+export function viewWork(work: WorkState, playerId: string): WorkView {
+  const jobs: Record<string, JobView> = {}
+  for (const [id, job] of Object.entries(work.jobs)) jobs[id] = viewJob(job, work.now, playerId)
+  return {
+    now: work.now,
+    jobs,
+    dossiers: work.dossiers,
+    personaSheets: work.personaSheets,
+    burnedPersonas: work.burnedPersonas,
+  }
+}
+
+export function debugWork(work: WorkState): Record<string, JobDebug> {
+  const out: Record<string, JobDebug> = {}
+  for (const [id, job] of Object.entries(work.jobs)) {
+    const def = getJobDef(job.defId)
+    if (!def) continue
+    const patience = getStage(def, job.stage)?.patienceMs ?? def.tuning.patienceMs
+    out[id] = {
+      trust: job.trust,
+      suspicion: job.suspicion,
+      mood: moodOf(def, job.trust, job.suspicion),
+      patienceLeftMs:
+        job.turn === 'persona' && job.waitingSince !== null
+          ? Math.max(0, patience - (work.now - job.waitingSince))
+          : null,
+      stage: job.stage,
+      stageReplies: job.stageReplies,
+      remainingLimit: remainingLimit(def, job),
+      timeWaster: job.timeWaster,
+    }
+  }
+  return out
+}
+
+// ---- Composer helpers (work on views, for the UI) ----
+
+export interface ReplyOption {
+  template: ReplyTemplate
+  typeLabel: string
+  /** For each blank, what can fill it (dossier entries, persona values, options, amount range). */
+  blanks: BlankChoices[]
+}
+
+/** The replies on offer for a job right now, or [] if it isn't the players' move. */
+export function replyOptions(view: WorkView, jobId: string): ReplyOption[] {
+  const job = view.jobs[jobId]
+  const def = job && getJobDef(job.defId)
+  if (!job || !def || job.status !== 'active' || job.turn !== 'persona') return []
+  const dossier = view.dossiers[def.markId] ?? []
+  const sheet = view.personaSheets[def.personaId] ?? []
+  return availableTemplates(def, job.stage, job.promptId).map((template) => ({
+    template,
+    typeLabel: REPLY_TYPES[template.type].label,
+    blanks: template.blanks.map((b) => blankChoices(b, dossier, sheet)),
+  }))
+}
+
+/** The message a reply would send, or null if a blank is missing or invalid. */
+export function previewReply(
+  view: WorkView,
+  jobId: string,
+  templateId: string,
+  tone: Tone,
+  fills: Fills
+): string | null {
+  const job = view.jobs[jobId]
+  const def = job && getJobDef(job.defId)
+  const template = def && getTemplate(def, templateId)
+  if (!def || !template) return null
+  return renderReply(template, tone, fills, view.dossiers[def.markId] ?? [])
+}

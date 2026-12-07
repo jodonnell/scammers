@@ -1,6 +1,22 @@
 // Game state. The host holds the full GameState; each player receives a GameView built by
 // viewGame, so anything private to one player must be left out of the other's view.
 
+import { SYSTEM_PLAYER_ID } from '../net/protocol'
+import type { Access } from '../world'
+import {
+  JOB_DEFS,
+  WORK_ACTIONS,
+  debugWork,
+  emptyWork,
+  reduceWork,
+  startJob,
+  viewWork,
+  type JobDebug,
+  type WorkAction,
+  type WorkState,
+  type WorkView,
+} from './jobs'
+
 export type Role = 'A' | 'B'
 
 export const ROLE_INFO: Record<Role, { title: string; perk: string; youPerk: string }> = {
@@ -21,6 +37,10 @@ export interface GameState {
   phase: 'lobby' | 'playing'
   /** playerId → role */
   roles: Record<string, Role>
+  /** Jobs, dossiers, persona sheets and the game clock. */
+  work: WorkState
+  /** Dev builds only: players whose views include hidden meters (the debug panel). */
+  debugPlayers: string[]
 }
 
 /** What one player sees. */
@@ -28,19 +48,47 @@ export interface GameView {
   phase: GameState['phase']
   roles: Record<string, Role>
   myRole: Role | null
+  work: WorkView
+  /** Hidden meters per job. Null unless this player turned debug on (dev builds only). */
+  debug: Record<string, JobDebug> | null
 }
 
-export type GameAction = { type: 'pickRole'; role: Role | null } | { type: 'start' }
+export type GameAction =
+  | { type: 'pickRole'; role: Role | null }
+  | { type: 'start' }
+  | { type: 'setDebug'; on: boolean }
+  | WorkAction
 
-export const initialGameState: GameState = { phase: 'lobby', roles: {} }
+export const initialGameState: GameState = {
+  phase: 'lobby',
+  roles: {},
+  work: emptyWork,
+  debugPlayers: [],
+}
+
+/** What a role can see on world pages, before peeks. */
+export function accessForRole(role: Role | null): Access[] {
+  if (role === 'A') return ['public', 'paid']
+  if (role === 'B') return ['public', 'friends']
+  return ['public']
+}
 
 export function bothRolesTaken(roles: Record<string, Role>): boolean {
   const taken = Object.values(roles)
   return taken.includes('A') && taken.includes('B')
 }
 
-/** Runs on the host only. Guest actions arrive over the network, so validate their shape. */
+/** Debug views are a dev tool: production builds ignore setDebug. */
+const DEBUG_ALLOWED = import.meta.env.DEV
+
+/**
+ * Runs on the host only. Guest actions arrive over the network, so validate their shape.
+ * `playerId` is SYSTEM_PLAYER_ID for the host's own system actions (RoomClient.dispatchSystem):
+ * only those may tick the clock. The host's UI is responsible for sending system ticks from
+ * real elapsed time (a ticker arrives in 2.2+); players can't, so nobody can speed the game up.
+ */
 export function reduceGame(state: GameState, action: GameAction, playerId: string): GameState {
+  if ((playerId === SYSTEM_PLAYER_ID) !== (action?.type === 'tick')) return state
   switch (action?.type) {
     case 'pickRole': {
       if (state.phase !== 'lobby') return state
@@ -53,15 +101,43 @@ export function reduceGame(state: GameState, action: GameAction, playerId: strin
       if (action.role) roles[playerId] = action.role
       return { ...state, roles }
     }
-    case 'start':
+    case 'start': {
       if (state.phase !== 'lobby' || !bothRolesTaken(state.roles)) return state
-      return { ...state, phase: 'playing' }
-    default:
-      return state
+      // The Broker's leads arrive as soon as the game starts.
+      const work = JOB_DEFS.reduce((w, def) => startJob(w, def.id, def.id), state.work)
+      return { ...state, phase: 'playing', work }
+    }
+    case 'setDebug': {
+      if (!DEBUG_ALLOWED || typeof action.on !== 'boolean') return state
+      const has = state.debugPlayers.includes(playerId)
+      if (action.on === has) return state
+      const debugPlayers = action.on
+        ? [...state.debugPlayers, playerId]
+        : state.debugPlayers.filter((id) => id !== playerId)
+      return { ...state, debugPlayers }
+    }
+    case 'tick': {
+      if (state.phase !== 'playing') return state
+      const work = reduceWork(state.work, action, playerId, [])
+      return work === state.work ? state : { ...state, work }
+    }
+    default: {
+      if (!WORK_ACTIONS.has(action?.type) || state.phase !== 'playing') return state
+      const role = state.roles[playerId]
+      if (!role) return state
+      const work = reduceWork(state.work, action as WorkAction, playerId, accessForRole(role))
+      return work === state.work ? state : { ...state, work }
+    }
   }
 }
 
 /** Runs on the host. Anything not copied here never leaves the host's browser. */
 export function viewGame(state: GameState, playerId: string): GameView {
-  return { phase: state.phase, roles: state.roles, myRole: state.roles[playerId] ?? null }
+  return {
+    phase: state.phase,
+    roles: state.roles,
+    myRole: state.roles[playerId] ?? null,
+    work: viewWork(state.work, playerId),
+    debug: state.debugPlayers.includes(playerId) ? debugWork(state.work) : null,
+  }
 }

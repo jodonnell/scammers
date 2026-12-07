@@ -31,6 +31,7 @@ Read `CLAUDE.md`, `design.md`, `scams/01-catfish-derek.md` and `questions.md` (a
 
 - **Networking is done; don't rewrite it.** `src/net/` holds `RoomClient` (host-authoritative rooms over PeerJS), `SharedRoom` (multi-tab sync over BroadcastChannel) and `useRoom`.
 - **Many jobs at once:** the game runs several scams simultaneously (`design.md` "Workload"). Job state is a collection keyed by job id; dossiers are per mark, persona sheets per persona.
+- **The game clock:** only the host advances game time, via system ticks sent from the host's main tab. Other UIs must never send ticks.
 - **Game state:** `src/game/state.ts`. The host holds the full `GameState`. `reduceGame(state, action, playerId)` runs only on the host and must validate actions, since guest actions arrive over the network. `viewGame(state, playerId)` builds what each player receives.
   - **Anything private to one player (paid CreepCheck fields, friends-only posts, tip-offs, peeks) must be left out of the other player's view.** Access is enforced there, not in the UI.
   - State must stay JSON-serializable and immutable (return new objects).
@@ -62,13 +63,13 @@ Work through these in order. Each chunk is small enough for one focused session 
 
 ### Phase 2: Smallest playable version
 
-- [ ] **2.1 Job engine and reply scoring (logic only, no UI).** Add to game state: the Derek job's stage, his hidden trust, suspicion and patience, Mila's DM thread, the dossier and persona sheet.
+- [x] **2.1 Job engine and reply scoring (logic only, no UI).** Add to game state: the Derek job's stage, his hidden trust, suspicion and patience, Mila's DM thread, the dossier and persona sheet.
   - **Dossier:** facts filed per mark, recording who filed them and whether they were clicked from a page (accurate) or typed by hand (could be wrong).
   - **Replies:** reply types, templates with blanks, tones. Scoring follows `design.md` "Responding to customers": on topic, correct facts, persona consistency, tone preferences.
     - A reply that states a new persona fact adds it to the persona sheet.
     - Typed facts match forgivingly (case, whitespace, small typos).
   - **Derek's replies** are picked from pre-baked lines by stage and mood (warm, neutral, wary). Write all lines for every stage in the scam doc.
-  - **Outcomes:** suspicion reaching 100 blocks Mila and fails the job. A successful ask completes the job and records the payout amount in state; money UI comes later.
+  - **Outcomes:** suspicion reaching 100 blocks Mila and fails the job. A successful ask records a payment (with its collector) and the job continues, so the mark can be asked again; pushing past his hidden limit makes him ghost or become a time-waster. Money UI comes later.
   - **Actions:** file fact, edit fact, claim thread, release thread, send reply, plus a time tick for patience.
   - **Done when:** tests cover a full successful playthrough, a failure from wrong facts, a persona contradiction, and the crypto trap.
 - [ ] **2.2 GeeMale.** Gmail-parody inbox.
@@ -146,6 +147,15 @@ Defaults chosen while building, so they're easy to revisit:
 - (1.1) "Page 3" means page 3 of Derek's Threddit post history at 5 per page. The crypto post is also on page 2 of its board, t/GotRugged.
 - (1.1) Only Derek has a paid CreepCheck record. Mila has a WorkedUP profile to back up her cover story, but no CreepCheck record.
 - (1.1) Karen has no public posts and nothing public ties her to Derek, so the sister trap stays private.
+- (2.1) Job logic lives in `src/game/jobs/`: a generic engine plus one data file per job. State holds `work: { now, seq, jobs, dossiers, personaSheets, burnedPersonas }`; job instances have their own id plus a `defId`.
+- (2.1) Game time only moves on system ticks from the host's main tab (`dispatchSystem`, reserved player id `''`); ticks over 60s are clamped. Derek's replies arrive after 4s of game time.
+- (2.1) Hidden meters are only visible in dev builds, per player (`setDebug`), and debug never includes payment records.
+- (2.1) Click-to-file only accepts facts the player's role can see (A: public + paid; B: public + friends-only). Editing a clicked entry makes it typed; deleting leaves a tombstone (`deletedBy`). Max 100 entries per mark.
+- (2.1) The persona sheet only records what the persona has actually said; a contradiction adds +30 suspicion and keeps the original value. New persona fields: `trail`, `camera`, `getaway`, `livesWith`.
+- (2.1) Thread claims lapse after 45s of game time; `force` takes a thread over; sending a reply clears the claim.
+- (2.1) Derek: comfortable up to $12k, hidden limit $30k total. Crypto: +75 suspicion and refused; gift cards +5. Over-limit asks ghost him if he was wary, or turn him into a time-waster if he was warm. Payout ×1.1 at trust ≥85, ×1 at ≥60, ×0.5 at ≥40.
+- (2.1) Payments don't end a job (Derek moves to an "after" stage and can be asked again). Each player's view only lists payments they collected; Derek's thank-you line names the amount.
+- (2.1) Naming the sister in the sister reply (+12 trust) beats generic charm (+2); a wrong name is a wrong fact.
 
 ## Before Phase 2
 

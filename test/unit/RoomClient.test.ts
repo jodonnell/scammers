@@ -1,4 +1,5 @@
 import { RoomClient, type RoomOptions } from '../../src/net/RoomClient'
+import { SYSTEM_PLAYER_ID } from '../../src/net/protocol'
 import { peerIdForRoom } from '../../src/net/roomCode'
 import {
   initialGameState,
@@ -79,6 +80,16 @@ describe('RoomClient', () => {
       clicks: 2,
       lastClickBy: host.getSnapshot().selfId,
     })
+  })
+
+  it('runs system actions on the host only, as the system player', async () => {
+    const { host, guest } = await hostAndJoin()
+    host.dispatchSystem({ type: 'click' })
+    await flush()
+    expect(guest.getSnapshot().state).toMatchObject({ clicks: 1, lastClickBy: SYSTEM_PLAYER_ID })
+    guest.dispatchSystem({ type: 'click' })
+    await flush()
+    expect(host.getSnapshot().state).toMatchObject({ clicks: 1 })
   })
 
   it('only sends each player their own private state', async () => {

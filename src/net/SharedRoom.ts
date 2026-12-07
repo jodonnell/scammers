@@ -78,6 +78,11 @@ export class SharedRoom<S, A, V> {
     else this.client.dispatch(action)
   }
 
+  /** Host's main tab only (never forwarded from other tabs). See RoomClient.dispatchSystem. */
+  dispatchSystem = (action: A) => {
+    if (this.isMain) this.client.dispatchSystem(action)
+  }
+
   /** Call when the tab closes or the component unmounts. Leaves the game if this is the main tab. */
   dispose = () => {
     if (this.isMain) this.client.leave()

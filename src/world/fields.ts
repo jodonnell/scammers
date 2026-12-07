@@ -27,6 +27,11 @@ export const FIELDS = {
   dogName: { label: 'Dog’s name', multi: false },
   interests: { label: 'Interests', multi: true },
   dislikes: { label: 'Dislikes', multi: true },
+  // Persona details players invent in replies (see src/game/jobs)
+  trail: { label: 'Favorite trail', multi: false },
+  camera: { label: 'Camera', multi: false },
+  getaway: { label: 'Getaway spot', multi: false },
+  livesWith: { label: 'Lives with', multi: false },
 } as const satisfies Record<string, { label: string; multi: boolean }>
 
 export type FieldKey = keyof typeof FIELDS

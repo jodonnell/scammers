@@ -7,6 +7,7 @@ import {
 } from './peer'
 import {
   PROTOCOL_VERSION,
+  SYSTEM_PLAYER_ID,
   isMessage,
   type GuestMessage,
   type HostMessage,
@@ -215,6 +216,15 @@ export class RoomClient<S, A, V = S> {
   }
 
   /** Host applies the action locally; guests forward it to the host. Ignored when not connected. */
+  /**
+   * Host only (a no-op on guests): run an action as the system rather than as a player, e.g. a
+   * clock tick. The reducer sees playerId SYSTEM_PLAYER_ID, which no peer can have.
+   */
+  dispatchSystem = (action: A): void => {
+    const { status, role } = this.snapshot
+    if (status === 'connected' && role === 'host') this.applyAction(action, SYSTEM_PLAYER_ID)
+  }
+
   dispatch = (action: A): void => {
     const { status, role, selfId } = this.snapshot
     if (status !== 'connected' || !selfId) return
