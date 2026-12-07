@@ -40,7 +40,7 @@ Each player owns access the other doesn't have, which gives them a reason to rel
 
 ### Basic vs. advanced information
 
-Both players can do a basic search and see public profiles without any special access. This turns up names, a city, a public profile photo, maybe an employer. Advanced information is only visible from the paid account or the fake profiles. Either player can work a customer alone, but the valuable details are on their partner's side.
+Both players can do a basic search, see public social profiles and use the people-search site's free tier without any special access. This turns up names, a city, an age range, a public profile photo, maybe an employer, plus teasers like "3 relatives found: unlock to view". Advanced information is only visible from the paid account or the fake profiles. Either player can work a customer alone, but the valuable details are on their partner's side.
 
 ### Free peeks
 
@@ -56,6 +56,38 @@ Players can log into their partner's tool, but it is risky and revealing:
 - **Exposure.** Each account also holds that player's private information: DMs, tip-offs and secret side opportunities. Logging a partner in shows them everything.
 
 Sharing access becomes another trust decision rather than a loophole.
+
+## Responding to customers
+
+Players reply using **templates with blanks**, not free typing or multiple choice.
+
+1. **Pick a reply type:** answer, flirt, change the subject, make an excuse, ask for money, etc.
+2. **Fill in the blanks** with facts from the dossier or persona sheet, e.g. "Omg is that **[pet's name]**?? I'm obsessed".
+3. **Pick a tone:** sweet, funny or flirty. Customers have preferences that research can reveal.
+
+The customer reacts based on whether the reply:
+
+- **Stays on topic:** actually addresses what they asked or said.
+- **Uses correct facts:** the wrong pet name, or a sister they don't have, raises suspicion.
+- **Keeps the persona consistent:** any new fact a reply states about the persona (e.g. Mila's favorite hiking trail) is **added to the persona sheet automatically**, and every later reply must agree with it. Both players write as the same persona, so they have to keep each other informed.
+
+### Facts flow through the dossier
+
+Blanks can only be filled from the dossier and persona sheet, so a player who sees private information must enter it there for it to be usable. That's where honest mistakes and deliberate lies get in.
+
+- **Clicking a fact** on any site files it into the dossier: fast and accurate.
+- **Typing a fact by hand** works for anything, including made-up facts, but it's slower.
+
+### Hidden meters
+
+Customers' trust and suspicion meters are **hidden**. Players read them from the customer's tone: warmer, longer replies versus short, wary ones.
+
+### Where conversations happen
+
+- **Catfish jobs** happen in social media DMs, as the persona. Other job types use email.
+- **Social notifications arrive by email.** When a mark messages or friend-requests a persona, the shared inbox gets a notification email ("Derek Pollard sent Mila Reyes a message"). Both players can see that something needs attention, even though only the persona's owner can easily reply.
+- **The social app has a "switch user" button** to change between personas. It's how Player B juggles several catfish personas. If Player A switches into one of Player B's personas, that counts as a login from another device and raises the suspicious-login meter (see "Why not just share passwords?").
+- **Claiming a thread:** whoever opens a conversation to reply claims it while drafting, and their partner sees "Chief is typing…".
 
 ## Core gameplay loop
 
