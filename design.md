@@ -43,7 +43,7 @@ Snooping also creates natural room for distrust: a player can claim a search tur
 Each player owns access the other doesn't have, which gives them a reason to rely on each other. Players choose their role in the lobby before the game starts.
 
 - **Player A: people-search subscription.** The business pays for one seat on CreepCheck, a shady data-broker site: home addresses, relatives, phone numbers, employment history, salary estimates, court records.
-- **Player B: fake social media profiles.** Fake personas (e.g. "Brenda, 54, loves cruises") that have spent months befriending targets. Friends-only posts, photos and friend lists are only visible through them.
+- **Player B: fake social media profiles.** Fake personas (e.g. "Brenda, 54, loves cruises") that have spent months befriending targets. Browsing as a persona (friends-only posts, photos, friend lists) requires logging into it, which only Player B can do safely. **Messaging as a persona is shared**: both players can send DMs as any persona (see "Where conversations happen").
 
 ### Basic vs. advanced information
 
@@ -60,7 +60,7 @@ Peeks are mainly for verification: when a partner reports something important, a
 Players can log into their partner's tool, but it is risky and revealing:
 
 - **Suspicious logins.** Accounts are tied to devices (the fake profiles use 2FA on a burner phone on Player B's desk). Logging in from the other workstation raises a suspicious-login meter. If it maxes out, the account is locked or banned, losing a fake persona that took months to build or the data-broker subscription.
-- **Exposure.** Each account also holds that player's private information: DMs, tip-offs and secret side opportunities. Logging a partner in shows them everything.
+- **Exposure.** Each account also holds that player's private information: tip-offs and secret side opportunities. Logging a partner in shows them everything.
 
 Sharing access becomes another trust decision rather than a loophole.
 
@@ -92,8 +92,9 @@ Customers' trust and suspicion meters are **hidden**. Players read them from the
 ### Where conversations happen
 
 - **Catfish jobs** happen in social media DMs, as the persona. Other job types use email.
-- **Social notifications arrive by email.** When a mark messages or friend-requests a persona, the shared inbox gets a notification email ("Derek Pollard sent Mila Reyes a message"). Both players can see that something needs attention, even though only the persona's owner can easily reply.
-- **The social app has a "switch user" button** to change between personas. It's how Player B juggles several catfish personas. If Player A switches into one of Player B's personas, that counts as a login from another device and raises the suspicious-login meter (see "Why not just share passwords?").
+- **Both players can message as any persona.** Persona DMs are shared: either player can open the conversation and reply as Mila, and both see the full message history. Keeping the persona's story straight is a team effort.
+- **Social notifications arrive by email.** When a mark messages or friend-requests a persona, the shared inbox gets a notification email ("Derek Pollard sent Mila Reyes a message") with a link to reply.
+- **Browsing as a persona is Player B's.** Seeing friends-only posts and friend lists means logging into the persona's account. The social app has a "switch user" button for moving between personas. If Player A logs in or switches into a persona, that counts as a login from another device and raises the suspicious-login meter (see "Why not just share passwords?").
 - **Claiming a thread:** whoever opens a conversation to reply claims it while drafting, and their partner sees "Chief is typing…".
 
 ## Core gameplay loop
@@ -137,6 +138,12 @@ This creates natural verbal communication without making cooperation mechanicall
 
 Helping your partner means temporarily abandoning your own work. Players must constantly decide whether helping is worth the interruption.
 
+## Money
+
+- **Shared pot:** job payouts land here. Each day the pot pays a quota to the Broker. Missing the quota is a loss for both players, which keeps cooperation the default.
+- **Personal wallets:** whatever's left in the pot after the quota is split 50/50 into each player's personal wallet. Side earnings (see below) go straight into the earner's wallet and are never shared.
+- **The goal of a session** is to keep the operation alive by hitting the quota, while ending with as much money in your personal wallet as possible.
+
 ## Betrayal and distrust
 
 The game should have elements of the prisoner's dilemma, but betrayal should not be a choice presented on every interaction.
@@ -149,6 +156,34 @@ The game should have elements of the prisoner's dilemma, but betrayal should not
 - Getting caught lying can result in lost earnings.
 
 The goal is to create an ongoing tension between productivity, trust and personal financial gain.
+
+### How players cheat
+
+Each player's private access gives them a different way to profit at their partner's expense. Common patterns:
+
+- **Under-report and double-dip (information edge).** The player with the paid data sees a mark's real wealth, under-reports it so the shared ask is small, then runs their own side scam on the mark for personal profit.
+- **Side payments.** Either player, while replying as a persona, slips in an extra request that pays their personal account. The message stays in the shared history, so it only works if the partner doesn't read back through the thread.
+- **Selling out.** The Broker sometimes offers to buy a mark's file. The seller gets cash, but the buyer's own scam puts the mark on guard.
+
+Every cheat leaves traces: things the mark says in later messages, payment notification emails in the shared inbox, and data the partner can check with a free peek.
+
+### Plausible deniability
+
+Lies should be hard to tell apart from honest mistakes:
+
+- CreepCheck shows some values as ranges (e.g. salary "$150k–$230k"), so a low report can be technically true.
+- Marks sometimes get hit by unrelated scams anyway, so a mark mentioning "a weird bank email" isn't proof.
+- Every dossier entry records who wrote it. That proves who entered a wrong value, but not whether it was on purpose.
+- Opening an email marks it read for both players, so deleting an incriminating notification is possible but can leave a noticeable gap.
+
+### Accusations
+
+A player can formally **accuse** their partner by pointing at evidence (e.g. a peek result next to the partner's dossier entry).
+
+- **Correct:** the cheater's side earnings from that job go to the accuser.
+- **Wrong:** the accuser pays a penalty, and the accused is immune to accusations for a while.
+
+Accusing is a gamble, so players should only do it when they're fairly sure.
 
 ## Progression
 
@@ -200,11 +235,8 @@ Initially, fictional customer correspondence should use authored or procedurally
 
 - What specific recurring tasks and minigames make up the bulk of gameplay?
 - Beyond search and social media access, what other differences exist between the two players' tools and capabilities?
-- How exactly are personal and shared earnings calculated?
-- How does a player profit from misleading their partner?
-- How are players penalized when deception is discovered?
-- What determines whether a job succeeds or fails?
-- What is the overarching objective of a session?
-- Is the game structured around workdays, campaigns or endless play?
+- What determines whether a job succeeds or fails, in general? (The Derek job uses hidden trust and suspicion meters.)
+- How big is the daily quota, and what happens across days? Workdays seem likely given the quota, but campaign or endless play are still open.
+- How big is the accusation penalty, and how long does immunity last?
 
 The biggest remaining design challenge is defining the individual tasks that players perform repeatedly and making those tasks inherently satisfying, even before introducing multiplayer communication and betrayal.

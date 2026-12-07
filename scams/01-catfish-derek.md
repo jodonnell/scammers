@@ -51,7 +51,7 @@ An email lands in the shared GeeMale inbox from **the Broker**, the shady contac
 
 Includes his name and city, nothing more.
 
-From here on, the conversation happens in Mila's InstaBrag DMs. Each time Derek writes, the shared inbox gets a notification email ("Derek Pollard sent Mila Reyes a message"), so both players know he's waiting. Replies use the templates-with-blanks system in `design.md` ("Responding to customers"), and Derek's trust and suspicion meters are hidden.
+From here on, the conversation happens in Mila's InstaBrag DMs. Both players can reply as Mila and see the full history. Each time Derek writes, the shared inbox gets a notification email ("Derek Pollard sent Mila Reyes a message"), so both players know he's waiting. Replies use the templates-with-blanks system in `design.md` ("Responding to customers"), and Derek's trust and suspicion meters are hidden.
 
 ### 2. The opener
 
@@ -91,7 +91,33 @@ Mila needs money. Players choose three things:
 
 If Derek pays, the money lands in Wells Fargone and the job is done. Payout depends on the amount asked and how much trust is left (high trust means he might even send a bit extra).
 
-## The betrayal opportunity
+## Betrayal opportunities
+
+Each player has a way to profit at their partner's expense. See "How players cheat" in `design.md`.
+
+### Player A: under-report and double-dip
+
+CreepCheck shows Derek's salary as "$150k–$230k" and the house purchase. Player A tells Player B "he's comfortable, maybe $5k". Mila asks for $5k, Derek pays, and the money is split as normal.
+
+Derek still has plenty left, so Player A runs a solo side scam: a fake "Wells Fargone fraud alert" email to Derek, using his email address and bank from CreepCheck. Whatever he pays goes to Player A's personal wallet.
+
+**Traces:**
+
+- Player B can spend a free peek on CreepCheck and see Player A low-balled the range.
+- Derek mentions it to Mila: "Weird week, my bank emailed about fraud?? Then you asked for money too... is everything ok?"
+- The side scam raises Derek's suspicion, which can sink the main job.
+
+### Either player: side payment
+
+Both players can message as Mila. During a reply, either one can slip in: "and if you could Venmoney me $300 for the flight ❤️", with their own personal account as the recipient.
+
+**Traces:**
+
+- The message stays in Mila's shared DM history. The partner catches it if they take the time to read back through the thread.
+- Venmoney sends a notification email to the shared GeeMale inbox ("Derek Pollard sent you $300"). The cheater has to spot and delete it before their partner opens it, and a deleted email can leave a gap.
+- Derek might bring it up himself: "Sent the $300! Also sent the other thing you asked for earlier, right?"
+
+### Player A: selling Derek's file
 
 Midway through the job, **Player A** gets a private tip-off in their CreepCheck account:
 

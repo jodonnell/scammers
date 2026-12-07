@@ -2,18 +2,18 @@
 
 ## Sites
 
-| #   | Site          | Parody of                 | What it's for                                                                               | Who can use it                       |
-| --- | ------------- | ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------ |
-| 1   | GeeMale       | Gmail                     | Shared inbox, customer emails, social notifications                                         | Both                                 |
-| 2   | Commotion     | Notion                    | Customer dossiers, persona sheets                                                           | Both                                 |
-| 3   | Wells Fargone | Wells Fargo               | Balances, transactions, payouts                                                             | Both                                 |
-| 4   | SalesFarce    | Salesforce                | Goals, stats, earnings                                                                      | Both                                 |
-| 5   | Snoogle       | Google                    | Basic lookups that lead to the other sites                                                  | Both                                 |
-| 6   | CreepCheck    | Whitepages / BeenVerified | Free tier: city, age range, teasers. Paid tier: addresses, relatives, salary, court records | Free: both. Paid: Player A           |
-| 7   | WorkedUP      | LinkedIn                  | Professional profiles                                                                       | Both                                 |
-| 8   | InstaBrag     | Instagram                 | Photos, posts, persona DMs, switch user                                                     | Public: both. Friends-only: Player B |
-| 9   | Fakebook      | Facebook                  | Status updates, friends                                                                     | Public: both. Friends-only: Player B |
-| 10  | Threddit      | Reddit                    | Forum posts                                                                                 | Both                                 |
+| #   | Site          | Parody of                 | What it's for                                                                               | Who can use it                             |
+| --- | ------------- | ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| 1   | GeeMale       | Gmail                     | Shared inbox, customer emails, social notifications                                         | Both                                       |
+| 2   | Commotion     | Notion                    | Customer dossiers, persona sheets                                                           | Both                                       |
+| 3   | Wells Fargone | Wells Fargo               | Balances, transactions, payouts                                                             | Both                                       |
+| 4   | SalesFarce    | Salesforce                | Goals, stats, earnings                                                                      | Both                                       |
+| 5   | Snoogle       | Google                    | Basic lookups that lead to the other sites                                                  | Both                                       |
+| 6   | CreepCheck    | Whitepages / BeenVerified | Free tier: city, age range, teasers. Paid tier: addresses, relatives, salary, court records | Free: both. Paid: Player A                 |
+| 7   | WorkedUP      | LinkedIn                  | Professional profiles                                                                       | Both                                       |
+| 8   | InstaBrag     | Instagram                 | Photos, posts, shared persona DMs, switch user                                              | Public + DMs: both. Friends-only: Player B |
+| 9   | Fakebook      | Facebook                  | Status updates, friends                                                                     | Public: both. Friends-only: Player B       |
+| 10  | Threddit      | Reddit                    | Forum posts                                                                                 | Both                                       |
 
 Logos and layouts are our own, just obviously inspired by the real sites. Later ideas: Venmoney, PayPall, CoinFlop, Zoomed Out.
 
