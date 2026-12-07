@@ -30,6 +30,7 @@ Every site is a view of the same underlying data. Each fictional customer is one
 Read `CLAUDE.md`, `design.md`, `scams/01-catfish-derek.md` and `questions.md` (answered questions override earlier defaults) before starting a chunk.
 
 - **Networking is done; don't rewrite it.** `src/net/` holds `RoomClient` (host-authoritative rooms over PeerJS), `SharedRoom` (multi-tab sync over BroadcastChannel) and `useRoom`.
+- **Many jobs at once:** the game runs several scams simultaneously (`design.md` "Workload"). Job state is a collection keyed by job id; dossiers are per mark, persona sheets per persona.
 - **Game state:** `src/game/state.ts`. The host holds the full `GameState`. `reduceGame(state, action, playerId)` runs only on the host and must validate actions, since guest actions arrive over the network. `viewGame(state, playerId)` builds what each player receives.
   - **Anything private to one player (paid CreepCheck fields, friends-only posts, tip-offs, peeks) must be left out of the other player's view.** Access is enforced there, not in the UI.
   - State must stay JSON-serializable and immutable (return new objects).
@@ -90,6 +91,11 @@ Work through these in order. Each chunk is small enough for one focused session 
   - A dev-only panel (shown with `?debug` in the URL) with Derek's hidden meters and job stage.
   - Play the Derek job end to end in two real browsers (e.g. puppeteer-core in the scratchpad driving system Chrome) and fix whatever breaks or reads badly.
   - Add a short "How to play" section to the home screen.
+
+- [ ] **2.7 Lead pipeline and quick scams.** Leads arrive over time so players juggle 6–10 threads at once (see `design.md` "Workload"), instead of just Derek.
+  - Hand-write a pool of quick scams (about 20 seconds to a minute each, run over email with the same templates-with-blanks reply system, so GeeMale needs a reply composer), critical time-sensitive moments, and dead-end leads that waste time.
+  - Tune the arrival rate so two players can only handle three or four threads properly.
+  - **Done when:** tests cover leads arriving over time, a quick scam completing over email, and a dead end that never pays.
 
 ### Phase 3: Split access
 

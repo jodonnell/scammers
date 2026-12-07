@@ -97,6 +97,25 @@ Customers' trust and suspicion meters are **hidden**. Players read them from the
 - **Browsing as a persona is Player B's.** Seeing friends-only posts and friend lists means logging into the persona's account. The social app has a "switch user" button for moving between personas. If Player A logs in or switches into a persona, that counts as a login from another device and raises the suspicious-login meter (see "Why not just share passwords?").
 - **Claiming a thread:** whoever opens a conversation to reply claims it while drafting, and their partner sees "Chief is typing…".
 
+## Workload
+
+**Attention is the game's main scarce resource.** Individual tasks should be easy; the difficulty comes from deciding which ones deserve your attention, especially when your partner is competing for the same opportunities.
+
+Multiple simultaneous scams are essential. With only one, both players would focus on the same thread and the game would become a straightforward conversation simulator. Instead, the workload is always shifting:
+
+- **New leads:** incoming emails that might turn into profitable scams.
+- **Active scams:** conversations needing replies, research and admin work.
+- **Critical moments:** time-sensitive openings that need attention right now.
+- **Dead ends:** conversations that waste time and never pay.
+
+Players might have **6–10 active threads at once, but only enough time to handle three or four properly.**
+
+Scams vary a lot in complexity, length and payout. Some take 20 seconds; others, like Derek, develop over five minutes.
+
+### Competing for attention
+
+A shared inbox plus multitasking creates chances for both cooperation and betrayal. For example: your partner is juggling three promising conversations, and one of them reaches a lucrative stage. You can take it over before they get to it, but only by neglecting your own threads.
+
 ## Core gameplay loop
 
 Both players are simultaneously managing multiple ongoing email conversations and jobs.
